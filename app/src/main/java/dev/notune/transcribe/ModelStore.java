@@ -12,51 +12,28 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Which speech models the app can use: the bundled Parakeet model (absent in
- * F-Droid builds) and GGUF files imported into {@code files/models/}. The
- * selection is the {@code active_model} marker file read by the Rust engine
- * loader: the file name of an imported model, absent/empty = bundled model.
+ * Which speech models the app can use: GGUF files imported into
+ * {@code files/models/}. The selection is the {@code active_model} marker file
+ * read by the Rust engine loader: the file name of an imported model,
+ * absent/empty = none selected.
  */
 public final class ModelStore {
     private static final String TAG = "ModelStore";
     private static final String ACTIVE_MODEL_FILE = "active_model";
-    /** Asset directory of the bundled model (see src/assets.rs). */
-    private static final String BUILTIN_ASSET_DIR = "builtin-model";
 
     /** Engine status when there is nothing to load (NO_MODEL_STATUS in src/engine.rs). */
     public static final String NO_MODEL_STATUS = "Error: no speech model installed";
 
-    /** The bundled model, offered as the first download when it isn't bundled. */
+    /** The recommended model, offered as the first download. */
     public static final String RECOMMENDED_NAME = "Parakeet TDT 0.6B v3";
     public static final String RECOMMENDED_SIZE = "485 MB";
     public static final String RECOMMENDED_URL =
             "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf/resolve/main/parakeet-tdt-0.6b-v3-Q4_K_M.gguf";
 
-    private static Boolean builtin;
-
     private ModelStore() {}
 
-    /** True if this build bundles a model (F-Droid builds don't). */
-    public static synchronized boolean hasBuiltinModel(Context ctx) {
-        if (builtin == null) {
-            boolean found = false;
-            try {
-                String[] names = ctx.getAssets().list(BUILTIN_ASSET_DIR);
-                if (names != null) {
-                    for (String name : names) {
-                        if (isGguf(name)) found = true;
-                    }
-                }
-            } catch (IOException e) {
-                Log.w(TAG, "Failed to list bundled model assets", e);
-            }
-            builtin = found;
-        }
-        return builtin;
-    }
-
     public static boolean hasAnyModel(Context ctx) {
-        return hasBuiltinModel(ctx) || !importedModels(ctx).isEmpty();
+        return !importedModels(ctx).isEmpty();
     }
 
     public static File modelsDir(Context ctx) {
@@ -80,7 +57,7 @@ public final class ModelStore {
         return name.toLowerCase(Locale.ROOT).endsWith(".gguf");
     }
 
-    /** The selected imported model, or "" for the bundled one. */
+    /** The selected imported model, or "" if none is selected. */
     public static String activeModel(Context ctx) {
         File f = new File(ctx.getFilesDir(), ACTIVE_MODEL_FILE);
         if (!f.exists()) return "";
@@ -91,7 +68,7 @@ public final class ModelStore {
         }
     }
 
-    /** Selects an imported model; null or "" selects the bundled one. */
+    /** Selects an imported model; null or "" clears the selection. */
     public static void setActiveModel(Context ctx, String fileName) {
         File f = new File(ctx.getFilesDir(), ACTIVE_MODEL_FILE);
         if (fileName == null || fileName.isEmpty()) {
@@ -107,16 +84,15 @@ public final class ModelStore {
 
     /**
      * Keeps the selection pointing at a model that exists: a deleted model
-     * falls back to the bundled one, or without one to the first imported
-     * model. Returns the (possibly updated) selection.
+     * falls back to the first imported model, or to none. Returns the (possibly updated)
+     * selection.
      */
     public static String ensureValidSelection(Context ctx) {
         String active = activeModel(ctx);
         List<String> names = importedModels(ctx);
         if (!active.isEmpty() && names.contains(active)) return active;
-        if (active.isEmpty() && hasBuiltinModel(ctx)) return active;
 
-        String fallback = hasBuiltinModel(ctx) || names.isEmpty() ? "" : names.get(0);
+        String fallback = names.isEmpty() ? "" : names.get(0);
         if (!fallback.equals(active)) setActiveModel(ctx, fallback);
         return fallback;
     }

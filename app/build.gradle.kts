@@ -1,6 +1,3 @@
-import java.io.FileInputStream
-import java.security.MessageDigest
-
 plugins {
     id("com.android.application")
 }
@@ -22,19 +19,6 @@ android {
         versionName = "0.2.3"
         ndk {
             abiFilters += targetAbis
-        }
-    }
-
-    // "standard" (GitHub releases, Google Play) ships the Parakeet model;
-    // "fdroid" is the same app without it: F-Droid builds everything from
-    // source, so users import a model they downloaded in their browser.
-    flavorDimensions += "distribution"
-    productFlavors {
-        create("standard") {
-            dimension = "distribution"
-        }
-        create("fdroid") {
-            dimension = "distribution"
         }
     }
 
@@ -80,24 +64,6 @@ android {
             // would also remove the function names native crash traces show.
             keepDebugSymbols += "**/*.so"
         }
-    }
-
-    // Play Asset Delivery: large model files go into a separate asset pack
-    // so the base module stays under the 200 MB Play Store limit. Only the
-    // standard flavor is built as a bundle.
-    assetPacks += listOf(":model_assets")
-}
-
-// For APK builds (assemble/install), asset packs are ignored by AGP so we
-// must include the asset-pack assets as an extra source directory.  For
-// bundle builds the asset pack module handles delivery and we must NOT add
-// the directory here (would cause duplicate-resource errors).
-val isBundle = gradle.startParameter.taskNames.any {
-    it.contains("bundle", ignoreCase = true)
-}
-if (!isBundle) {
-    android.sourceSets.getByName("standard") {
-        assets.srcDirs(rootProject.file("model_assets/src/main/assets"))
     }
 }
 
@@ -201,95 +167,4 @@ val cargoNdkBuild by tasks.registering(Exec::class) {
 // Wire the cargo-ndk build into the Android build lifecycle
 tasks.named("preBuild") {
     dependsOn(cargoNdkBuild)
-}
-
-// ---------------------------------------------------------------------------
-// Model asset download task
-// ---------------------------------------------------------------------------
-
-data class ModelFile(val name: String, val sha256: String)
-
-// The bundled GGUF goes into the model_assets asset pack so the base module
-// stays under the Play Store 200 MB compressed-download limit.
-val modelPackFiles = listOf(
-    ModelFile("parakeet-tdt-0.6b-v3-Q4_K_M.gguf",
-        "b68557be1e3c40207fd7c4bd9d63f1d3316b963f15325bfb0cc16a8bb0ffd181"),
-)
-
-val huggingFaceRepo = "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf/resolve/main"
-
-fun downloadToDir(assetsDir: File, files: List<ModelFile>) {
-    assetsDir.mkdirs()
-    files.forEach { model ->
-        val destFile = File(assetsDir, model.name)
-        if (destFile.exists() && model.sha256.isNotEmpty()) {
-            val digest = MessageDigest.getInstance("SHA-256")
-            FileInputStream(destFile).use { fis ->
-                val buf = ByteArray(8192)
-                var read: Int
-                while (fis.read(buf).also { read = it } != -1) {
-                    digest.update(buf, 0, read)
-                }
-            }
-            val hash = digest.digest().joinToString("") { "%02x".format(it) }
-            if (hash == model.sha256) {
-                println("  ✓ ${model.name} already downloaded and verified")
-                return@forEach
-            } else {
-                println("  ✗ ${model.name} checksum mismatch, re-downloading...")
-                destFile.delete()
-            }
-        }
-
-        if (!destFile.exists()) {
-            println("  ↓ Downloading ${model.name}...")
-            val downloadUrl = "$huggingFaceRepo/${model.name}?download=true"
-            val proc = ProcessBuilder("curl", "-L", "-f", "-o", destFile.absolutePath, downloadUrl)
-                .inheritIO()
-                .start()
-            val exitCode = proc.waitFor()
-            if (exitCode != 0) {
-                throw GradleException("Failed to download ${model.name} (curl exit code $exitCode)")
-            }
-
-            if (model.sha256.isNotEmpty()) {
-                val digest = MessageDigest.getInstance("SHA-256")
-                FileInputStream(destFile).use { fis ->
-                    val buf = ByteArray(8192)
-                    var read: Int
-                    while (fis.read(buf).also { read = it } != -1) {
-                        digest.update(buf, 0, read)
-                    }
-                }
-                val hash = digest.digest().joinToString("") { "%02x".format(it) }
-                if (hash != model.sha256) {
-                    throw GradleException(
-                        "Checksum verification failed for ${model.name}:\n" +
-                        "  Expected: ${model.sha256}\n" +
-                        "  Got:      $hash"
-                    )
-                }
-                println("  ✓ ${model.name} verified")
-            }
-        }
-    }
-}
-
-val downloadModels by tasks.registering {
-    description = "Download the built-in speech model (GGUF)"
-    group = "build"
-
-    // The GGUF -> asset pack (separate install-time delivery)
-    val packAssetsDir = rootProject.file("model_assets/src/main/assets/builtin-model")
-
-    outputs.dir(packAssetsDir)
-
-    doLast {
-        downloadToDir(packAssetsDir, modelPackFiles)
-    }
-}
-
-// Only the standard flavor bundles the model; fdroid builds never download it.
-tasks.matching { it.name.matches(Regex("preStandard\\w*Build")) }.configureEach {
-    dependsOn(downloadModels)
 }

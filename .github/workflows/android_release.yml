@@ -74,16 +74,15 @@ jobs:
       run: |
         echo "$KEYSTORE_BASE64" | base64 --decode > release.keystore
 
-    # The standard flavor (bundled model) is what releases ship; the fdroid
-    # flavor is built too so a change that breaks it shows up on any branch.
-    # (The published F-Droid APK comes from the fdroid job below.)
-    - name: Build Release APKs
+    # The release APK is what GitHub releases ship. (The published F-Droid
+    # APK comes from the fdroid job below.)
+    - name: Build Release APK
       env:
         KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         KEY_PASS: ${{ secrets.KEY_PASS }}
         STORE_PASS: ${{ secrets.STORE_PASS }}
       run: |
-        ./gradlew assembleStandardRelease assembleFdroidRelease
+        ./gradlew assembleRelease
 
     - name: Build Release AAB
       env:
@@ -91,7 +90,7 @@ jobs:
         KEY_PASS: ${{ secrets.KEY_PASS }}
         STORE_PASS: ${{ secrets.STORE_PASS }}
       run: |
-        ./gradlew bundleStandardRelease
+        ./gradlew bundleRelease
 
     - name: Extract Version Name
       id: extract_version
@@ -102,20 +101,20 @@ jobs:
 
     - name: Rename Artifacts
       run: |
-        cp app/build/outputs/apk/standard/release/app-standard-release.apk android_transcribe_app_v${{ env.VERSION_NAME }}.apk
-        cp app/build/outputs/bundle/standardRelease/app-standard-release.aab android_transcribe_app_v${{ env.VERSION_NAME }}.aab
+        cp app/build/outputs/apk/release/app-release.apk private-voice-keyboard_v${{ env.VERSION_NAME }}.apk
+        cp app/build/outputs/bundle/release/app-release.aab private-voice-keyboard_v${{ env.VERSION_NAME }}.aab
 
     - name: Upload APK Artifact
       uses: actions/upload-artifact@v4
       with:
         name: app-release-apk-v${{ env.VERSION_NAME }}
-        path: android_transcribe_app_v${{ env.VERSION_NAME }}.apk
+        path: private-voice-keyboard_v${{ env.VERSION_NAME }}.apk
 
     - name: Upload AAB Artifact
       uses: actions/upload-artifact@v4
       with:
         name: app-release-aab-v${{ env.VERSION_NAME }}
-        path: android_transcribe_app_v${{ env.VERSION_NAME }}.aab
+        path: private-voice-keyboard_v${{ env.VERSION_NAME }}.aab
 
     - name: Create Release
       if: startsWith(github.ref, 'refs/tags/')
@@ -125,10 +124,10 @@ jobs:
         # Use the tagged commit's message as the release notes.
         body: ${{ github.event.head_commit.message }}
         files: |
-          android_transcribe_app_v${{ env.VERSION_NAME }}.apk
-          android_transcribe_app_v${{ env.VERSION_NAME }}.aab
+          private-voice-keyboard_v${{ env.VERSION_NAME }}.apk
+          private-voice-keyboard_v${{ env.VERSION_NAME }}.aab
 
-  # F-Droid builds the fdroid flavor from source and, if its APK matches this
+  # F-Droid builds the app from source and, if its APK matches this
   # one, publishes ours with our signature (reproducible builds). So this one
   # is built exactly as F-Droid's build server does it: same image, paths and
   # recipe (.github/fdroid), then signed and attached to the release.
@@ -171,8 +170,8 @@ jobs:
         # its own build, so only the signature block may be added.
         $ANDROID_HOME/build-tools/36.0.0/apksigner sign --alignment-preserved true --ks release.keystore \
           --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS \
-          --out android_transcribe_app_v${VERSION_NAME}_fdroid.apk \
-          fdroid-out/dev.notune.transcribe_${VERSION_CODE}.apk
+          --out private-voice-keyboard_v${VERSION_NAME}_fdroid.apk \
+          fdroid-out/com.ionecho.privatevoicekeyboard_${VERSION_CODE}.apk
         rm release.keystore
 
     - name: Upload F-Droid APK Artifact
@@ -180,11 +179,11 @@ jobs:
       with:
         name: app-fdroid-apk-v${{ env.VERSION_NAME }}
         path: |
-          android_transcribe_app_v${{ env.VERSION_NAME }}_fdroid.apk
-          fdroid-out/dev.notune.transcribe_${{ env.VERSION_CODE }}.apk
+          private-voice-keyboard_v${{ env.VERSION_NAME }}_fdroid.apk
+          fdroid-out/com.ionecho.privatevoicekeyboard_${{ env.VERSION_CODE }}.apk
 
     - name: Attach to Release
       if: startsWith(github.ref, 'refs/tags/')
       uses: softprops/action-gh-release@v1
       with:
-        files: android_transcribe_app_v${{ env.VERSION_NAME }}_fdroid.apk
+        files: private-voice-keyboard_v${{ env.VERSION_NAME }}_fdroid.apk

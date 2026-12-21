@@ -71,9 +71,7 @@
     <string name="models_title">Speech models</string>
     <string name="models_section">Speech model</string>
     <string name="models_active_section">Active model</string>
-    <string name="models_desc">The built-in model works out of the box. You can also import any transcribe.cpp GGUF model you\'ve downloaded. The app stays fully offline; downloads happen in your browser.</string>
-    <string name="models_builtin">Parakeet TDT 0.6B v3</string>
-    <string name="models_builtin_sub">Included in the app · 25 European languages</string>
+    <string name="models_desc">Import any transcribe.cpp GGUF model you\'ve downloaded. The app stays fully offline; downloads happen in your browser.</string>
     <string name="models_loading">Loading model…</string>
     <string name="models_import">Import model file (.gguf)</string>
     <string name="models_importing">Importing %1$s…</string>
@@ -110,7 +108,6 @@
     <string name="no_model_steps">1. Tap “Download recommended model”. Your browser downloads Parakeet TDT 0.6B v3 (485 MB, 25 European languages).\n2. When the download has finished, tap “Import model file” below and pick the downloaded .gguf file (usually in Downloads).\n\nThe app itself stays offline; only your browser downloads the file. You can delete it from Downloads after importing.</string>
     <string name="btn_download_recommended">Download recommended model (485 MB)</string>
     <string name="btn_add_model">Add a speech model</string>
-    <string name="models_desc_no_builtin">Import any transcribe.cpp GGUF model you\'ve downloaded. The app stays fully offline; downloads happen in your browser.</string>
     <string name="model_desc_recommended">Recommended · 25 European languages, fast and accurate</string>
     <string name="voice_status_need_model">A speech model is needed before voice input can work.</string>
     <string name="no_model_short">No speech model installed. Open Private Voice Keyboard to add one.</string>

@@ -36,9 +36,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Lets the user pick the speech model: the built-in Parakeet model (not in
- * F-Droid builds), or any transcribe.cpp GGUF model imported from a locally
- * downloaded file. Import goes through the system file picker (SAF), so the
+ * Lets the user pick the speech model: any transcribe.cpp GGUF model imported
+ * from a locally downloaded file. Import goes through the system file picker (SAF), so the
  * app itself needs no internet or storage permission — download links are
  * only *shown* here and open in the browser. Without any model, the screen
  * leads through downloading the recommended one and importing it.
@@ -127,9 +126,6 @@ public class ModelsActivity extends AppCompatActivity {
         findViewById(R.id.btn_model_links).setOnClickListener(v -> showLinksDialog());
         findViewById(R.id.btn_download_recommended).setOnClickListener(v ->
                 openInBrowser(ModelStore.RECOMMENDED_URL));
-        if (!ModelStore.hasBuiltinModel(this)) {
-            ((TextView) findViewById(R.id.txt_models_desc)).setText(R.string.models_desc_no_builtin);
-        }
 
         setupLanguageSpinner();
         setupThreadsSpinner();
@@ -273,15 +269,10 @@ public class ModelsActivity extends AppCompatActivity {
         modelList.removeAllViews();
         String active = ModelStore.ensureValidSelection(this);
         List<String> names = ModelStore.importedModels(this);
-        boolean builtin = ModelStore.hasBuiltinModel(this);
 
         findViewById(R.id.no_model_area).setVisibility(
-                builtin || !names.isEmpty() ? View.GONE : View.VISIBLE);
+                names.isEmpty() ? View.VISIBLE : View.GONE);
 
-        if (builtin) {
-            addModelRow(getString(R.string.models_builtin),
-                    getString(R.string.models_builtin_sub), null, active.isEmpty());
-        }
         for (String name : names) {
             String size = Formatter.formatShortFileSize(
                     this, new File(ModelStore.modelsDir(this), name).length());
@@ -289,7 +280,7 @@ public class ModelsActivity extends AppCompatActivity {
         }
     }
 
-    /** Adds one selectable row; {@code fileName} is null for the built-in model. */
+    /** Adds one selectable row; {@code fileName} is the imported file name. */
     private void addModelRow(String title, String subtitle, String fileName, boolean checked) {
         View row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(title);
@@ -337,12 +328,10 @@ public class ModelsActivity extends AppCompatActivity {
     // --- Download links ----------------------------------------------------
 
     private void showLinksDialog() {
-        // Without a bundled model, the model other builds bundle comes first.
+        // The recommended model comes first.
         List<ModelLink> links = new ArrayList<>();
-        if (!ModelStore.hasBuiltinModel(this)) {
-            links.add(new ModelLink(ModelStore.RECOMMENDED_NAME, R.string.model_desc_recommended,
-                    ModelStore.RECOMMENDED_SIZE, ModelStore.RECOMMENDED_URL));
-        }
+        links.add(new ModelLink(ModelStore.RECOMMENDED_NAME, R.string.model_desc_recommended,
+                ModelStore.RECOMMENDED_SIZE, ModelStore.RECOMMENDED_URL));
         links.addAll(Arrays.asList(MODEL_LINKS));
 
         ArrayAdapter<ModelLink> adapter = new ArrayAdapter<ModelLink>(
@@ -441,7 +430,7 @@ public class ModelsActivity extends AppCompatActivity {
                     snackbar(getString(R.string.models_import_done, name));
                     String before = ModelStore.activeModel(this);
                     refreshList();
-                    // Without a bundled model, the first import becomes active.
+                    // The first import becomes active.
                     if (!before.equals(ModelStore.activeModel(this))) {
                         setStatus(getString(R.string.models_loading));
                         reloadModelNative(this);

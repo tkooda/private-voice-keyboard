@@ -84,9 +84,6 @@ public class MainActivity extends AppCompatActivity {
         modelsButton = findViewById(R.id.btn_models);
         modelsButton.setOnClickListener(v ->
                 startActivity(new Intent(this, ModelsActivity.class)));
-        if (!ModelStore.hasBuiltinModel(this)) {
-            ((TextView) findViewById(R.id.text_models_desc)).setText(R.string.models_desc_no_builtin);
-        }
 
         benchButton = findViewById(R.id.btn_benchmark);
         benchResultText = findViewById(R.id.text_bench_result);

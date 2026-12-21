@@ -1,17 +1,17 @@
 #!/bin/bash
-# Builds the fdroid flavor the way F-Droid's build server does, so the APK we
+# Builds the app the way F-Droid's build server does, so the APK we
 # sign and publish matches F-Droid's own build (reproducible builds). Runs in
 # registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie, following
 # fdroiddata's CI build job, with this directory mounted at /recipe and the
 # output directory at /out.
 #
 # Usage: build.sh <commit> <versionName> <versionCode>
-# Writes /out/dev.notune.transcribe_<versionCode>.apk (unsigned).
+# Writes /out/com.ionecho.privatevoicekeyboard_<versionCode>.apk (unsigned).
 set -euxo pipefail
 commit=$1
 version_name=$2
 version_code=$3
-appid=dev.notune.transcribe
+appid=com.ionecho.privatevoicekeyboard
 # fdroidserver revision used for the build (any recent one gives the same APK).
 fdroidserver_commit=5806784d0d43bed7b938fd4b327162da68927060
 
