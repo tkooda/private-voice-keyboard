@@ -1,21 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_title">Immissione vocale e sottotitoli</string>
+    <string name="welcome_title">Immissione vocale</string>
     <string name="welcome_subtitle">Completamente offline, privato e veloce.</string>
 
     <string name="section_ime">Alternativa: tastiera vocale</string>
     <string name="desc_ime">Preferisci una tastiera dedicata? Attiva la tastiera Private Voice Keyboard, poi passa a essa dal selettore delle tastiere quando vuoi l\'immissione vocale come tastiera a sé.</string>
     <string name="btn_ime_settings">Apri impostazioni tastiera</string>
 
-    <string name="section_subs">Sottotitoli in tempo reale</string>
-    <string name="desc_subs">Mostra i sottotitoli per qualsiasi audio riprodotto sul dispositivo. Dopo l\'avvio, scegli \'Condividi tutto lo schermo\' per risultati migliori.</string>
-    <string name="subs_unsupported">I sottotitoli in tempo reale richiedono Android 10 o successivo: le versioni precedenti non consentono alle app di acquisire l\'audio di altre app.</string>
-    <string name="btn_subs_start">Avvia sottotitoli in tempo reale</string>
-    <string name="btn_subs_advanced">Salta la finestra di autorizzazione (avanzato)</string>
-    <string name="subs_advanced_title">Salta la finestra di cattura schermo</string>
-    <string name="subs_advanced_body">Android mostra di solito una finestra «Avviare registrazione o trasmissione?» a ogni avvio dei sottotitoli. Gli utenti esperti possono approvarla una volta tramite adb; poi i sottotitoli si avviano all\'istante:\n\n1. Attiva le opzioni sviluppatore e il debug USB, e collega il dispositivo a un computer con adb.\n\n2. Esegui:\n\n%1$s\n\nEcco fatto: l\'impostazione sopravvive ai riavvii e il debug USB può poi essere disattivato. L\'app in sé non cambia: Android concede semplicemente la finestra automaticamente.\n\nPer annullare:\n\n%2$s\n\nNota: ciò si basa su un comportamento non documentato di Android (l\'app-op PROJECT_MEDIA). Su alcuni dispositivi (es. certe versioni Xiaomi/Samsung) potrebbe non funzionare o essere reimpostato dal sistema; la finestra normale resta sempre il ripiego.</string>
-    <string name="subs_advanced_copy">Copia comando</string>
-    <string name="subs_advanced_copied">Comando copiato</string>
 
     <string name="status_label">Stato:</string>
     <string name="status_checking">Verifica dei dati…</string>
@@ -71,11 +62,6 @@
     <string name="extra_key_custom">Testo personalizzato…</string>
     <string name="extra_key_custom_hint">Testo da inserire</string>
 
-    <string name="setting_subtitle_lines">Lunghezza sottotitoli</string>
-    <string name="setting_subtitle_lines_desc">Quante righe mostrano i sottotitoli in tempo reale; il testo più vecchio scorre via</string>
-    <string name="subtitle_lines_2">2 righe</string>
-    <string name="subtitle_lines_4">4 righe</string>
-    <string name="subtitle_lines_all">Tutte</string>
 
     <string name="models_title">Modelli vocali</string>
     <string name="models_section">Modello vocale</string>
@@ -107,14 +93,14 @@
     <string name="models_language_auto">Automatico</string>
     <string name="models_language_saved">Lingua salvata</string>
     <string name="models_translate">Traduci in inglese</string>
-    <string name="models_translate_desc">Per i modelli che lo supportano (es. Whisper): il parlato in qualsiasi lingua diventa testo inglese, anche nei sottotitoli in tempo reale. Gli altri modelli lo ignorano.</string>
+    <string name="models_translate_desc">Per i modelli che lo supportano (es. Whisper): il parlato in qualsiasi lingua diventa testo inglese. Gli altri modelli lo ignorano.</string>
     <string name="btn_models">Gestisci modelli vocali</string>
     <string name="models_threads_section">Thread CPU</string>
     <string name="models_threads_desc">Thread usati per la trascrizione. «Automatico» sceglie un valore in base alla CPU di questo dispositivo. Se la trascrizione è lenta, prova altri valori; più thread non è sempre più veloce.</string>
     <string name="models_threads_auto">Automatico</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Nessun modello vocale installato</string>
-    <string name="no_model_main">L\'immissione vocale, i sottotitoli in tempo reale e la trascrizione di file richiedono un modello vocale. Tocca «Aggiungi un modello vocale» per scaricarne uno nel browser e importarlo.</string>
+    <string name="no_model_main">L\'immissione vocale richiede un modello vocale. Tocca «Aggiungi un modello vocale» per scaricarne uno nel browser e importarlo.</string>
     <string name="no_model_steps">1. Tocca «Scarica il modello consigliato». Il browser scarica Parakeet TDT 0.6B v3 (485 MB, 25 lingue europee).\n2. Al termine del download, tocca «Importa file del modello» qui sotto e scegli il file .gguf scaricato (di solito in Download).\n\nL\'app in sé resta offline; solo il browser scarica il file. Dopo l\'importazione puoi eliminarlo dai Download.</string>
     <string name="btn_download_recommended">Scarica il modello consigliato (485 MB)</string>
     <string name="btn_add_model">Aggiungi un modello vocale</string>
@@ -152,7 +138,7 @@
     <string name="voice_help_title">Configurazione dell\'immissione vocale</string>
     <string name="voice_help_body">Come usarlo\n• Apri qualsiasi app e tocca il microfono di una tastiera/app supportata. Appare un piccolo pannello, parli, tocchi per fermare e il testo viene inserito. (Attiva «Arresto automatico dopo il silenzio» nelle impostazioni per farlo fermare da solo.)\n\nQuali tastiere aprono il pannello vocale\n• Microsoft SwiftKey (non open source) e la ricerca vocale dei siti web aprono il pannello direttamente.\n• AnySoftKeyboard è la via open source al pannello: il suo tasto microfono lo apre finché nessuna tastiera vocale è attivata sul sistema.\n\nAltre tastiere open source\n• HeliBoard, FlorisBoard, OpenBoard, Fossify Keyboard e Unexpected Keyboard non aprono il pannello: il loro tasto microfono passa alla tastiera «Private Voice Keyboard». Attivala una volta (vedi «Alternativa: tastiera vocale»), parla lì e torna indietro con il suo tasto di cambio tastiera. FUTO Keyboard include una propria immissione vocale.\n• Gboard usa solo l\'immissione vocale di Google e non può usare affatto questa app.\n\nSe si apre l\'immissione vocale di SwiftKey\n• Impostazioni → Immissione avanzata → disattiva «Immissione vocale multimodale».\n• Poi tocca di nuovo il microfono e scegli «Private Voice Keyboard».\n\nSe Android chiede quale app usare\n• Scegli «Private Voice Keyboard» e tocca «Sempre».\n\nSe si apre sempre un\'altra app\n• Apri Impostazioni → App → quell\'app → «Apri per impostazione predefinita» → Cancella impostazioni predefinite, e riprova.</string>
 
-    <!-- Voice panel, keyboard, file transcription and live subtitles -->
+    <!-- Voice panel and keyboard -->
     <string name="voice_listening">In ascolto… (tocca per fermare)</string>
     <string name="voice_no_speech">Nessun parlato riconosciuto</string>
     <string name="voice_processing">Elaborazione…</string>
@@ -167,22 +153,5 @@
     <string name="ime_enter">Invio</string>
     <string name="ime_backspace">Backspace</string>
     <string name="action_close">Chiudi</string>
-    <string name="file_preparing">Preparazione…</string>
-    <string name="file_decoding">Decodifica dell\'audio…</string>
-    <string name="file_transcribing">Trascrizione…</string>
-    <string name="file_transcribing_progress">Trascrizione… %1$s / %2$s</string>
-    <string name="file_transcribing_at">Trascrizione… %1$s</string>
-    <string name="file_copy">Copia negli appunti</string>
-    <string name="file_copied">Copiato negli appunti</string>
     <string name="file_copied_auto">Trascrizione copiata negli appunti</string>
-    <string name="file_no_audio">Nessun file audio ricevuto</string>
-    <string name="file_decode_error">Impossibile decodificare questo file audio</string>
-    <string name="file_no_speech">Nessun parlato riconosciuto in questo file</string>
-    <string name="subs_waiting">In attesa di audio…</string>
-    <string name="subs_notification_title">Sottotitoli in tempo reale attivi</string>
-    <string name="subs_notification_text">Sottotitola l\'audio riprodotto su questo dispositivo</string>
-    <string name="subs_stop">Ferma</string>
-    <string name="subs_grant_overlay">Consenti «Mostra sopra altre app»</string>
-    <string name="subs_overlay_required">I sottotitoli in tempo reale richiedono il permesso «Mostra sopra altre app»</string>
-    <string name="subs_capture_denied">La cattura dello schermo è stata negata</string>
 </resources>

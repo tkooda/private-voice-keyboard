@@ -33,7 +33,7 @@ const MODEL_THREADS_FILE: &str = "model_threads";
 
 /// Longest audio passed to the model in one run (60 s). Offline conformer
 /// models use full self-attention, whose cost grows quadratically with input
-/// length — an unbounded shared audio file would exhaust memory on a phone.
+/// length - an unbounded recording would exhaust memory on a phone.
 /// Longer input is split at quiet points and the texts joined.
 const MAX_RUN_SAMPLES: usize = 60 * 16_000;
 /// When splitting, search this far back from the hard boundary for the
@@ -52,11 +52,6 @@ pub fn next_run_len(samples: &[f32]) -> usize {
             MAX_RUN_SAMPLES,
         )
     }
-}
-
-/// True if `samples` is long enough that [`next_run_len`] would split it.
-pub fn exceeds_one_run(samples: &[f32]) -> bool {
-    samples.len() > MAX_RUN_SAMPLES
 }
 
 /// A loaded transcribe.cpp session plus the options applied to every run.
@@ -99,7 +94,7 @@ impl Engine {
             transcribe_cpp::Task::Transcribe
         };
         // Silently doing something other than what the translate switch says
-        // looks like a bug (still-untranslated subtitles), so say it in the
+        // looks like a bug (still-untranslated text), so say it in the
         // status. Whisper Turbo is special-cased: it advertises translation
         // but was distilled without translation data — verified on-device to
         // keep transcribing German as German with task=Translate.
@@ -306,41 +301,13 @@ pub fn get_engine() -> Option<Arc<Mutex<Engine>>> {
     GLOBAL_ENGINE.lock().unwrap().clone()
 }
 
-/// Number of voice-input transcriptions (keyboard, popup, speech service,
-/// shared files) waiting for or using the engine. All features share one
-/// engine, which runs one transcription at a time, so live subtitles yield to
-/// these: a subtitle job doesn't start while one is pending, and voice input
-/// waits for at most the subtitle run already in flight.
-static INTERACTIVE: Lazy<(Mutex<usize>, Condvar)> = Lazy::new(|| (Mutex::new(0), Condvar::new()));
-
-struct InteractiveTurn;
-
-impl InteractiveTurn {
-    fn begin() -> InteractiveTurn {
-        *INTERACTIVE.0.lock().unwrap() += 1;
-        InteractiveTurn
-    }
-}
-
-impl Drop for InteractiveTurn {
-    fn drop(&mut self) {
-        let (lock, cvar) = &*INTERACTIVE;
-        let mut pending = lock.lock().unwrap();
-        *pending -= 1;
-        if *pending == 0 {
-            cvar.notify_all();
-        }
-    }
-}
-
-/// Transcribes for someone waiting on the result (voice input, a shared
-/// file, the benchmark): takes precedence over live subtitles.
+/// Transcribes for someone waiting on the result (voice input, the
+/// benchmark).
 pub fn transcribe_shared(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<String, String> {
-    let _turn = InteractiveTurn::begin();
     transcribe_guarded(engine, samples)
 }
 
-/// [`transcribe_shared`] for a recording or file: long quiet stretches
+/// [`transcribe_shared`] for a recording: long quiet stretches
 /// before and after the speech are left out (see
 /// [`crate::endpoint::speech_range`]).
 pub fn transcribe_speech(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<String, String> {
@@ -368,7 +335,6 @@ pub fn stream_shared<R>(
     engine: &Arc<Mutex<Engine>>,
     f: impl FnOnce(&mut transcribe_cpp::Stream<'_>) -> R,
 ) -> Result<R, String> {
-    let _turn = InteractiveTurn::begin();
     let mut guard = engine.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let opts = transcribe_cpp::RunOptions {
         language: guard.language.clone(),
@@ -380,7 +346,7 @@ pub fn stream_shared<R>(
 }
 
 /// True if the engine is loaded, current and can stream. A busy engine
-/// (e.g. a live-subtitle run) counts as no.
+/// counts as no.
 pub fn streaming_available() -> bool {
     is_current()
         && get_engine()
@@ -389,21 +355,6 @@ pub fn streaming_available() -> bool {
                 g.session.model().capabilities().ok().map(|c| c.supports_streaming)
             })
             .unwrap_or(false)
-}
-
-/// Transcribes live subtitles: waits while voice input needs the engine.
-pub fn transcribe_background(
-    engine: &Arc<Mutex<Engine>>,
-    samples: Vec<f32>,
-) -> Result<String, String> {
-    {
-        let (lock, cvar) = &*INTERACTIVE;
-        let mut pending = lock.lock().unwrap();
-        while *pending > 0 {
-            pending = cvar.wait(pending).unwrap();
-        }
-    }
-    transcribe_guarded(engine, samples)
 }
 
 /// Runs a transcription on the shared engine. Two layers of hardening keep a
