@@ -1,1 +1,1 @@
-Private, offline speech-to-text for your keyboard, with live subtitles
+Private, fully offline voice keyboard and speech-to-text for any app
