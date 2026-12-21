@@ -39,6 +39,40 @@
     <string name="setting_auto_stop">Auto-stop after silence</string>
     <string name="setting_auto_stop_desc">End the voice input popup automatically ~2 seconds after you stop speaking</string>
 
+    <string name="setting_smart_caps">Smart capitals</string>
+    <string name="setting_smart_caps_desc">Lowercase the first word of a dictation in the middle of a sentence. \"I\" and all-caps words are kept. When off, capitals stay as recognized</string>
+    <string name="setting_strip_trailing">Remove trailing punctuation</string>
+    <string name="setting_strip_trailing_desc">Remove these characters from the end of each dictation (an ellipsis is kept)</string>
+    <string name="setting_strip_chars_hint">Characters to remove</string>
+    <string name="setting_replace_rules">Replace words</string>
+    <string name="setting_replace_rules_desc">Replace spoken words with other text, e.g. \"comma\" with \",\"</string>
+    <string name="replace_rules_edit">Edit replacements</string>
+    <string name="replace_rules_title">Replacements</string>
+    <string name="replace_rules_desc">Whole words or phrases, in any case. Leave \"Replace with\" empty to remove the words.</string>
+    <string name="replace_rules_add">Add replacement</string>
+    <string name="replace_rule_edit_title">Edit replacement</string>
+    <string name="replace_rule_from">Spoken words</string>
+    <string name="replace_rule_to">Replace with</string>
+    <string name="replace_rule_save">Save</string>
+    <string name="replace_rule_remove">Delete</string>
+    <string name="replace_rule_delete_word">(remove)</string>
+    <string name="replace_rule_mode_smart">Smart match</string>
+    <string name="replace_rule_mode_always">Always replace</string>
+    <string name="replace_rule_mode_desc">Smart match skips the words after \"a\", \"the\", \"my\" and similar, or before \"of\" (\"a period of time\").</string>
+    <string name="replace_rule_always_hint">(always)</string>
+    <string name="setting_extra_keys">Extra keys</string>
+    <string name="setting_extra_keys_desc">Keys beside the record button, e.g. punctuation</string>
+    <string name="extra_keys_title">Extra keys</string>
+    <string name="extra_keys_desc">Up to three keys on each side of the record button. Keys set to None are hidden.</string>
+    <string name="extra_key_left">Left Button %1$d</string>
+    <string name="extra_key_right">Right Button %1$d</string>
+    <string name="extra_key_none">None</string>
+    <string name="extra_key_newline">New line</string>
+    <string name="extra_key_delete_word">Delete last word</string>
+    <string name="extra_key_custom">Custom text...</string>
+    <string name="extra_key_custom_hint">Text to type</string>
+    <string name="replace_rule_row" translatable="false">%1$s  -&gt;  %2$s</string>
+
     <string name="setting_subtitle_lines">Subtitle length</string>
     <string name="setting_subtitle_lines_desc">How many lines the live subtitles show; older text scrolls away</string>
     <string name="subtitle_lines_2">2 lines</string>

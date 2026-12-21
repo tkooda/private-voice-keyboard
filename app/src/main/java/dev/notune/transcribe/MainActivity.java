@@ -7,11 +7,14 @@ import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.RadioGroup;
 import android.widget.TextView;
@@ -112,6 +115,28 @@ public class MainActivity extends AppCompatActivity {
         // Record-in-background defaults to ON; its marker file is the opt-out.
         bindMarkerSwitch(R.id.switch_record_background, "stop_on_hide", true);
         bindMarkerSwitch(R.id.switch_auto_stop, "auto_stop", false);
+        // Smart capitals is off by default (the model's capitals are kept).
+        bindMarkerSwitch(R.id.switch_smart_caps, TextRules.SMART_CAPS, false);
+        bindMarkerSwitch(R.id.switch_strip_trailing, TextRules.STRIP_TRAILING, false);
+        EditText stripChars = findViewById(R.id.edit_strip_chars);
+        stripChars.setText(TextRules.readStripChars(getFilesDir()));
+        stripChars.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                TextRules.writeStripChars(getFilesDir(), s.toString());
+            }
+        });
+        bindMarkerSwitch(R.id.switch_replace_rules, TextRules.REPLACE_ON, false);
+        findViewById(R.id.btn_replace_rules).setOnClickListener(v ->
+                startActivity(new Intent(this, ReplaceRulesActivity.class)));
+        findViewById(R.id.row_extra_keys).setOnClickListener(v ->
+                startActivity(new Intent(this, ExtraKeysActivity.class)));
 
         // Live subtitle line limit: 2 (default), 4, or 0 = unlimited.
         RadioGroup subsLinesGroup = findViewById(R.id.rg_subtitle_lines);

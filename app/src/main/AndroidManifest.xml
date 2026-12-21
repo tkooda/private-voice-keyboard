@@ -51,6 +51,18 @@
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:exported="false" />
 
+        <!-- Replace rules editor -->
+        <activity
+            android:name=".ReplaceRulesActivity"
+            android:label="@string/replace_rules_title"
+            android:exported="false" />
+
+        <!-- Extra keyboard keys editor -->
+        <activity
+            android:name=".ExtraKeysActivity"
+            android:label="@string/extra_keys_title"
+            android:exported="false" />
+
         <!-- Live Subtitles Activity (for permissions) -->
         <activity
             android:name=".LiveSubtitleActivity"
