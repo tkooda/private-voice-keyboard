@@ -15,7 +15,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.notune.transcribe"
+        applicationId = "com.ionecho.privatevoicekeyboard"
         minSdk = 26
         targetSdk = 36
         versionCode = 23
