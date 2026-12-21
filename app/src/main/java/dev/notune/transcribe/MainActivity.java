@@ -110,9 +110,9 @@ public class MainActivity extends AppCompatActivity {
         // Record-in-background defaults to ON; its marker file is the opt-out.
         bindMarkerSwitch(R.id.switch_record_background, "stop_on_hide", true);
         bindMarkerSwitch(R.id.switch_auto_stop, "auto_stop", false);
-        // Smart capitals is off by default (the model's capitals are kept).
-        bindMarkerSwitch(R.id.switch_smart_caps, TextRules.SMART_CAPS, false);
-        bindMarkerSwitch(R.id.switch_strip_trailing, TextRules.STRIP_TRAILING, false);
+        // The text rules default to ON; their marker files are the opt-outs.
+        bindMarkerSwitch(R.id.switch_smart_caps, TextRules.SMART_CAPS_OFF, true);
+        bindMarkerSwitch(R.id.switch_strip_trailing, TextRules.STRIP_TRAILING_OFF, true);
         EditText stripChars = findViewById(R.id.edit_strip_chars);
         stripChars.setText(TextRules.readStripChars(getFilesDir()));
         stripChars.addTextChangedListener(new TextWatcher() {
@@ -127,7 +127,7 @@ public class MainActivity extends AppCompatActivity {
                 TextRules.writeStripChars(getFilesDir(), s.toString());
             }
         });
-        bindMarkerSwitch(R.id.switch_replace_rules, TextRules.REPLACE_ON, false);
+        bindMarkerSwitch(R.id.switch_replace_rules, TextRules.REPLACE_OFF, true);
         findViewById(R.id.btn_replace_rules).setOnClickListener(v ->
                 startActivity(new Intent(this, ReplaceRulesActivity.class)));
         findViewById(R.id.row_extra_keys).setOnClickListener(v ->

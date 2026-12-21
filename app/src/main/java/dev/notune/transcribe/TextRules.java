@@ -21,10 +21,11 @@ import java.util.regex.Pattern;
  */
 final class TextRules {
 
-    static final String SMART_CAPS = "smart_caps";
-    static final String STRIP_TRAILING = "strip_trailing";
+    // Default ON: these marker files are the opt-outs.
+    static final String SMART_CAPS_OFF = "smart_caps_off";
+    static final String STRIP_TRAILING_OFF = "strip_trailing_off";
     static final String STRIP_CHARS = "strip_trailing_chars";
-    static final String REPLACE_ON = "replace_rules_on";
+    static final String REPLACE_OFF = "replace_rules_off";
     static final String REPLACE_RULES = "replace_rules";
     static final String DEFAULT_STRIP_CHARS = ".";
 
@@ -104,10 +105,10 @@ final class TextRules {
 
     /** Reads the settings from filesDir. */
     static TextRules load(File dir) {
-        boolean smartCaps = new File(dir, SMART_CAPS).exists();
-        String strip = new File(dir, STRIP_TRAILING).exists() ? readStripChars(dir) : "";
-        List<Rule> rules = new File(dir, REPLACE_ON).exists()
-                ? loadRules(dir) : Collections.<Rule>emptyList();
+        boolean smartCaps = !new File(dir, SMART_CAPS_OFF).exists();
+        String strip = new File(dir, STRIP_TRAILING_OFF).exists() ? "" : readStripChars(dir);
+        List<Rule> rules = new File(dir, REPLACE_OFF).exists()
+                ? Collections.<Rule>emptyList() : loadRules(dir);
         return new TextRules(smartCaps, strip, rules);
     }
 
