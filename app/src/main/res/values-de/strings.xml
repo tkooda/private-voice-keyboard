@@ -99,7 +99,10 @@
     <string name="models_threads_auto">Automatisch</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Kein Sprachmodell installiert</string>
-    <string name="no_model_main">Die Spracheingabe braucht ein Sprachmodell. Tippe auf „Sprachmodell hinzufügen“, um eines im Browser herunterzuladen und zu importieren.</string>
+    <string name="first_run_title">Noch kein Sprachmodell</string>
+    <string name="first_run_desc">Lade ein Sprachmodell in deinem Browser herunter und importiere die Datei dann hier.</string>
+    <string name="btn_browse_models">Modelle durchsuchen</string>
+    <string name="btn_import_model_file">Modelldatei importieren</string>
     <string name="no_model_steps">1. Tippe auf „Empfohlenes Modell herunterladen“. Dein Browser lädt Parakeet TDT 0.6B v3 herunter (485 MB, 25 europäische Sprachen).\n2. Wenn der Download fertig ist, tippe unten auf „Modelldatei importieren“ und wähle die heruntergeladene .gguf-Datei aus (meist unter Downloads).\n\nDie App selbst bleibt offline; nur dein Browser lädt die Datei herunter. Nach dem Import kannst du sie aus den Downloads löschen.</string>
     <string name="btn_download_recommended">Empfohlenes Modell herunterladen (485 MB)</string>
     <string name="btn_add_model">Sprachmodell hinzufügen</string>
@@ -107,7 +110,7 @@
     <string name="voice_status_need_model">Für die Spracheingabe wird ein Sprachmodell benötigt.</string>
     <string name="no_model_short">Kein Sprachmodell installiert. Öffne Private Voice Keyboard, um eines hinzuzufügen.</string>
     <string name="voice_no_model">Noch kein Sprachmodell installiert. Tippe hier, um eines hinzuzufügen.</string>
-    <string name="ime_no_model_hint">Öffne die App, um eines hinzuzufügen</string>
+    <string name="ime_no_model_hint">Tippen, um die Modelleinstellungen zu öffnen</string>
 
     <string name="section_benchmark">Benchmark</string>
     <string name="desc_benchmark">Misst, wie schnell das aktive Modell auf diesem Gerät transkribiert, anhand einer integrierten englischen Testaufnahme (11 s).</string>

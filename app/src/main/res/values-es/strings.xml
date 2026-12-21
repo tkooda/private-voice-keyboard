@@ -99,7 +99,10 @@
     <string name="models_threads_auto">Automático</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">No hay ningún modelo de voz instalado</string>
-    <string name="no_model_main">La entrada de voz necesita un modelo de voz. Toca «Añadir un modelo de voz» para descargar uno en tu navegador e importarlo.</string>
+    <string name="first_run_title">Aún no hay modelo de voz</string>
+    <string name="first_run_desc">Descarga un modelo de voz en tu navegador y luego importa el archivo aquí.</string>
+    <string name="btn_browse_models">Explorar modelos</string>
+    <string name="btn_import_model_file">Importar un archivo de modelo</string>
     <string name="no_model_steps">1. Toca «Descargar el modelo recomendado». Tu navegador descarga Parakeet TDT 0.6B v3 (485 MB, 25 idiomas europeos).\n2. Cuando termine la descarga, toca «Importar archivo de modelo» abajo y elige el archivo .gguf descargado (normalmente en Descargas).\n\nLa app en sí permanece sin conexión; solo tu navegador descarga el archivo. Puedes borrarlo de Descargas después de importarlo.</string>
     <string name="btn_download_recommended">Descargar el modelo recomendado (485 MB)</string>
     <string name="btn_add_model">Añadir un modelo de voz</string>
@@ -107,7 +110,7 @@
     <string name="voice_status_need_model">Se necesita un modelo de voz para la entrada de voz.</string>
     <string name="no_model_short">No hay ningún modelo de voz instalado. Abre Private Voice Keyboard para añadir uno.</string>
     <string name="voice_no_model">Aún no hay ningún modelo de voz instalado. Toca aquí para añadir uno.</string>
-    <string name="ime_no_model_hint">Abre la app para añadir uno</string>
+    <string name="ime_no_model_hint">Toca para abrir los ajustes de modelos</string>
 
     <string name="section_benchmark">Prueba de rendimiento</string>
     <string name="desc_benchmark">Mide la velocidad de transcripción del modelo activo en este dispositivo usando una grabación de prueba en inglés integrada (11 s).</string>

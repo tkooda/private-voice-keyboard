@@ -19,6 +19,7 @@ import android.util.TypedValue;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.view.MotionEvent;
 import android.view.inputmethod.EditorInfo;
@@ -261,7 +262,8 @@ public class RustInputMethodService extends InputMethodService {
                 }
 
                 if (!isRecording && !ModelStore.hasAnyModel(this)) {
-                    updateUiState();
+                    startActivity(new Intent(this, ModelsActivity.class)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     return;
                 }
 

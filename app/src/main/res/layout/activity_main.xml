@@ -43,6 +43,50 @@
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="16dp"/>
 
+            <!-- First-run card: shown only while no speech model exists. -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_first_run"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:visibility="gone"
+                app:contentPadding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/first_run_title"
+                        android:textAppearance="?attr/textAppearanceTitleLarge"
+                        android:layout_marginBottom="8dp"/>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/first_run_desc"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:layout_marginBottom="16dp"/>
+
+                    <Button
+                        android:id="@+id/btn_first_run_browse"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/btn_browse_models"/>
+
+                    <Button
+                        android:id="@+id/btn_first_run_import"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/btn_import_model_file"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- 1. Voice input readiness card (primary flow: keyboard mic / web voice
                  search fire RECOGNIZE_SPEECH, which RecognizeActivity handles). The
                  status text/icon and button visibility are set in MainActivity. -->
@@ -174,18 +218,6 @@
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:layout_marginBottom="8dp"/>
-
-                    <!-- Shown instead of the engine state while no model is
-                         available (F-Droid builds start without one). -->
-                    <TextView
-                        android:id="@+id/text_no_model"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/no_model_main"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorError"
-                        android:visibility="gone"
-                        android:layout_marginBottom="16dp"/>
 
                     <!-- Native engine warm-up state, updated from Rust. -->
                     <TextView

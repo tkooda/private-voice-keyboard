@@ -99,7 +99,10 @@
     <string name="models_threads_auto">Automático</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Nenhum modelo de voz instalado</string>
-    <string name="no_model_main">A entrada de voz precisa de um modelo de voz. Toque em «Adicionar um modelo de voz» para baixar um no navegador e importá-lo.</string>
+    <string name="first_run_title">Ainda sem modelo de voz</string>
+    <string name="first_run_desc">Baixe um modelo de voz no navegador e depois importe o arquivo aqui.</string>
+    <string name="btn_browse_models">Procurar modelos</string>
+    <string name="btn_import_model_file">Importar um arquivo de modelo</string>
     <string name="no_model_steps">1. Toque em «Baixar modelo recomendado». Seu navegador baixa o Parakeet TDT 0.6B v3 (485 MB, 25 idiomas europeus).\n2. Quando o download terminar, toque em «Importar arquivo de modelo» abaixo e escolha o arquivo .gguf baixado (geralmente em Downloads).\n\nO app em si permanece offline; só o navegador baixa o arquivo. Depois de importar, você pode apagá-lo dos Downloads.</string>
     <string name="btn_download_recommended">Baixar modelo recomendado (485 MB)</string>
     <string name="btn_add_model">Adicionar um modelo de voz</string>
@@ -107,7 +110,7 @@
     <string name="voice_status_need_model">É necessário um modelo de voz para a entrada de voz.</string>
     <string name="no_model_short">Nenhum modelo de voz instalado. Abra o Private Voice Keyboard para adicionar um.</string>
     <string name="voice_no_model">Ainda não há modelo de voz instalado. Toque aqui para adicionar um.</string>
-    <string name="ime_no_model_hint">Abra o app para adicionar um</string>
+    <string name="ime_no_model_hint">Toque para abrir as configurações de modelos</string>
 
     <string name="section_benchmark">Teste de desempenho</string>
     <string name="desc_benchmark">Mede a velocidade de transcrição do modelo ativo neste aparelho usando uma gravação de teste em inglês integrada (11 s).</string>

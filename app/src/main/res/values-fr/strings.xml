@@ -99,7 +99,10 @@
     <string name="models_threads_auto">Automatique</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Aucun modèle vocal installé</string>
-    <string name="no_model_main">La saisie vocale nécessite un modèle vocal. Touchez « Ajouter un modèle vocal » pour en télécharger un dans votre navigateur et l\'importer.</string>
+    <string name="first_run_title">Pas encore de modèle vocal</string>
+    <string name="first_run_desc">Téléchargez un modèle vocal dans votre navigateur, puis importez le fichier ici.</string>
+    <string name="btn_browse_models">Parcourir les modèles</string>
+    <string name="btn_import_model_file">Importer un fichier de modèle</string>
     <string name="no_model_steps">1. Touchez « Télécharger le modèle recommandé ». Votre navigateur télécharge Parakeet TDT 0.6B v3 (485 Mo, 25 langues européennes).\n2. Une fois le téléchargement terminé, touchez « Importer un fichier de modèle » ci-dessous et choisissez le fichier .gguf téléchargé (généralement dans Téléchargements).\n\nL\'application elle-même reste hors ligne ; seul votre navigateur télécharge le fichier. Vous pouvez le supprimer des Téléchargements après l\'import.</string>
     <string name="btn_download_recommended">Télécharger le modèle recommandé (485 Mo)</string>
     <string name="btn_add_model">Ajouter un modèle vocal</string>
@@ -107,7 +110,7 @@
     <string name="voice_status_need_model">Un modèle vocal est nécessaire pour la saisie vocale.</string>
     <string name="no_model_short">Aucun modèle vocal installé. Ouvrez Private Voice Keyboard pour en ajouter un.</string>
     <string name="voice_no_model">Aucun modèle vocal installé pour l\'instant. Touchez ici pour en ajouter un.</string>
-    <string name="ime_no_model_hint">Ouvrez l\'application pour en ajouter un</string>
+    <string name="ime_no_model_hint">Touchez pour ouvrir les réglages des modèles</string>
 
     <string name="section_benchmark">Test de performance</string>
     <string name="desc_benchmark">Mesure la vitesse de transcription du modèle actif sur cet appareil à l\'aide d\'un enregistrement de test en anglais intégré (11 s).</string>

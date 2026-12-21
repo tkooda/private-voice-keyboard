@@ -30,6 +30,9 @@ public final class ModelStore {
     public static final String RECOMMENDED_URL =
             "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf/resolve/main/parakeet-tdt-0.6b-v3-Q4_K_M.gguf";
 
+    /** Page that lists downloadable speech models; opened in the browser. */
+    public static final String BROWSE_URL = "https://privatevoicekeyboard.ionecho.com/models";
+
     private ModelStore() {}
 
     public static boolean hasAnyModel(Context ctx) {

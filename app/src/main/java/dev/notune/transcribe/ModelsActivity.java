@@ -50,6 +50,8 @@ import java.util.Locale;
 public class ModelsActivity extends AppCompatActivity {
     private static final String TAG = "ModelsActivity";
     private static final int REQ_PICK_MODEL = 301;
+    /** Boolean extra: open the file picker for the import right away. */
+    public static final String EXTRA_START_IMPORT = "start_import";
     /** Keep this much free space beyond the model file itself. */
     private static final long FREE_SPACE_MARGIN = 64L * 1024 * 1024;
 
@@ -116,13 +118,10 @@ public class ModelsActivity extends AppCompatActivity {
         importButton = findViewById(R.id.btn_import);
         languageSpinner = findViewById(R.id.spinner_language);
 
-        importButton.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            startActivityForResult(intent, REQ_PICK_MODEL);
-        });
+        importButton.setOnClickListener(v -> pickModelFile());
 
+        findViewById(R.id.btn_browse_models).setOnClickListener(v ->
+                openInBrowser(ModelStore.BROWSE_URL));
         findViewById(R.id.btn_model_links).setOnClickListener(v -> showLinksDialog());
         findViewById(R.id.btn_download_recommended).setOnClickListener(v ->
                 openInBrowser(ModelStore.RECOMMENDED_URL));
@@ -140,6 +139,18 @@ public class ModelsActivity extends AppCompatActivity {
         });
 
         refreshList();
+
+        if (savedInstanceState == null
+                && getIntent().getBooleanExtra(EXTRA_START_IMPORT, false)) {
+            pickModelFile();
+        }
+    }
+
+    private void pickModelFile() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        startActivityForResult(intent, REQ_PICK_MODEL);
     }
 
     // --- Language selection -------------------------------------------------

@@ -1,9 +1,11 @@
 package dev.notune.transcribe;
 
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
+import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
@@ -84,6 +86,17 @@ public class MainActivity extends AppCompatActivity {
         modelsButton = findViewById(R.id.btn_models);
         modelsButton.setOnClickListener(v ->
                 startActivity(new Intent(this, ModelsActivity.class)));
+
+        findViewById(R.id.btn_first_run_browse).setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(ModelStore.BROWSE_URL)));
+            } catch (ActivityNotFoundException e) {
+                Snackbar.make(v, R.string.models_no_browser, Snackbar.LENGTH_LONG).show();
+            }
+        });
+        findViewById(R.id.btn_first_run_import).setOnClickListener(v ->
+                startActivity(new Intent(this, ModelsActivity.class)
+                        .putExtra(ModelsActivity.EXTRA_START_IMPORT, true)));
 
         benchButton = findViewById(R.id.btn_benchmark);
         benchResultText = findViewById(R.id.text_bench_result);
@@ -167,7 +180,7 @@ public class MainActivity extends AppCompatActivity {
      */
     private void updateModelState() {
         boolean hasModel = ModelStore.hasAnyModel(this);
-        findViewById(R.id.text_no_model).setVisibility(hasModel ? View.GONE : View.VISIBLE);
+        findViewById(R.id.card_first_run).setVisibility(hasModel ? View.GONE : View.VISIBLE);
         statusText.setVisibility(hasModel ? View.VISIBLE : View.GONE);
         modelsButton.setText(hasModel ? R.string.btn_models : R.string.btn_add_model);
         benchButton.setEnabled(hasModel && !benchRunning);
