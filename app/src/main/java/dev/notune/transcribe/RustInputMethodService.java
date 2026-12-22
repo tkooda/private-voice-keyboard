@@ -488,7 +488,10 @@ public class RustInputMethodService extends InputMethodService {
             // text area); never auto-start a recording from here.
             return;
         }
-        if (new File(getFilesDir(), "auto_record").exists()) {
+        // Auto-start is default ON (its marker file is the opt-out) and, like
+        // the mic tap, needs a model.
+        if (!new File(getFilesDir(), "auto_record_off").exists()
+                && ModelStore.hasAnyModel(this)) {
             if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                     == PackageManager.PERMISSION_GRANTED) {
                 if (isPauseAudioEnabled()) {
@@ -862,7 +865,8 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
+    /** "Pause audio" is default ON; the marker file is the opt-out. */
     private boolean isPauseAudioEnabled() {
-        return new File(getFilesDir(), "pause_audio").exists();
+        return !new File(getFilesDir(), "pause_audio_off").exists();
     }
 }

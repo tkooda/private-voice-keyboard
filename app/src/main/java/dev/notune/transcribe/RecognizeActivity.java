@@ -266,8 +266,9 @@ public class RecognizeActivity extends AppCompatActivity {
         }
     }
 
+    /** "Pause audio" is default ON; the marker file is the opt-out. */
     private boolean isPauseAudioEnabled() {
-        return new java.io.File(getFilesDir(), "pause_audio").exists();
+        return !new java.io.File(getFilesDir(), "pause_audio_off").exists();
     }
 
     /** Opt-in via the "Auto-stop after silence" setting (default off). */

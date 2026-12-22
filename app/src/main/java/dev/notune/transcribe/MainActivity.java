@@ -101,10 +101,11 @@ public class MainActivity extends AppCompatActivity {
         benchButton.setOnClickListener(v -> runBenchmark());
 
         // Settings stored as marker files in filesDir (readable from the
-        // keyboard service and native code).
-        bindMarkerSwitch(R.id.switch_auto_record, "auto_record", false);
+        // keyboard service and native code). Auto-start recording and pause
+        // audio default to ON; their marker files are the opt-outs.
+        bindMarkerSwitch(R.id.switch_auto_record, "auto_record_off", true);
         bindMarkerSwitch(R.id.switch_select_transcription, "select_transcription", false);
-        bindMarkerSwitch(R.id.switch_pause_audio, "pause_audio", false);
+        bindMarkerSwitch(R.id.switch_pause_audio, "pause_audio_off", true);
         bindMarkerSwitch(R.id.switch_auto_stop, "auto_stop", false);
         // The text rules default to ON; their marker files are the opt-outs.
         bindMarkerSwitch(R.id.switch_smart_caps, TextRules.SMART_CAPS_OFF, true);
