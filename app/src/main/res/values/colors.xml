@@ -10,6 +10,8 @@
     <color name="textSecondary">#757575</color>
     <color name="white">#FFFFFF</color>
     <color name="record_red">#F44336</color>
+    <!-- Level ring of the keyboard mic while the voice is heard. -->
+    <color name="record_red_heard">#FF5252</color>
     <color name="overlay_bg">#99000000</color>
     <color name="card_bg">#FFFFFF</color>
 

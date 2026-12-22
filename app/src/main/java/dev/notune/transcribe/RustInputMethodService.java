@@ -67,6 +67,11 @@ public class RustInputMethodService extends InputMethodService {
     // Key repeat settings
     private static final long REPEAT_INITIAL_DELAY = 400; // ms before repeat starts
     private static final long REPEAT_INTERVAL = 50; // ms between repeats
+    // Looks of the mic button (tintRecordButton)
+    private static final int MIC_IDLE = 0;
+    private static final int MIC_LISTENING = 1;
+    private static final int MIC_BUSY = 2;
+    private static final int MIC_BLOCKED = 3;
     private Runnable backspaceRepeatRunnable;
     private Runnable spaceRepeatRunnable;
     private final AudioFocusPauser audioPauser = new AudioFocusPauser();
@@ -257,6 +262,7 @@ public class RustInputMethodService extends InputMethodService {
                         != PackageManager.PERMISSION_GRANTED) {
                     if (statusView != null) statusView.setText(R.string.ime_need_mic);
                     if (hintView != null) hintView.setText(R.string.ime_need_mic_hint);
+                    tintRecordButton(MIC_BLOCKED);
                     return;
                 }
 
@@ -278,7 +284,7 @@ public class RustInputMethodService extends InputMethodService {
                 }
             });
 
-            tintRecordButton(false);
+            tintRecordButton(MIC_IDLE);
             updateUiState();
             return view;
         } catch (Exception e) {
@@ -592,7 +598,7 @@ public class RustInputMethodService extends InputMethodService {
         if (inputView != null) {
             inputView.setKeepScreenOn(recording);
         }
-        tintRecordButton(recording);
+        tintRecordButton(recording ? MIC_LISTENING : MIC_BUSY);
         if (recording) {
             statusView.setText(R.string.ime_listening);
             hintView.setText(R.string.ime_tap_to_stop);
@@ -603,20 +609,35 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
-    /** Tints the round record button + mic: idle = primary, recording = error. */
-    private void tintRecordButton(boolean recording) {
-        int circleAttr = recording
-                ? com.google.android.material.R.attr.colorPrimary
-                : com.google.android.material.R.attr.colorPrimaryContainer;
-        int iconAttr = recording
-                ? com.google.android.material.R.attr.colorOnPrimary
-                : com.google.android.material.R.attr.colorOnPrimaryContainer;
-        if (recordCircle != null) {
-            recordCircle.setBackgroundTintList(ColorStateList.valueOf(
-                    MaterialColors.getColor(recordCircle, circleAttr)));
+    /**
+     * Shows a look of the round record button, its mic and level ring:
+     * idle = accent; listening = red, with a ring that turns brighter red
+     * while the voice is heard; busy (transcribing) = accent with the spinner
+     * in place of the mic; blocked or error = grey with a red slash on the mic.
+     */
+    private void tintRecordButton(int look) {
+        if (recordCircle == null || micIcon == null) return;
+        int circle = look == MIC_LISTENING ? getColor(R.color.record_red)
+                : MaterialColors.getColor(recordCircle, look == MIC_BLOCKED
+                        ? com.google.android.material.R.attr.colorSurfaceContainerHighest
+                        : com.google.android.material.R.attr.colorPrimary);
+        recordCircle.setBackgroundTintList(ColorStateList.valueOf(circle));
+        if (look == MIC_BLOCKED) {
+            // Drawn in its own colors: a grey mic and a red slash.
+            micIcon.setImageResource(R.drawable.ic_mic_off);
+            micIcon.clearColorFilter();
+        } else {
+            micIcon.setImageResource(R.drawable.ic_mic);
+            micIcon.setColorFilter(look == MIC_LISTENING ? getColor(R.color.white)
+                    : MaterialColors.getColor(micIcon, com.google.android.material.R.attr.colorOnPrimary));
         }
-        if (micIcon != null) {
-            micIcon.setColorFilter(MaterialColors.getColor(micIcon, iconAttr));
+        micIcon.setVisibility(look == MIC_BUSY ? View.INVISIBLE : View.VISIBLE);
+        if (progressBar != null) {
+            progressBar.setVisibility(look == MIC_BUSY ? View.VISIBLE : View.GONE);
+        }
+        if (micLevelView != null) {
+            micLevelView.setColor(circle,
+                    look == MIC_LISTENING ? getColor(R.color.record_red_heard) : circle);
         }
     }
 
@@ -668,22 +689,22 @@ public class RustInputMethodService extends InputMethodService {
         boolean isReady = lastStatus.equals("Ready");
         boolean noModel = !isRecording && !ModelStore.hasAnyModel(this);
 
-        // Don't show internal loading states to the user
+        // Don't show internal loading states to the user: model loading
+        // shows as idle, without the spinner.
         if (statusView != null && !isRecording) {
+            int look = MIC_IDLE;
             if (isError && !lastStatus.equals(ModelStore.NO_MODEL_STATUS)) {
                 statusView.setText(lastStatus);
+                look = MIC_BLOCKED;
             } else if (isTranscribing || isWaiting) {
                 statusView.setText(R.string.voice_processing);
+                look = MIC_BUSY;
             } else if (noModel) {
                 statusView.setText(R.string.no_model_title);
             } else {
                 statusView.setText(R.string.ime_tap_to_record);
             }
-        }
-
-        // Hide progress bar - don't expose model loading to user
-        if (progressBar != null) {
-            progressBar.setVisibility(View.GONE);
+            tintRecordButton(look);
         }
 
         // Disable the button only while busy. After an error it stays usable:
@@ -692,7 +713,9 @@ public class RustInputMethodService extends InputMethodService {
         if (recordContainer != null) {
             boolean disable = isTranscribing || isWaiting;
             recordContainer.setEnabled(!disable);
-            recordContainer.setAlpha(disable ? 0.5f : 1.0f);
+            // After a stop the spinner shows the wait; only a mic that still
+            // listens is dimmed.
+            recordContainer.setAlpha(disable && isRecording ? 0.5f : 1.0f);
         }
 
         if (hintView != null && !isRecording) {
@@ -771,6 +794,7 @@ public class RustInputMethodService extends InputMethodService {
                 updateRecordButtonUI(false);
                 if (statusView != null) statusView.setText(
                         recognized ? R.string.ime_tap_to_record : R.string.voice_no_speech);
+                tintRecordButton(MIC_IDLE);
                 releaseAudioFocus();
                 if (pendingSwitchBack) {
                     pendingSwitchBack = false;
@@ -792,6 +816,7 @@ public class RustInputMethodService extends InputMethodService {
             releaseAudioFocus();
             updateRecordButtonUI(false);
             if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
+            tintRecordButton(MIC_IDLE);
             if (pendingSwitchBack) {
                 pendingSwitchBack = false;
                 switchAwayFromVoiceKeyboard();
