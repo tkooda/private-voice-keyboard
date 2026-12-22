@@ -161,44 +161,55 @@ test('showingText', () => {
   assert.equal(Fit.showingText(0, 0), 'Showing 0 of 0');
 });
 
-test('speedClass is empty without calibration data', () => {
-  for (const cal of [undefined, null, 'x', {}, { bench: 42 }, { bench: 42, models: [] },
-    { bench: 0, models: [{ params: 6e8, x: 10 }] }, { bench: 42, models: [null, { params: 6e8 }, { x: 10 }, { params: -1, x: 10 }] }]) {
-    assert.equal(Fit.speedClass(6e8, false, 42, cal), '');
+test('speedClass reproduces the app verdicts of the measured device, score 27', () => {
+  const c = (params, quant, arch, streaming) => Fit.speedClass(params, Fit.estimateSize(params, 'm-' + quant + '.gguf'), arch, streaming, 27);
+  assert.equal(c(1.1e8, 'Q8_0', 'parakeet', false), 'ok'); // 27.2x, green
+  assert.equal(c(2.3e8, 'Q8_0', 'sensevoice', false), 'ok'); // 14.4x, green
+  assert.equal(c(6.3e8, 'Q4_K_M', 'parakeet', false), 'likely'); // 7.2x, orange
+  assert.equal(c(8.1e8, 'Q8_0', 'whisper', false), 'too'); // stopped: Too slow
+  assert.ok(Fit.speedOf(8.1e8, Fit.estimateSize(8.1e8, 'm-Q8_0.gguf'), 'whisper', 27) < 10.85 / 10);
+  assert.equal(Fit.speedClass(0, 473 * 1048576, 'parakeet', true, 27), 'ok'); // nemotron streaming, works live
+});
+
+test('speedOf grows with the score and falls with the size', () => {
+  let last = 0;
+  for (const bench of [1, 5, 27, 100, 9999]) {
+    const x = Fit.speedOf(6e8, 0, 'parakeet', bench);
+    assert.ok(x > last);
+    last = x;
   }
-  const shipped = JSON.parse(fs.readFileSync(path.join(SITE, 'compat', 'transcribe-cpp-0.4.0.json'), 'utf8'));
+  last = Infinity;
+  for (const params of [1e7, 1e8, 6e8, 2e9, 8e9]) {
+    const x = Fit.speedOf(params, 0, 'whisper', 27);
+    assert.ok(x < last);
+    last = x;
+  }
+  // A smaller quantization runs faster; the size, when known, sets the cost.
+  assert.ok(Fit.speedOf(6e8, Fit.estimateSize(6e8, 'a-Q4_K_M.gguf'), 'parakeet', 27) >
+    Fit.speedOf(6e8, Fit.estimateSize(6e8, 'a-F16.gguf'), 'parakeet', 27));
+  assert.equal(Fit.speedOf(6e8, 0, 'parakeet', 27), Fit.speedOf(0, 6e8 * 8.7 / 8, 'parakeet', 27));
 });
 
-test('speedClass with the shipped calibration, device score 27', () => {
-  const shipped = JSON.parse(fs.readFileSync(path.join(SITE, 'compat', 'transcribe-cpp-0.4.0.json'), 'utf8'));
-  const c = (params, streaming) => Fit.speedClass(params, streaming, 27, shipped.speed);
-  assert.equal(c(1.1e8, false), 'ok');
-  assert.equal(c(2.3e8, false), 'ok');
-  assert.equal(c(6.3e8, false), 'likely');
-  assert.equal(c(6.3e8, true), 'ok');
-  assert.equal(c(8.1e8, false), 'likely');
-  assert.equal(c(3e9, false), 'too');
+test('speedClass treats an unknown arch as autoregressive', () => {
+  assert.equal(Fit.speedOf(6e8, 0, 'new_arch', 27), Fit.speedOf(6e8, 0, 'whisper', 27));
+  assert.equal(Fit.speedOf(6e8, 0, '', 27), Fit.speedOf(6e8, 0, 'whisper', 27));
+  assert.ok(Fit.speedOf(6e8, 0, 'new_arch', 27) < Fit.speedOf(6e8, 0, 'parakeet', 27));
 });
 
-test('speedClass with calibration data', () => {
-  // A 600M model runs at 10x on a device with score 40.
-  const cal = { bench: 40, models: [{ params: 6e8, x: 10 }] };
-  assert.equal(Fit.speedClass(6e8, false, 40, cal), 'ok');
-  assert.equal(Fit.speedClass(6e8, false, 20, cal), 'likely');
-  assert.equal(Fit.speedClass(6e8, false, 12, cal), 'too');
-  assert.equal(Fit.speedClass(6e8, true, 12, cal), 'ok');
-  assert.equal(Fit.speedClass(6e8, true, 6, cal), 'likely');
-  assert.equal(Fit.speedClass(6e8, true, 4, cal), 'too');
-  // Twice the parameters, half the speed.
-  assert.equal(Fit.speedClass(12e8, false, 40, cal), 'likely');
-  assert.equal(Fit.speedClass(3e8, false, 20, cal), 'ok');
-  // Two points average: 600M at 12x and 300M at 16x give 600M at 10x.
-  const two = { bench: 40, models: [{ params: 6e8, x: 12 }, { params: 3e8, x: 16 }] };
-  assert.equal(Fit.speedClass(6e8, false, 40, two), 'ok');
-  assert.equal(Fit.speedClass(6e8, false, 39, two), 'likely');
-  // No device score or no parameter count.
-  assert.equal(Fit.speedClass(6e8, false, 0, cal), '');
-  assert.equal(Fit.speedClass(0, false, 40, cal), '');
+test('speedClass limits as the app colors Speed', () => {
+  // Parakeet at 1.2e9 Q8_0 parameters per score point gives x = bench / 10.
+  const c = (bench, streaming) => Fit.speedClass(1.2e9, 0, 'parakeet', streaming, bench);
+  assert.equal(c(100, false), 'ok');
+  assert.equal(c(99, false), 'likely');
+  assert.equal(c(40, false), 'likely');
+  assert.equal(c(39, false), 'too');
+  assert.equal(c(20, true), 'ok');
+  assert.equal(c(19, true), 'likely');
+  assert.equal(c(13, true), 'likely');
+  assert.equal(c(12, true), 'too');
+  // No device score, or no parameter count and no size.
+  assert.equal(Fit.speedClass(6e8, 0, 'parakeet', false, 0), '');
+  assert.equal(Fit.speedClass(0, 0, 'parakeet', false, 40), '');
 });
 
 test('sizeText uses binary units, as the app', () => {

@@ -73,24 +73,45 @@ var Fit = (function () {
     return memory * 100 <= total * 15 ? 'ok' : memory * 100 <= total * 30 ? 'likely' : 'too';
   }
 
-  // Speed class of a model on a device with the speed score bench. cal is the
-  // "speed" object of the compat file: {"bench": score of the test device,
-  // "models": [{"params": count, "x": audio time / run time}]}. The speed
-  // grows with the score and falls with the parameter count. Limits as the
-  // app colors Speed: streaming 'ok' from 2x, 'likely' from 1.3x; batch 10x
-  // and 4x. '' without calibration data.
-  function speedClass(params, streaming, bench, cal) {
-    if (!num(params) || !num(bench) || !cal || !num(cal.bench) || !Array.isArray(cal.models)) return '';
-    var k = 0;
-    var n = 0;
-    cal.models.forEach(function (p) {
-      if (p && num(p.params) && num(p.x)) {
-        k += p.x * p.params;
-        n++;
-      }
-    });
-    if (!n) return '';
-    var x = k / n / cal.bench * bench / params;
+  // Speed estimate on a device from its speed score alone (the app's CPU bench
+  // number; no test results leave the device):
+  //   x = SPEED_C * bench / (cost * archCost)
+  // x is audio time / run time. cost is the weight count at Q8_0 bits: the
+  // estimated file size * 8 / BPW.Q8_0, else the parameter count (taken as
+  // Q8_0). CPU inference of these models is bound by reading the weights, so
+  // run time follows the bytes, and Q4_K_M (6.5 bits) costs 0.75 of Q8_0 and
+  // F16 1.84 times; the measured Q4_K_M point below agrees (0.66).
+  // archCost is 1 for the non-autoregressive archs (CTC, TDT, transducer and
+  // SenseVoice), which emit the text in about one pass over the audio, and
+  // AR_COST for every other arch: an autoregressive decoder runs once per
+  // token. An unknown arch takes AR_COST, so new models are not overrated.
+  // Data: one device with score 27 (arm64, 16 GB), app model test:
+  //   parakeet-tdt_ctc-110m Q8_0      0.11B  27.2x  (fit 29.5x)
+  //   SenseVoiceSmall Q8_0            0.23B  14.4x  (fit 14.1x)
+  //   parakeet-tdt-0.6b-v3 Q4_K_M     0.63B   7.2x  (fit 6.9x)
+  //   whisper-large-v3-turbo Q8_0     0.81B  stopped at 10 s, so under 1.09x
+  //                                          (fit 1.0x)
+  //   nemotron streaming 473 MB       parakeet arch, works live (fit 7.1x)
+  // SPEED_C is the least squares fit in log space of the first three (1.195e8,
+  // rounded). AR_COST is the smallest round factor that puts whisper turbo
+  // under the app's stop line.
+  var SPEED_C = 1.2e8;
+  var AR_COST = 4;
+  var NON_AR = ['parakeet', 'sensevoice', 'gigaam', 'medasr', 'granite_speech5_ctc', 'granite_speech_nar'];
+
+  // Estimated x of a model, or 0 without a speed score or a size.
+  function speedOf(params, size, arch, bench) {
+    var cost = num(size) ? size * 8 / BPW.Q8_0 : num(params) ? params : 0;
+    if (!cost || !num(bench)) return 0;
+    return SPEED_C * bench / (cost * (NON_AR.indexOf(arch) >= 0 ? 1 : AR_COST));
+  }
+
+  // Speed class from speedOf, with the limits of the app's Speed colors
+  // (ModelTest.speedColor): streaming 'ok' from 2x, 'likely' from 1.3x; batch
+  // 10x and 4x. '' without a speed score or a size.
+  function speedClass(params, size, arch, streaming, bench) {
+    var x = speedOf(params, size, arch, bench);
+    if (!x) return '';
     return x >= (streaming ? 2 : 10) ? 'ok' : x >= (streaming ? 1.3 : 4) ? 'likely' : 'too';
   }
 
@@ -168,6 +189,7 @@ var Fit = (function () {
     estimateSize: estimateSize,
     memoryOf: memoryOf,
     sizeClass: sizeClass,
+    speedOf: speedOf,
     speedClass: speedClass,
     relSpeed: relSpeed,
     relSpeedPill: relSpeedPill,

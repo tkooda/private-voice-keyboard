@@ -252,7 +252,6 @@
           // The app link (#e=0.4.0&ram=8&bench=42); ram and bench never leave this page.
           var dev = Fit.parseHash(location.hash);
           var engine = Fit.engineName(dev.e) || new URLSearchParams(location.search).get('engine') || '';
-          var cal = null;
           // A visit from the app presets the filters for the device.
           self.ram = dev.ram;
           self.fits = dev.ram > 0;
@@ -278,7 +277,6 @@
               return r.json();
             }).then(function (c) {
               self.compat = c.archs;
-              cal = c.speed;
               return c.archs;
             }).catch(function () {
               self.engineNote = 'Unknown app version "' + engine + '". Showing all models; some may not load.';
@@ -296,8 +294,8 @@
 
           Promise.all([list, compat]).then(function (r) {
             var archs = r[1];
-            // With a score and calibration data, speed is rated per model on this device.
-            self.calibrated = Fit.speedClass(1, false, dev.bench, cal) !== '';
+            // With a speed score, speed is rated per model on this device.
+            self.calibrated = dev.bench > 0;
             if (self.calibrated) self.banner = Fit.bannerText(dev.ram, 'score ' + dev.bench);
             var items = r[0].filter(function (m) {
               return valid(m) && m.ggufs.length > 0 && !NON_ASR.test(m.arch || m.id);
@@ -313,7 +311,7 @@
               m.dlSize = size;
               var est = m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); });
               m.mainText = choiceText(m.file, size, m.sizeText, est);
-              m.speedCls = Fit.speedClass(m.params, m.streaming, dev.bench, cal);
+              m.speedCls = Fit.speedClass(m.params, size, m.arch, m.streaming, dev.bench);
               // Without a calibrated class, the pill shows the relative speed.
               m.rel = Fit.relSpeed(m.params, size, m.streaming);
               m.speedPill = Fit.speedPill(m.speedCls) || Fit.relSpeedPill(m.rel);

@@ -147,7 +147,7 @@ test('A direct visit has no device message and no device presets', async () => {
 
 test('A visit from the app presets Fits my device and shows one device message', async () => {
   const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8&bench=42');
-  assert.equal(app.banner, 'Your device: 8 GB memory. Filters for your device are on.');
+  assert.equal(app.banner, 'Your device: 8 GB memory, speed score 42. Filters for your device are on.');
   assert.equal(app.fits, true);
   assert.equal(app.ram, 8);
   app.setFits({ target: { checked: false } });
@@ -170,13 +170,14 @@ test('A card shows the relative speed pill, and the Speed filter matches it', as
 });
 
 test('With a device score, cards show the calibrated pill and the Speed filter uses the class', async () => {
-  const cal = { archs: ['whisper'], speed: { bench: 27, models: [{ params: 1.1e8, x: 27.2 }, { params: 2.3e8, x: 14.4 }, { params: 6.3e8, x: 7.2 }] } };
-  const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16&bench=27', cal);
+  const cal = { archs: ['whisper'] };
+  // A 6e8 whisper Q4_K_M runs at about 8x on a device with score 120.
+  const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16&bench=120', cal);
   const m = app.all[0];
   assert.equal(m.speedCls, 'likely');
   assert.equal(m.speedPill, 'Likely too slow');
   assert.equal(app.calibrated, true);
-  assert.equal(app.banner, 'Your device: 16 GB memory, speed score 27. Filters for your device are on.');
+  assert.equal(app.banner, 'Your device: 16 GB memory, speed score 120. Filters for your device are on.');
   const n = (v) => { app.setSpeed({ target: { value: v } }); return app.filtered.length; };
   assert.equal(n('ok'), 0);
   assert.equal(n('likely'), 1);
