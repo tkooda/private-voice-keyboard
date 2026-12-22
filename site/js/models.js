@@ -5,7 +5,7 @@
 (function () {
   var HF = 'https://huggingface.co';
   var LIST_URL = HF + '/api/models?filter=transcribe.cpp&pipeline_tag=automatic-speech-recognition&limit=100' +
-    ['gguf', 'tags', 'siblings', 'downloads', 'author', 'gated', 'private', 'disabled'].map(function (e) { return '&expand%5B%5D=' + e; }).join('');
+    ['gguf', 'tags', 'siblings', 'downloads', 'author', 'gated', 'private', 'disabled', 'cardData', 'model-index'].map(function (e) { return '&expand%5B%5D=' + e; }).join('');
   var TTL = 6 * 60 * 60 * 1000;
   var PAGE = 20;
   var OFFICIAL = 'handy-computer';
@@ -70,6 +70,11 @@
       else if (/^[a-z]{2,3}$/.test(t)) langs.push(t);
     });
     var arch = (m.gguf && m.gguf.architecture) || '';
+    var ggufs = (m.siblings || []).map(function (s) { return s && s.rfilename; }).filter(function (n) {
+      return typeof n === 'string' && /\.gguf$/i.test(n);
+    });
+    var card = m.cardData || {};
+    var base = [].concat(card.base_model || []).filter(function (b) { return typeof b === 'string'; })[0] || '';
     return {
       id: m.id,
       author: m.author || m.id.split('/')[0],
@@ -78,9 +83,10 @@
       license: license,
       langs: langs,
       streaming: tags.indexOf('streaming') >= 0 || STREAMING_ARCHS.indexOf(arch) >= 0,
-      ggufs: (m.siblings || []).map(function (s) { return s && s.rfilename; }).filter(function (n) {
-        return typeof n === 'string' && /\.gguf$/i.test(n);
-      }),
+      ggufs: ggufs,
+      // The published WER of the file behind Download, 0 when unknown.
+      wer: Fit.werOf(card, m['model-index'], Fit.quantOf(pickFile(ggufs) || '')),
+      base: base,
       downloads: m.downloads || 0
     };
   }
@@ -89,8 +95,8 @@
   // as a bad cached one, is dropped.
   function valid(m) {
     var str = function (s) { return typeof s === 'string'; };
-    return !!m && [m.id, m.author, m.arch, m.license].every(str) &&
-      Number.isFinite(m.params) && Number.isFinite(m.downloads) &&
+    return !!m && [m.id, m.author, m.arch, m.license, m.base].every(str) &&
+      Number.isFinite(m.params) && Number.isFinite(m.downloads) && Number.isFinite(m.wer) &&
       Array.isArray(m.langs) && m.langs.every(str) && Array.isArray(m.ggufs) && m.ggufs.every(str);
   }
 
@@ -122,6 +128,39 @@
     var q = Fit.quantOf(name);
     var m = q ? null : /(?:^|[^A-Z0-9])(IQ\d[A-Z0-9_]*)(?![A-Z0-9])/.exec(String(name).toUpperCase());
     return q || (m ? m[1] : '');
+  }
+
+  // Sets the Accuracy pill of x (a card) for a WER, estimated or not. The
+  // class uses the same ramp as the speed pill.
+  function setAccuracy(x, wer, est) {
+    var level = Fit.accuracyLevel(wer);
+    x.accPill = Fit.accuracyPill(level, est);
+    x.accCls = Fit.speedClass(level);
+    return level;
+  }
+
+  // The measured models ({ params, wer }) of an arch in items, else all of them.
+  function werRefs(items, arch) {
+    var all = items.filter(function (m) { return m.wer > 0 && m.params > 0; });
+    var same = all.filter(function (m) { return m.arch === arch; });
+    return same.length ? same : all;
+  }
+
+  // The published WER of the base model of m: fetched only when a card opens,
+  // and shown in the pill only, so that the filters and the order keep the
+  // value from the list.
+  function loadBase(m) {
+    if (m.wer > 0 || !m.base || m.baseLoaded) return;
+    m.baseLoaded = true;
+    var key = 'pvk-base-' + m.base;
+    var cached = cacheGet(key);
+    var p = Number.isFinite(cached) ? Promise.resolve(cached) :
+      fetchJson(HF + '/api/models/' + repoPath(m.base) + '?expand%5B%5D=cardData&expand%5B%5D=model-index').then(function (r) {
+        var wer = Fit.werOf(r.data.cardData, r.data['model-index'], Fit.quantOf(m.file));
+        cacheSet(key, wer);
+        return wer;
+      });
+    p.then(function (wer) { if (wer > 0) setAccuracy(m, wer, false); }, function () { /* the estimate stays */ });
   }
 
   // The version of a file: its quant, else its file name.
@@ -320,6 +359,7 @@
         source: '',
         speed: '',
         memory: '',
+        accuracy: '',
         streamOnly: false,
         order: '',
         ram: 0,
@@ -339,7 +379,7 @@
           self.lang = lang === null ? 'en' : lang;
           self.banner = Fit.bannerText(dev.ram, dev.bench);
           if (dev.bench > 0) self.speed = String(Fit.speedPreset(dev.bench));
-          fetch('/recommended.json').then(function (r) { return r.json(); }).then(function (list) {
+          var recs = fetch('/recommended.json').then(function (r) { return r.json(); }).then(function (list) {
             self.recommended = list.map(function (r) {
               var cls = Fit.sizeClass(Fit.memoryOf(r.size), dev.ram);
               return Object.assign({}, r, {
@@ -353,7 +393,9 @@
                 sizePill: Fit.sizePill(cls, Fit.memoryOf(r.size)),
                 speedPill: Fit.speedPill(Fit.speedLevel(Fit.benchNeeded(null, r.size, r.arch, r.streaming))),
                 speedCls: Fit.speedClass(Fit.speedLevel(Fit.benchNeeded(null, r.size, r.arch, r.streaming))),
-                streamPill: r.streaming ? 'Streaming' : ''
+                streamPill: r.streaming ? 'Streaming' : '',
+                accPill: '',
+                accCls: ''
               });
             });
           }).catch(function () { /* list below still works */ });
@@ -374,17 +416,18 @@
             self.engineNote = 'Unknown app version. Showing all models; some may not load.';
           }
 
-          var cached = cacheGet('pvk-models-3');
+          var cached = cacheGet('pvk-models-4');
           var list = Array.isArray(cached) ? Promise.resolve(cached) : fetchAll(LIST_URL, []).then(function (items) {
-            cacheSet('pvk-models-3', items);
+            cacheSet('pvk-models-4', items);
             return items;
           });
 
           Promise.all([list, compat]).then(function (r) {
             var archs = r[1];
-            var items = dedupe(r[0].filter(function (m) {
+            var raw = r[0].filter(function (m) {
               return valid(m) && m.ggufs.length > 0 && !NON_ASR.test(m.arch || m.id);
-            })).map(decorate);
+            });
+            var items = dedupe(raw).map(decorate);
             items.forEach(function (m) {
               m.unsupported = !!archs && archs.indexOf(m.arch) < 0;
               // Pills, filter and order use the size estimate (the list has no file sizes).
@@ -405,6 +448,17 @@
               m.memBytes = Fit.memoryOf(size);
               m.speedPill = Fit.speedPill(m.speedLevel);
               m.speedCls = Fit.speedClass(m.speedLevel);
+              // A model without a published WER gets an estimate.
+              m.accWer = m.wer || Fit.estimateWer(m.params, Fit.quantOf(m.file), werRefs(raw, m.arch));
+              m.accLevel = setAccuracy(m, m.accWer, !m.wer);
+            });
+            recs.then(function () {
+              self.recommended.forEach(function (x) {
+                var m = raw.filter(function (y) { return y.id === x.repo; })[0];
+                if (!m) return;
+                var wer = m.wer;
+                setAccuracy(x, wer || Fit.estimateWer(m.params, Fit.quantOf(x.file), werRefs(raw, x.arch)), !wer);
+              });
             });
             var counts = {};
             items.forEach(function (m) {
@@ -438,6 +492,7 @@
             if (self.source === 'community' && m.official) return false;
             if (self.streamOnly && !m.streaming) return false;
             if (!Fit.levelFilter(self.speed, m.speedLevel)) return false;
+            if (!Fit.levelFilter(self.accuracy, m.accLevel)) return false;
             return words.every(function (w) { return m.search.indexOf(w) >= 0; });
           }).sort(Fit.comparator(self.order));
         },
@@ -460,12 +515,14 @@
         setSpeed: function (e) { this.speed = e.target.value; this.limit = PAGE; },
         setStreamOnly: function (e) { this.streamOnly = e.target.checked; this.limit = PAGE; },
         setOrder: function (e) { this.order = e.target.value; this.limit = PAGE; },
+        setAccuracy: function (e) { this.accuracy = e.target.value; this.limit = PAGE; },
         setMemory: function (e) { this.memory = e.target.value; this.limit = PAGE; },
         more: function () { this.limit += PAGE; },
 
         opened: function (e) {
           var m = this.m;
           if (e.target.open && !m.rec && !m.loading) loadFiles(m, this.ram);
+          if (e.target.open) loadBase(m);
         }
       };
     });

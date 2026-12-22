@@ -179,6 +179,88 @@ var Fit = (function () {
     return n;
   }
 
+  // Accuracy classes by the word error rate (WER, percent) a model card
+  // publishes: under 5 is Very high, under 8 High, under 12 Medium, under 20
+  // Fair, else Low. Same 5-step ramp as the RAM and speed pills.
+  var WER_LIMITS = [5, 8, 12, 20];
+  var ACCURACY_LABELS = ['Very high', 'High', 'Medium', 'Fair', 'Low'];
+  // Estimate without a published WER: WER = c * params^-WER_EXP, with c the
+  // median of the measured models of the same arch (else of all of them).
+  // 0.3 fits the published FLEURS English WER of the Whisper sizes (tiny to
+  // large). Q4 and smaller quants add 7%, as in the per-quant WER of the
+  // model cards; Q5 and up add nothing.
+  var WER_EXP = 0.3;
+  var LOW_QUANT = 1.07;
+
+  function wers(v) {
+    if (num(v)) return [v];
+    if (!v || typeof v !== 'object') return [];
+    return Object.keys(v).map(function (k) { return v[k]; }).filter(num);
+  }
+
+  function lowest(l) { return l.length ? Math.min.apply(null, l) : 0; }
+  function mean(l) { return l.length ? l.reduce(function (a, b) { return a + b; }, 0) / l.length : 0; }
+
+  // The published WER of a model card (the API cardData and model-index) for
+  // a file with quant (Fit.quantOf, or ''): the lowest English WER, else the
+  // mean of the WER of the other languages; 0 when the card has none.
+  // cardData.transcribe_cpp holds { wer_<set>_<lang>: { <quant>: WER } },
+  // measured per quant: the value of quant when listed, else the lowest.
+  // model-index holds results with a dataset and wer metrics.
+  function werOf(card, index, quant) {
+    var en = [];
+    var other = [];
+    var cer = [];
+    var t = card && card.transcribe_cpp;
+    if (t && typeof t === 'object') {
+      var q = String(quant || '').toLowerCase();
+      Object.keys(t).forEach(function (k) {
+        var m = /^(wer|cer)_.*_([a-z]{2,3})$/.exec(k);
+        if (!m) return;
+        var v = t[k] && num(t[k][q]) ? t[k][q] : lowest(wers(t[k]));
+        if (!v) return;
+        if (m[1] === 'cer') cer.push(v);
+        else (m[2] === 'en' ? en : other).push(v);
+      });
+    }
+    (Array.isArray(index) ? index : []).forEach(function (entry) {
+      ((entry && entry.results) || []).forEach(function (r) {
+        var d = (r && r.dataset) || {};
+        var isEn = (d.args && d.args.language === 'en') || /^en([_-]|$)/i.test(d.config || '') || /english/i.test(d.name || '');
+        ((r && r.metrics) || []).forEach(function (mt) {
+          if (mt && /^wer$/i.test(mt.type || '') && num(mt.value)) (isEn ? en : other).push(mt.value);
+        });
+      });
+    });
+    return lowest(en) || mean(other) || mean(cer);
+  }
+
+  // The estimated WER of a model with params parameters and a file with quant
+  // (Fit.quantOf), from refs ({ params, wer } of measured models of the same
+  // arch, else of all); 0 without params or refs.
+  function estimateWer(params, quant, refs) {
+    var c = (refs || []).filter(function (r) { return num(r.params) && num(r.wer); }).map(function (r) {
+      return r.wer * Math.pow(r.params, WER_EXP);
+    }).sort(function (a, b) { return a - b; });
+    if (!num(params) || !c.length) return 0;
+    var mid = c.length % 2 ? c[(c.length - 1) / 2] : (c[c.length / 2 - 1] + c[c.length / 2]) / 2;
+    var low = /^(Q[234]|IQ[1234])/.test(String(quant || '').toUpperCase());
+    return mid * Math.pow(params, -WER_EXP) * (low ? LOW_QUANT : 1);
+  }
+
+  // Index of the class in ACCURACY_LABELS; -1 without a WER.
+  function accuracyLevel(wer) {
+    if (!num(wer)) return -1;
+    for (var i = 0; i < WER_LIMITS.length; i++) if (wer < WER_LIMITS[i]) return i;
+    return WER_LIMITS.length;
+  }
+
+  // "Accuracy: High", or "Accuracy: High (est.)" for an estimate; '' for none.
+  function accuracyPill(level, est) {
+    var label = ACCURACY_LABELS[level];
+    return label ? 'Accuracy: ' + label + (est ? ' (est.)' : '') : '';
+  }
+
   // Model speed filter: filter is '' (any) or a class index as text; a model
   // passes when its class is that one or a better one. An unknown class (-1)
   // is hidden whenever a filter is set.
@@ -199,14 +281,14 @@ var Fit = (function () {
 
   // The comparator of a sort order: 'fastest' (speed class, then the score a
   // model needs), 'ram' (estimated memory), else best first (more
-  // parameters, then faster class, then smaller download). Ties go to the
+  // parameters, then lower WER, then faster class, then smaller download). Ties go to the
   // more downloaded model.
   function comparator(order) {
     return function (a, b) {
       var d = 0;
       if (order === 'fastest') d = speedAsc(a, b) || asc(a.speedNeed, b.speedNeed);
       else if (order === 'ram') d = asc(a.memBytes, b.memBytes);
-      else d = (a.params > 0 && b.params > 0 ? b.params - a.params : asc(a.params, b.params)) || speedAsc(a, b) || asc(a.dlSize, b.dlSize);
+      else d = (a.params > 0 && b.params > 0 ? b.params - a.params : asc(a.params, b.params)) || asc(a.accWer, b.accWer) || speedAsc(a, b) || asc(a.dlSize, b.dlSize);
       return d || b.downloads - a.downloads;
     };
   }
@@ -270,7 +352,11 @@ var Fit = (function () {
     sizeText: sizeText,
     showingText: showingText,
     bannerText: bannerText,
-    sizePill: sizePill
+    sizePill: sizePill,
+    werOf: werOf,
+    estimateWer: estimateWer,
+    accuracyLevel: accuracyLevel,
+    accuracyPill: accuracyPill
   };
 })();
 

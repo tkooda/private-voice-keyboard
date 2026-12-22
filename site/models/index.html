@@ -42,6 +42,7 @@
       <div class="meta small">
         <span class="pill vsmall" x-show="r.streamPill" x-text="r.streamPill"></span>
         <span class="pill" :class="r.speedCls" x-show="r.speedPill" x-text="r.speedPill"></span>
+        <span class="pill" :class="r.accCls" x-show="r.accPill" x-text="r.accPill"></span>
         <span class="pill" :class="r.sizeCls" x-show="r.sizePill" x-text="r.sizePill"></span>
         <span class="muted" x-text="r.note"></span>
         <span x-text="r.sizeText"></span>
@@ -77,6 +78,14 @@
         <option value="1">Fast or faster</option>
         <option value="2">Medium or faster</option>
         <option value="3">Slow or faster</option>
+      </select>
+    </label>
+    <label>Accuracy
+      <select @change="setAccuracy" :value="accuracy">
+        <option value="">Any</option>
+        <option value="0">Very high</option>
+        <option value="1">High or better</option>
+        <option value="2">Medium or better</option>
       </select>
     </label>
     <label>RAM required
@@ -140,6 +149,7 @@
       <div class="meta small">
         <span class="pill vsmall" x-show="m.streaming" x-text="m.streamPill"></span>
         <span class="pill" :class="m.speedCls" x-show="m.speedPill" x-text="m.speedPill"></span>
+        <span class="pill" :class="m.accCls" x-show="m.accPill" x-text="m.accPill"></span>
         <span class="pill" :class="m.sizeCls" x-show="m.sizePill" x-text="m.sizePill"></span>
         <span class="muted" x-show="m.langShort" x-text="m.langShort"></span>
         <span x-show="m.sizeText" x-text="m.sizeText"></span>

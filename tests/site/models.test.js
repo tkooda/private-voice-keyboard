@@ -367,3 +367,57 @@ test('A short name comes from the repository name', async () => {
   assert.equal(await name('handy-computer/SenseVoiceSmall-GGUF'), 'SenseVoiceSmall');
   assert.equal(await name('x/whisper_large_v3.gguf'), 'Whisper large v3');
 });
+
+test('A card shows the published accuracy, else an estimate from the measured models of its arch; the Accuracy filter is at-least', async () => {
+  const card = (wer) => ({ transcribe_cpp: { wer_fleurs_en: { q4_k_m: wer } } });
+  const app = await load(['a-Q4_K_M.gguf'], [], '', [], [], [
+    { ...copy('acme/measured', 1, 'x-Q4_K_M.gguf', 3e8), cardData: card(4.5) },
+    { ...copy('acme/other', 1, 'y-Q4_K_M.gguf', 6e7), cardData: card(9) }
+  ]);
+  const m = app.all.find((x) => x.id === 'acme/measured');
+  assert.equal(m.accPill, 'Accuracy: Very high');
+  assert.equal(m.accCls, 'vsmall');
+  const est = app.all.find((x) => x.id === 'acme/model');
+  assert.equal(est.wer, 0);
+  assert.equal(est.accWer, Fit.estimateWer(6e8, 'Q4_K_M', [{ params: 3e8, wer: 4.5 }, { params: 6e7, wer: 9 }]));
+  assert.match(est.accPill, / \(est\.\)$/);
+  const n = (v) => { app.setAccuracy({ target: { value: v } }); return app.filtered.length; };
+  assert.equal(n(''), 3);
+  assert.equal(n('0'), app.all.filter((x) => x.accLevel === 0).length);
+  assert.equal(n('2'), app.all.filter((x) => x.accLevel >= 0 && x.accLevel <= 2).length);
+});
+
+test('Opening a card without a published WER shows the WER of its base model in the pill only', async () => {
+  let alpineInit;
+  let make;
+  const repo = { id: 'acme/model', tags: [], gguf: { architecture: 'whisper', total: 6e8 }, siblings: [{ rfilename: 'a-Q4_K_M.gguf' }],
+    downloads: 1, cardData: { base_model: ['org/base'] } };
+  const index = [{ results: [{ dataset: { name: 'LibriSpeech', args: { language: 'en' } }, metrics: [{ type: 'wer', value: 3 }] }] }];
+  vm.runInNewContext(SOURCE, {
+    Fit, URLSearchParams,
+    location: { hash: '', search: '?lang=' },
+    localStorage: { getItem: () => null, setItem: () => {} },
+    document: { addEventListener: (type, fn) => { alpineInit = fn; } },
+    window: { Alpine: { data: (name, fn) => { make = fn; } } },
+    fetch: (url) => reply(/\/api\/models\?/.test(url) ? [repo] : /\/api\/models\/org\/base\?/.test(url) ? { 'model-index': index } : [])
+  });
+  alpineInit();
+  const app = make();
+  app.init();
+  await tick();
+  const m = app.all[0];
+  assert.equal(m.base, 'org/base');
+  assert.equal(m.accPill, '');
+  const level = m.accLevel;
+  await openFiles(app, m);
+  await tick();
+  assert.equal(m.accPill, 'Accuracy: Very high');
+  assert.equal(m.accLevel, level);
+});
+
+test('Recommended cards get the accuracy of their repository in the list', async () => {
+  const rec = [{ name: 'R', note: '', repo: 'acme/model', file: 'a-Q4_K_M.gguf', size: 4e8, arch: 'whisper', streaming: false }];
+  const app = await load(['a-Q4_K_M.gguf'], [], '', [], rec, [{ ...copy('zed/x', 1, 'z-Q8_0.gguf'), cardData: { transcribe_cpp: { wer_fleurs_en: { q8_0: 9 } } } }]);
+  await tick();
+  assert.match(app.recommended[0].accPill, /^Accuracy: .* \(est\.\)$/);
+});

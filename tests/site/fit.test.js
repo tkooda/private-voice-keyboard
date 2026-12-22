@@ -277,3 +277,67 @@ test('every size class has a pill color in site.css', () => {
     assert.match(css, new RegExp('\\.pill\\.' + cls + ' \\{ background: var\\(--r[1-5]-bg\\)'));
   }
 });
+
+test('werOf: per-quant English WER of transcribe_cpp, else the lowest; else the mean of other languages', () => {
+  const card = { transcribe_cpp: { schema_version: 2, wer_fleurs_en: { q8_0: 7.9, q4_k_m: 8.49 }, wer_fleurs_de: { q8_0: 10.33 }, rtf_m4_max: 3 } };
+  assert.equal(Fit.werOf(card, null, 'Q4_K_M'), 8.49);
+  assert.equal(Fit.werOf(card, null, 'Q8_0'), 7.9);
+  assert.equal(Fit.werOf(card, null, ''), 7.9);
+  const other = { transcribe_cpp: { wer_fleurs_vi: { q8_0: 10 }, wer_fleurs_uk: { q8_0: 20 }, cer_fleurs_ja: { q8_0: 3 } } };
+  assert.equal(Fit.werOf(other, null, 'Q8_0'), 15);
+  assert.equal(Fit.werOf({ transcribe_cpp: { cer_fleurs_zh: { q8_0: 6 } } }, null, ''), 6);
+  assert.equal(Fit.werOf({ license: 'mit' }, null, ''), 0);
+  assert.equal(Fit.werOf(null, null, ''), 0);
+  assert.equal(Fit.werOf({ transcribe_cpp: { wer_fleurs_en: 'x' } }, 'bad', ''), 0);
+});
+
+test('werOf: lowest English WER of model-index, else the mean of the others', () => {
+  const index = [{ results: [
+    { dataset: { name: 'LibriSpeech (other)', args: { language: 'en' } }, metrics: [{ type: 'wer', value: 5.2 }] },
+    { dataset: { name: 'LibriSpeech (clean)', args: { language: 'en' } }, metrics: [{ type: 'wer', value: 2.4 }, { type: 'cer', value: 1 }] },
+    { dataset: { name: 'MLS', config: 'de' }, metrics: [{ type: 'wer', value: 9 }] }
+  ] }];
+  assert.equal(Fit.werOf(null, index, ''), 2.4);
+  const named = [{ results: [{ dataset: { name: 'FLEURS (English)', config: 'en_us' }, metrics: [{ type: 'wer', value: 7.91 }] },
+    { dataset: { name: 'FLEURS (Spanish)', config: 'es_419' }, metrics: [{ type: 'wer', value: 4.11 }] }] }];
+  assert.equal(Fit.werOf(null, named, ''), 7.91);
+  assert.equal(Fit.werOf(null, [{ results: [{ dataset: { config: 'de' }, metrics: [{ type: 'WER', value: 4 }, { type: 'wer', value: 6 }] }] }], ''), 5);
+  // The card values come first in the list of English values.
+  assert.equal(Fit.werOf({ transcribe_cpp: { wer_fleurs_en: { q8_0: 3 } } }, index, ''), 2.4);
+});
+
+test('accuracy bands and pill', () => {
+  const label = (w, est) => Fit.accuracyPill(Fit.accuracyLevel(w), est);
+  assert.equal(label(4.99), 'Accuracy: Very high');
+  assert.equal(label(5), 'Accuracy: High');
+  assert.equal(label(7.9), 'Accuracy: High');
+  assert.equal(label(11.9), 'Accuracy: Medium');
+  assert.equal(label(19.9), 'Accuracy: Fair');
+  assert.equal(label(20), 'Accuracy: Low');
+  assert.equal(label(6, true), 'Accuracy: High (est.)');
+  assert.equal(Fit.accuracyLevel(0), -1);
+  assert.equal(label(0), '');
+});
+
+test('estimateWer: falls with more parameters, rises a little for Q4 and less', () => {
+  const refs = [{ params: 1e9, wer: 4 }, { params: 1e8, wer: 8 }, { params: 0, wer: 99 }, { params: 1e9, wer: 0 }];
+  const q8 = Fit.estimateWer(1e9, 'Q8_0', refs);
+  // Median of 4 * 1e9^0.3 and 8 * 1e8^0.3.
+  const c = (4 * Math.pow(1e9, 0.3) + 8 * Math.pow(1e8, 0.3)) / 2;
+  assert.ok(Math.abs(q8 - c * Math.pow(1e9, -0.3)) < 1e-9);
+  assert.ok(Fit.estimateWer(1e8, 'Q8_0', refs) > q8);
+  assert.ok(Math.abs(Fit.estimateWer(1e9, 'Q4_K_M', refs) / q8 - 1.07) < 1e-9);
+  assert.ok(Math.abs(Fit.estimateWer(1e9, 'IQ4_XS', refs) / q8 - 1.07) < 1e-9);
+  assert.equal(Fit.estimateWer(1e9, 'F16', refs), q8);
+  assert.equal(Fit.estimateWer(0, 'Q8_0', refs), 0);
+  assert.equal(Fit.estimateWer(1e9, 'Q8_0', []), 0);
+});
+
+test('comparator: best first breaks a parameter tie by lower WER before speed', () => {
+  const list = [
+    { id: 'a', params: 1e9, accWer: 6, speedLevel: 0, dlSize: 1, downloads: 1 },
+    { id: 'b', params: 1e9, accWer: 4, speedLevel: 3, dlSize: 1, downloads: 1 },
+    { id: 'c', params: 1e9, accWer: 0, speedLevel: 0, dlSize: 1, downloads: 1 }
+  ];
+  assert.equal(list.sort(Fit.comparator('')).map((m) => m.id).join(''), 'bac');
+});
