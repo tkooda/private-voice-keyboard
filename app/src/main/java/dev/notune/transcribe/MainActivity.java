@@ -68,8 +68,8 @@ public class MainActivity extends AppCompatActivity {
             R.string.setup_keyboard_on, R.string.setup_keyboard_pick, R.string.setup_voice};
     /** The lines of the model details whose label comes first: part 1, then the measured part. */
     private static final int[] LABELED_LINES = {R.id.line_model_added, R.id.line_model_type,
-            R.id.line_model_params, R.id.line_model_typed, R.id.line_model_speed,
-            R.id.line_model_accuracy, R.id.line_model_memory};
+            R.id.line_model_params, R.id.line_model_languages, R.id.line_model_typed,
+            R.id.line_model_speed, R.id.line_model_accuracy, R.id.line_model_memory};
 
     static {
         try {
@@ -447,6 +447,8 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(fileName);
         ((TextView) row.findViewById(R.id.txt_model_size)).setText(size);
         row.findViewById(R.id.txt_model_active).setVisibility(active ? View.VISIBLE : View.GONE);
+        row.findViewById(R.id.txt_model_streaming).setVisibility(
+                info != null && info.streaming ? View.VISIBLE : View.GONE);
         View use = row.findViewById(R.id.btn_model_use);
         use.setVisibility(active ? View.GONE : View.VISIBLE);
         use.setOnClickListener(v -> selectModel(fileName));
@@ -523,7 +525,44 @@ public class MainActivity extends AppCompatActivity {
                         GgufInfo.parametersText(info.parameters));
             });
         }, "model-header").start();
+        showLanguages(row, file.getName(), result);
         showTranslation(row, file.getName(), result);
+    }
+
+    /**
+     * The Languages line, when the test reported the languages of the model:
+     * their count and (?), which open their list, and red "No <language>"
+     * when the Spoken language setting is not one of them.
+     */
+    private void showLanguages(View row, String model, ModelInfo info) {
+        if (info == null || info.languages.isEmpty()) return;
+        Locale display = Locale.getDefault();
+        List<String> codes = Languages.sorted(info.languages, display);
+        row.findViewById(R.id.line_model_languages).setVisibility(View.VISIBLE);
+        ((TextView) row.findViewById(R.id.txt_model_languages)).setText(
+                NumberFormat.getIntegerInstance().format(codes.size()));
+        row.findViewById(R.id.btn_model_languages).setOnClickListener(v ->
+                showLanguageList(model, codes, display));
+        String spoken = ModelStore.readConfig(this, SettingsActivity.LANGUAGE_FILE);
+        boolean missing = Languages.missing(info.languages, spoken);
+        TextView no = row.findViewById(R.id.txt_model_no_language);
+        no.setVisibility(missing ? View.VISIBLE : View.GONE);
+        if (missing) {
+            no.setText(getString(R.string.model_language_missing,
+                    Languages.languageName(spoken, display)));
+        }
+    }
+
+    /** The names of the languages of a model in a list titled "<name> - <count> languages". */
+    private void showLanguageList(String model, List<String> codes, Locale display) {
+        CharSequence[] names = new CharSequence[codes.size()];
+        for (int i = 0; i < names.length; i++) names[i] = Languages.name(codes.get(i), display);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getResources().getQuantityString(R.plurals.model_languages_title,
+                        names.length, model, names.length))
+                .setItems(names, null)
+                .setPositiveButton(R.string.action_close, null)
+                .show();
     }
 
     /**

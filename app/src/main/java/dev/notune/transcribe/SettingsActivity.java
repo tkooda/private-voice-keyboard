@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  */
 public class SettingsActivity extends AppCompatActivity {
     private static final String TAG = "SettingsActivity";
-    private static final String LANGUAGE_FILE = "model_language";
+    static final String LANGUAGE_FILE = "model_language";
 
     /**
      * Locales offered in the language list. The empty tag is the model's

@@ -136,9 +136,16 @@
     <string name="models_none">No models yet</string>
     <string name="models_active">Active</string>
     <string name="models_use">Use</string>
+    <string name="models_streaming">Streaming</string>
     <string name="model_added">Added:</string>
     <string name="model_type">Type:</string>
     <string name="model_parameters">Parameters:</string>
+    <string name="model_languages">Languages:</string>
+    <plurals name="model_languages_title">
+        <item quantity="one">%1$s - %2$d language</item>
+        <item quantity="other">%1$s - %2$d languages</item>
+    </plurals>
+    <string name="model_language_missing">No %1$s</string>
     <string name="model_translation">Translation</string>
     <string name="model_typed_language">Typed language:</string>
     <string name="model_typed_language_title">Typed language</string>
