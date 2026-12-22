@@ -80,6 +80,12 @@ public class RustInputMethodService extends InputMethodService {
     // process audio. Flushed from onStartInputView once a field is focused
     // again so the text is never lost.
     private String pendingCommitText = null;
+    // App the pending text was meant for, and when it was kept: it is typed
+    // only into that app, and only soon after (Dictation.mayFlushPending).
+    private String pendingPackage = null;
+    private long pendingAt = 0;
+    // App of the last focused text field.
+    private String editorPackage = null;
     private TextRules textRules;
     // Live dictation text and the keys that edit it, in the editor's connection.
     private final Dictation dictation = new Dictation(this, this::getCurrentInputConnection,
@@ -347,6 +353,7 @@ public class RustInputMethodService extends InputMethodService {
         // live text without onFinishInput.
         dictation.keepLive();
         inputActive = isTextEditor(attribute);
+        if (inputActive) editorPackage = attribute.packageName;
     }
 
     /**
@@ -552,6 +559,8 @@ public class RustInputMethodService extends InputMethodService {
                 // audio). Committing now would be silently dropped, so defer the
                 // text until a field is focused again instead of losing it.
                 pendingCommitText = committed;
+                pendingPackage = editorPackage;
+                pendingAt = android.os.SystemClock.elapsedRealtime();
             }
             releaseAudioFocus();
             updateRecordButtonUI(false);
@@ -593,6 +602,13 @@ public class RustInputMethodService extends InputMethodService {
     // available again.
     private void flushPendingText() {
         if (pendingCommitText == null) return;
+        EditorInfo info = getCurrentInputEditorInfo();
+        if (!Dictation.mayFlushPending(pendingPackage, pendingAt,
+                info != null ? info.packageName : null,
+                android.os.SystemClock.elapsedRealtime())) {
+            pendingCommitText = null;
+            return;
+        }
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
             commitTranscribedText(ic, pendingCommitText);

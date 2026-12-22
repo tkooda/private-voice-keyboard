@@ -277,4 +277,13 @@ public class DictationTest {
         assertFalse(Dictation.micFailed("Listening..."));
         assertFalse(Dictation.micFailed(null));
     }
+
+    @Test
+    public void pendingTextGoesOnlyToTheSameAppSoonAfter() {
+        assertTrue(Dictation.mayFlushPending("org.chat", 1000, "org.chat", 1000 + Dictation.PENDING_TEXT_MS));
+        assertFalse(Dictation.mayFlushPending("org.chat", 1000, "org.bank", 1001));
+        assertFalse(Dictation.mayFlushPending("org.chat", 1000, "org.chat", 1001 + Dictation.PENDING_TEXT_MS));
+        assertFalse(Dictation.mayFlushPending(null, 1000, "org.chat", 1001));
+        assertFalse(Dictation.mayFlushPending("org.chat", 1000, null, 1001));
+    }
 }

@@ -381,6 +381,20 @@ final class Dictation {
         }
     }
 
+    /** How long text kept for a field that lost focus may still be typed. */
+    static final long PENDING_TEXT_MS = 60_000;
+
+    /**
+     * Whether text kept when its field lost focus may go into the field now
+     * focused: only in the same app and soon after, never into some other
+     * app's field (a password or search box) much later.
+     */
+    static boolean mayFlushPending(String pendingPackage, long pendingAt,
+            String packageName, long now) {
+        return pendingPackage != null && pendingPackage.equals(packageName)
+                && now - pendingAt >= 0 && now - pendingAt <= PENDING_TEXT_MS;
+    }
+
     /**
      * Whether a status from the native side says the recording never started
      * (no mic, or the mic is busy): nothing is recorded, so the mic must not
