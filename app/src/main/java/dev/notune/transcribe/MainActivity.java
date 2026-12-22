@@ -19,6 +19,7 @@ import android.text.format.DateUtils;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -66,6 +67,10 @@ public class MainActivity extends AppCompatActivity {
             R.id.step_voice_details};
     private static final int[] STEP_TITLES = {R.string.setup_model, R.string.setup_mic,
             R.string.setup_keyboard_on, R.string.setup_keyboard_pick, R.string.setup_voice};
+    /** The lines of the model details whose label comes first: part 1, then the measured part. */
+    private static final int[] LABELED_LINES = {R.id.line_model_added, R.id.line_model_type,
+            R.id.line_model_params, R.id.line_model_speed, R.id.line_model_accuracy,
+            R.id.line_model_memory};
 
     static {
         try {
@@ -467,6 +472,7 @@ public class MainActivity extends AppCompatActivity {
         details.setVisibility(open ? View.VISIBLE : View.GONE);
         if (!open || details.getTag() != null) return;
         details.setTag(file);
+        alignLabels(row);
         showMeasured(row, file);
 
         long added = file.lastModified();
@@ -484,6 +490,23 @@ public class MainActivity extends AppCompatActivity {
             });
         }, "model-header").start();
         if (active) showTranslateRow(row.findViewById(R.id.row_model_translate));
+    }
+
+    /**
+     * Gives every label of the details the width of the widest, so the values
+     * of the measured part start where the values of part 1 start.
+     */
+    private static void alignLabels(View row) {
+        int unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        int width = 0;
+        for (int id : LABELED_LINES) {
+            View label = ((ViewGroup) row.findViewById(id)).getChildAt(0);
+            label.measure(unspecified, unspecified);
+            width = Math.max(width, label.getMeasuredWidth());
+        }
+        for (int id : LABELED_LINES) {
+            ((ViewGroup) row.findViewById(id)).getChildAt(0).setMinimumWidth(width);
+        }
     }
 
     /** Shows a line of the details with its value, or hides it when there is none. */

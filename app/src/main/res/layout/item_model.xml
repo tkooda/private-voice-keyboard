@@ -92,7 +92,9 @@
             app:tint="?attr/colorOnSurfaceVariant"/>
     </LinearLayout>
 
-    <!-- The details; a line without a value stays hidden. -->
+    <!-- The details; a line without a value stays hidden. The labels of both
+         tables get one width (MainActivity.alignLabels), so their values line
+         up. -->
     <LinearLayout
         android:id="@+id/model_details"
         android:layout_width="match_parent"
