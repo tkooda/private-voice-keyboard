@@ -81,7 +81,7 @@ public class MainActivity extends AppCompatActivity {
         } catch (UnsatisfiedLinkError e) {
             Log.w(TAG, "Failed to load c++_shared", e);
         }
-        System.loadLibrary("android_transcribe_app");
+        System.loadLibrary("private_voice_keyboard");
     }
 
     private SetupState setup;

@@ -1,5 +1,5 @@
 [package]
-name = "android_transcribe_app"
+name = "private_voice_keyboard"
 version = "0.1.0"
 edition = "2021"
 

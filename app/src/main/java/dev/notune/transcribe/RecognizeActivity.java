@@ -49,7 +49,7 @@ public class RecognizeActivity extends AppCompatActivity {
     static {
         try {
             System.loadLibrary("c++_shared");
-            System.loadLibrary("android_transcribe_app");
+            System.loadLibrary("private_voice_keyboard");
         } catch (UnsatisfiedLinkError e) {
             Log.e(TAG, "Failed to load native libraries", e);
         }
