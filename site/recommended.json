@@ -33,7 +33,7 @@
   },
   {
     "name": "Parakeet TDT 110M",
-    "note": "English only. Small and fast; good for older phones.",
+    "note": "English only. Small and fast; good for older devices.",
     "repo": "handy-computer/parakeet-tdt_ctc-110m-gguf",
     "file": "parakeet-tdt_ctc-110m-Q8_0.gguf",
     "size": 135373280,
