@@ -1,0 +1,5 @@
+New in v0.0.7:
+
+- Model test results use 5 steps, from Very fast to Very slow.
+- Accuracy and RAM results also use 5 steps.
+- "Memory" is now "RAM".
