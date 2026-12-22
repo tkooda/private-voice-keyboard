@@ -118,7 +118,7 @@ public class VoiceRecognitionService extends RecognitionService {
         super.onDestroy();
     }
 
-    /** Invoked by the shared engine loader during model warm-up; UI-less here. */
+    /** Invoked by the shared engine loader at warm-up and at the end of a session; UI-less here. */
     public void onStatusUpdate(String status) {
         Log.d(TAG, "engine: " + status);
     }
@@ -193,11 +193,6 @@ public class VoiceRecognitionService extends RecognitionService {
 
         public void onError(int errorCode) {
             post(cb -> cb.error(errorCode), true);
-        }
-
-        /** Engine loading progress while finishing; UI-less here. */
-        public void onStatusUpdate(String status) {
-            Log.d(TAG, "engine: " + status);
         }
     }
 

@@ -61,6 +61,10 @@ struct Session {
 
 static SESSION: Lazy<Mutex<Option<Session>>> = Lazy::new(|| Mutex::new(None));
 
+/// The service, from `initNative` until `destroyNative`. The engine loads
+/// through it: the load needs a Context, and a session is not one.
+static SERVICE: Lazy<Mutex<Option<GlobalRef>>> = Lazy::new(|| Mutex::new(None));
+
 // --- JNI callbacks into VoiceRecognitionService -------------------------------
 
 fn call_void(env: &mut JNIEnv, obj: &JObject, method: &str) {
@@ -108,6 +112,9 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_VoiceRecognitionService
         Ok(r) => r,
         Err(_) => return,
     };
+    *SERVICE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(target_ref.clone());
 
     std::thread::spawn(move || {
         let _ = engine::ensure_loaded_from_thread(&jvm, &target_ref);
@@ -248,6 +255,9 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_VoiceRecognitionService
     class: JClass,
 ) {
     Java_dev_notune_transcribe_VoiceRecognitionService_cancelNative(env, class);
+    *SERVICE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
 }
 
 // --- Audio + endpointing ------------------------------------------------------
@@ -345,7 +355,14 @@ fn finalize(shared: Arc<Endpoint>, stream: Arc<Mutex<Option<SendStream>>>) {
     }
 
     if !engine::is_current() {
-        if engine::ensure_loaded(&mut env, target).is_err() {
+        // Loaded through the service (a Context); the session still gets the error.
+        let service = SERVICE
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
+        let loaded =
+            service.is_some_and(|s| engine::ensure_loaded_from_thread(&shared.jvm, &s).is_ok());
+        if !loaded {
             call_error(&mut env, target, ERROR_SERVER);
             clear_session(&shared);
             return;
