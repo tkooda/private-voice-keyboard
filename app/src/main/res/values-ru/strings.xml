@@ -1,6 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="welcome_title">Голосовой ввод</string>
+    <string name="tagline">Всегда 100% приватно. Данные никогда не покидают ваше устройство.</string>
+    <string name="setup_title">Настройка</string>
+    <string name="setup_model">Скачать и импортировать речевую модель</string>
+    <string name="setup_model_caption">Nemotron 3.5 streaming - 40 языков</string>
+    <string name="setup_other_models">Скачать другие модели</string>
+    <string name="setup_checking_speed">Проверка скорости...</string>
+    <string name="setup_mic">Разрешить микрофон</string>
+    <string name="setup_mic_desc">Звук остаётся на вашем устройстве.</string>
+    <string name="setup_allow">Разрешить</string>
+    <string name="setup_mic_blocked">Микрофон заблокирован.</string>
+    <string name="setup_open_settings">Открыть настройки</string>
+    <string name="setup_keyboard_on">Включить клавиатуру</string>
+    <string name="setup_keyboard_on_desc">Включите её в настройках Android.</string>
+    <string name="setup_keyboard_pick">Выбрать клавиатуру</string>
+    <string name="setup_keyboard_pick_desc">Сделайте её текущей клавиатурой.</string>
+    <string name="setup_choose">Выбрать</string>
+    <string name="setup_voice">Голосовой ввод для других приложений (необязательно)</string>
+    <string name="setup_voice_desc">Позволяет кнопкам микрофона в других приложениях использовать её.</string>
+    <string name="setup_set_up">Настроить</string>
+    <string name="setup_skip">Пропустить</string>
+    <string name="setup_skipped">Пропущено</string>
+    <string name="setup_complete">Настройка завершена</string>
+    <string name="setup_hide">Скрыть</string>
+    <string name="setup_not_available">Недоступно на этом устройстве.</string>
+    <string name="try_it">Попробуйте</string>
+    <string name="try_it_hint">Нажмите здесь, чтобы попробовать диктовку</string>
 
     <string name="section_ime">Альтернатива: голосовая клавиатура</string>
 
@@ -10,32 +36,138 @@
     <string name="status_error">Ошибка</string>
 
     <string name="section_settings">Настройки</string>
+    <string name="settings_dictation">Диктовка</string>
+    <string name="settings_text">Текст</string>
+    <string name="settings_keyboard">Клавиатура</string>
+    <string name="settings_other_apps">Другие приложения</string>
+    <string name="setting_on">Вкл.</string>
+    <string name="setting_off">Выкл.</string>
+    <string name="setting_language">Язык речи</string>
+    <string name="setting_language_desc">Язык, на котором вы говорите</string>
+    <string name="setting_language_auto">Авто</string>
     <string name="setting_auto_record">Автозапуск записи</string>
+    <string name="setting_auto_record_desc">При открытии клавиатуры</string>
 
     <string name="setting_select_transcription">Выделять транскрипцию</string>
+    <string name="setting_select_transcription_desc">Выделять текст после диктовки</string>
+    <string name="setting_pause_audio">Приостанавливать другое аудио</string>
+    <string name="setting_pause_audio_desc">Пока вы диктуете</string>
+    <string name="setting_auto_stop_title">Автостоп при тишине</string>
+    <string name="setting_auto_stop_keyboard_desc">В клавиатуре</string>
+    <string name="setting_auto_stop_other_desc">Голосовой ввод в других приложениях</string>
+    <string name="setting_try_voice_desc">Проверить панель голосового ввода</string>
+    <string name="auto_stop_seconds">%d с</string>
+    <string name="auto_stop_never">Никогда</string>
+    <string name="setting_first_letter">Регистр первой буквы</string>
+    <string name="setting_first_letter_desc">В каждой диктовке</string>
+    <string name="first_letter_unchanged">Без изменений</string>
+    <string name="first_letter_unchanged_desc">Сохранять регистр модели</string>
+    <string name="first_letter_smart">Умный</string>
+    <string name="first_letter_smart_desc">Строчная в середине предложения</string>
+    <string name="first_letter_lower">Первая буква всегда строчная</string>
+    <string name="setting_strip_trailing">Удалять знаки препинания в конце</string>
+    <string name="setting_strip_trailing_desc">Удаляются при остановке</string>
+    <string name="strip_remove_from_end">Удалять в конце:</string>
+    <string name="strip_name_period">точка</string>
+    <string name="strip_name_comma">запятая</string>
+    <string name="strip_name_question">вопросительный знак</string>
+    <string name="strip_name_exclamation">восклицательный знак</string>
+    <string name="strip_name_colon">двоеточие</string>
+    <string name="strip_name_semicolon">точка с запятой</string>
+    <string name="strip_other">Другие</string>
+    <string name="strip_other_hint">напр. ...</string>
+    <string name="strip_none">Нет</string>
+    <string name="setting_replace_rules">Замена слов</string>
+    <string name="setting_replace_rules_desc">Заменять произнесённые слова</string>
+    <string name="replace_rules_enable">Включить замену слов</string>
+    <plurals name="replace_rules_count">
+        <item quantity="one">%1$d правило</item>
+        <item quantity="few">%1$d правила</item>
+        <item quantity="many">%1$d правил</item>
+        <item quantity="other">%1$d правила</item>
+    </plurals>
+    <string name="replace_rules_desc">Целые слова или фразы, без учёта регистра. Оставьте поле \"Ввести\" пустым, чтобы удалять слова.</string>
 
 
 
     <string name="replace_rules_add">Добавить замену</string>
+    <string name="replace_rules_add_button">+ Добавить</string>
     <string name="replace_rule_edit_title">Изменить замену</string>
+    <string name="replace_rule_from">Сказать</string>
+    <string name="replace_rule_to">Ввести</string>
     <string name="replace_rule_save">Сохранить</string>
     <string name="replace_rule_remove">Удалить</string>
     <string name="replace_rule_delete_word">(удалить)</string>
     <string name="replace_rule_mode_smart">Умное</string>
+    <string name="replace_rule_mode_always">Всегда</string>
+    <string name="replace_rule_mode_desc">Умное: пропускается после \"a\", \"the\", \"my\"... или перед \"of\".</string>
+    <string name="setting_extra_keys">Дополнительные клавиши</string>
+    <string name="setting_extra_keys_desc">Клавиши рядом с кнопкой микрофона</string>
+    <plurals name="extra_keys_count">
+        <item quantity="one">%1$d клавиша</item>
+        <item quantity="few">%1$d клавиши</item>
+        <item quantity="many">%1$d клавиш</item>
+        <item quantity="other">%1$d клавиши</item>
+    </plurals>
     <string name="extra_keys_desc">До трёх клавиш с каждой стороны кнопки записи. Клавиши со значением \"Нет\" скрыты.</string>
+    <string name="extra_key_left">Слева %1$d</string>
+    <string name="extra_key_right">Справа %1$d</string>
     <string name="extra_key_none">Нет</string>
     <string name="extra_key_newline">Новая строка</string>
     <string name="extra_key_delete_word">Удалить последнее слово</string>
     <string name="extra_key_custom">Свой текст…</string>
     <string name="extra_key_custom_hint">Вводимый текст</string>
+    <string name="models_import">+ Импортировать модель</string>
+    <string name="models_importing">Импорт... %1$s</string>
 
 
     <string name="models_import_done">%1$s импортирован</string>
     <string name="models_import_failed">Сбой импорта: не удалось скопировать файл.</string>
+    <string name="models_import_no_space">Недостаточно места (нужно %1$s)</string>
+    <string name="models_import_bad">Это не файл модели (.gguf)</string>
     <string name="models_no_browser">Не найден браузер для открытия ссылки.</string>
     <string name="models_delete">Удалить модель</string>
+    <string name="models_yours">Ваши модели</string>
+    <string name="models_none">Моделей пока нет</string>
+    <string name="models_active">Активна</string>
+    <string name="models_use">Выбрать</string>
+    <string name="models_streaming">Потоковая</string>
+    <string name="model_added">Добавлена:</string>
+    <string name="model_type">Тип:</string>
+    <string name="model_parameters">Параметры:</string>
+    <string name="model_languages">Языки:</string>
+    <plurals name="model_languages_title">
+        <item quantity="one">%1$s - %2$d язык</item>
+        <item quantity="few">%1$s - %2$d языка</item>
+        <item quantity="many">%1$s - %2$d языков</item>
+        <item quantity="other">%1$s - %2$d языка</item>
+    </plurals>
+    <string name="model_language_missing">Нет: %1$s</string>
+    <string name="model_translation">Перевод</string>
+    <string name="model_typed_language">Язык текста:</string>
+    <string name="model_typed_language_title">Язык текста</string>
+    <string name="model_typed_same">Как язык речи</string>
+    <string name="models_delete_title">Удалить %1$s?</string>
+    <string name="models_delete_size">Освободится %1$s.</string>
+    <string name="models_delete_ok">Удалить</string>
+    <string name="models_original">Импортировано. Исходный файл \"%2$s\" (%1$s) можно безопасно удалить.</string>
+    <string name="models_original_delete_title">Удалить \"%1$s\"?</string>
+    <string name="models_original_not_deleted">Не удалось удалить файл.</string>
+    <string name="model_speed">%1$d слов/с (%2$sx обычной речи)</string>
+    <string name="model_too_slow">Слишком медленно</string>
+    <string name="model_too_slow_speed">Слишком медленно: %1$s</string>
+    <string name="model_accuracy">%1$d %%</string>
+    <string name="model_accuracy_na">н/д (английский клип)</string>
+    <string name="model_speed_label">Скорость:</string>
+    <string name="model_accuracy_label">Точность:</string>
+    <string name="model_memory_label">Память:</string>
+    <string name="model_retest">Повторить тест</string>
+    <string name="model_testing">Тестирование модели...</string>
+    <string name="model_test_no_memory">Недостаточно памяти для теста</string>
+    <string name="model_cant_load">Не удалось загрузить эту модель</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Речевая модель не установлена</string>
+    <string name="btn_download_recommended">Скачать рекомендуемую модель (473 МБ)</string>
     <string name="no_model_short">Речевая модель не установлена. Откройте Private Voice Keyboard, чтобы добавить её.</string>
     <string name="voice_no_model">Речевая модель ещё не установлена. Нажмите здесь, чтобы добавить её.</string>
     <string name="ime_no_model_hint">Нажмите, чтобы открыть настройки моделей</string>
@@ -48,13 +180,18 @@
     <string name="voice_test_failed">Не удалось запустить голосовой ввод на этом устройстве.</string>
 
     <string name="voice_help_title">Настройка голосового ввода</string>
+    <string name="voice_help_body">Как это работает\n- В любом приложении нажмите микрофон на поддерживаемой клавиатуре или сайте. Откроется небольшая панель: говорите, затем нажмите \"Готово\". Отправка также происходит после паузы.\n\nКлавиатуры\n- Microsoft SwiftKey открывает панель.\n- AnySoftKeyboard открывает её, пока не включена голосовая клавиатура.\n- HeliBoard, FlorisBoard, OpenBoard, Fossify и Unexpected Keyboard вместо этого переключаются на эту клавиатуру.\n- Gboard и FUTO Keyboard используют только собственный голосовой ввод.\n\nЕсли SwiftKey открывает свой голосовой ввод\n- В SwiftKey: Настройки &gt; Расширенный ввод &gt; отключите \"Мультимодальный голосовой ввод\".\n\nЕсли Android спрашивает, какое приложение использовать\n- Выберите \"IonEcho Private Voice Keyboard\" и нажмите \"Всегда\".\n\nЕсли вместо этого открывается другое приложение\n- Настройки &gt; Приложения &gt; это приложение &gt; Открывать по умолчанию &gt; Очистить настройки по умолчанию.</string>
 
     <!-- Voice panel and keyboard -->
     <string name="voice_no_speech">Речь не распознана</string>
     <string name="voice_processing">Обработка…</string>
     <string name="voice_need_mic">Нужно разрешение на микрофон.\nВыдайте его в приложении.</string>
+    <string name="voice_done">Готово</string>
+    <string name="voice_text_on_stop">Текст появится после остановки</string>
     <string name="ime_tap_to_record">Нажмите для записи</string>
     <string name="ime_tap_to_stop">Нажмите, чтобы остановить</string>
+    <string name="ime_listening">Слушаю...</string>
+    <string name="ime_listening_language">Слушаю (%1$s)...</string>
     <string name="ime_need_mic">Нет разрешения на микрофон</string>
     <string name="ime_need_mic_hint">Откройте приложение, чтобы выдать его</string>
     <string name="ime_switch_keyboard">Сменить клавиатуру</string>

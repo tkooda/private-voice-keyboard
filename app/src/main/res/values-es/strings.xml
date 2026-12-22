@@ -1,6 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="welcome_title">Entrada de voz</string>
+    <string name="tagline">Siempre 100% privado. Ningún dato sale nunca de tu dispositivo.</string>
+    <string name="setup_title">Configuración</string>
+    <string name="setup_model">Descargar e importar un modelo de voz</string>
+    <string name="setup_model_caption">Nemotron 3.5 streaming - 40 idiomas</string>
+    <string name="setup_other_models">Descargar otros modelos</string>
+    <string name="setup_checking_speed">Comprobando velocidad...</string>
+    <string name="setup_mic">Permitir el micrófono</string>
+    <string name="setup_mic_desc">El audio se queda en tu dispositivo.</string>
+    <string name="setup_allow">Permitir</string>
+    <string name="setup_mic_blocked">Micrófono bloqueado.</string>
+    <string name="setup_open_settings">Abrir ajustes</string>
+    <string name="setup_keyboard_on">Activar el teclado</string>
+    <string name="setup_keyboard_on_desc">Actívalo en los ajustes de Android.</string>
+    <string name="setup_keyboard_pick">Elegir el teclado</string>
+    <string name="setup_keyboard_pick_desc">Haz que sea tu teclado actual.</string>
+    <string name="setup_choose">Elegir</string>
+    <string name="setup_voice">Entrada de voz para otras apps (opcional)</string>
+    <string name="setup_voice_desc">Permite que los botones de micrófono de otras apps la usen.</string>
+    <string name="setup_set_up">Configurar</string>
+    <string name="setup_skip">Omitir</string>
+    <string name="setup_skipped">Omitido</string>
+    <string name="setup_complete">Configuración completada</string>
+    <string name="setup_hide">Ocultar</string>
+    <string name="setup_not_available">No disponible en este dispositivo.</string>
+    <string name="try_it">Pruébalo</string>
+    <string name="try_it_hint">Toca aquí para probar el dictado</string>
 
     <string name="section_ime">Alternativa: teclado de voz</string>
 
@@ -10,32 +36,135 @@
     <string name="status_error">Error</string>
 
     <string name="section_settings">Ajustes</string>
+    <string name="settings_dictation">Dictado</string>
+    <string name="settings_text">Texto</string>
+    <string name="settings_keyboard">Teclado</string>
+    <string name="settings_other_apps">Otras apps</string>
+    <string name="setting_on">Activado</string>
+    <string name="setting_off">Desactivado</string>
+    <string name="setting_language">Idioma hablado</string>
+    <string name="setting_language_desc">Idioma en el que hablas</string>
+    <string name="setting_language_auto">Automático</string>
     <string name="setting_auto_record">Iniciar grabación automáticamente</string>
+    <string name="setting_auto_record_desc">Al abrir el teclado</string>
 
     <string name="setting_select_transcription">Seleccionar transcripción</string>
+    <string name="setting_select_transcription_desc">Resaltar el texto tras el dictado</string>
+    <string name="setting_pause_audio">Pausar otros audios</string>
+    <string name="setting_pause_audio_desc">Mientras dictas</string>
+    <string name="setting_auto_stop_title">Parada automática tras silencio</string>
+    <string name="setting_auto_stop_keyboard_desc">En el teclado</string>
+    <string name="setting_auto_stop_other_desc">Entrada de voz en otras apps</string>
+    <string name="setting_try_voice_desc">Probar el panel de entrada de voz</string>
+    <string name="auto_stop_seconds">%ds</string>
+    <string name="auto_stop_never">Nunca</string>
+    <string name="setting_first_letter">Mayúscula de la primera letra</string>
+    <string name="setting_first_letter_desc">En cada dictado</string>
+    <string name="first_letter_unchanged">Sin cambios</string>
+    <string name="first_letter_unchanged_desc">Mantener las mayúsculas del modelo</string>
+    <string name="first_letter_smart">Inteligente</string>
+    <string name="first_letter_smart_desc">Minúscula a mitad de frase</string>
+    <string name="first_letter_lower">Primera letra siempre en minúscula</string>
+    <string name="setting_strip_trailing">Quitar puntuación final</string>
+    <string name="setting_strip_trailing_desc">Se quita al detener</string>
+    <string name="strip_remove_from_end">Quitar del final:</string>
+    <string name="strip_name_period">punto</string>
+    <string name="strip_name_comma">coma</string>
+    <string name="strip_name_question">interrogación</string>
+    <string name="strip_name_exclamation">exclamación</string>
+    <string name="strip_name_colon">dos puntos</string>
+    <string name="strip_name_semicolon">punto y coma</string>
+    <string name="strip_other">Otros</string>
+    <string name="strip_other_hint">p. ej. ...</string>
+    <string name="strip_none">Ninguna</string>
+    <string name="setting_replace_rules">Reemplazo de palabras</string>
+    <string name="setting_replace_rules_desc">Reemplaza las palabras que dices</string>
+    <string name="replace_rules_enable">Activar reemplazo de palabras</string>
+    <plurals name="replace_rules_count">
+        <item quantity="one">%1$d regla</item>
+        <item quantity="many">%1$d de reglas</item>
+        <item quantity="other">%1$d reglas</item>
+    </plurals>
+    <string name="replace_rules_desc">Palabras o frases completas, sin distinguir mayúsculas. Deja \"Escribir\" vacío para quitar las palabras.</string>
 
 
 
     <string name="replace_rules_add">Añadir reemplazo</string>
+    <string name="replace_rules_add_button">+ Añadir</string>
     <string name="replace_rule_edit_title">Editar reemplazo</string>
+    <string name="replace_rule_from">Decir</string>
+    <string name="replace_rule_to">Escribir</string>
     <string name="replace_rule_save">Guardar</string>
     <string name="replace_rule_remove">Eliminar</string>
     <string name="replace_rule_delete_word">(quitar)</string>
     <string name="replace_rule_mode_smart">Inteligente</string>
+    <string name="replace_rule_mode_always">Siempre</string>
+    <string name="replace_rule_mode_desc">Inteligente: se omite tras \"a\", \"the\", \"my\"... o antes de \"of\".</string>
+    <string name="setting_extra_keys">Teclas extra</string>
+    <string name="setting_extra_keys_desc">Teclas junto al botón del micrófono</string>
+    <plurals name="extra_keys_count">
+        <item quantity="one">%1$d tecla</item>
+        <item quantity="many">%1$d de teclas</item>
+        <item quantity="other">%1$d teclas</item>
+    </plurals>
     <string name="extra_keys_desc">Hasta tres teclas a cada lado del botón de grabar. Las teclas en \"Ninguna\" se ocultan.</string>
+    <string name="extra_key_left">Izquierda %1$d</string>
+    <string name="extra_key_right">Derecha %1$d</string>
     <string name="extra_key_none">Ninguna</string>
     <string name="extra_key_newline">Nueva línea</string>
     <string name="extra_key_delete_word">Borrar última palabra</string>
     <string name="extra_key_custom">Texto propio…</string>
     <string name="extra_key_custom_hint">Texto que se escribe</string>
+    <string name="models_import">+ Importar modelo</string>
+    <string name="models_importing">Importando... %1$s</string>
 
 
     <string name="models_import_done">%1$s importado</string>
     <string name="models_import_failed">Error de importación: no se pudo copiar el archivo.</string>
+    <string name="models_import_no_space">Espacio insuficiente (necesita %1$s)</string>
+    <string name="models_import_bad">No es un archivo de modelo (.gguf)</string>
     <string name="models_no_browser">No se encontró un navegador para abrir el enlace.</string>
     <string name="models_delete">Eliminar modelo</string>
+    <string name="models_yours">Tus modelos</string>
+    <string name="models_none">Aún no hay modelos</string>
+    <string name="models_active">Activo</string>
+    <string name="models_use">Usar</string>
+    <string name="models_streaming">Streaming</string>
+    <string name="model_added">Añadido:</string>
+    <string name="model_type">Tipo:</string>
+    <string name="model_parameters">Parámetros:</string>
+    <string name="model_languages">Idiomas:</string>
+    <plurals name="model_languages_title">
+        <item quantity="one">%1$s - %2$d idioma</item>
+        <item quantity="many">%1$s - %2$d de idiomas</item>
+        <item quantity="other">%1$s - %2$d idiomas</item>
+    </plurals>
+    <string name="model_language_missing">Sin %1$s</string>
+    <string name="model_translation">Traducción</string>
+    <string name="model_typed_language">Idioma escrito:</string>
+    <string name="model_typed_language_title">Idioma escrito</string>
+    <string name="model_typed_same">Igual que el hablado</string>
+    <string name="models_delete_title">¿Eliminar %1$s?</string>
+    <string name="models_delete_size">Se liberarán %1$s.</string>
+    <string name="models_delete_ok">Eliminar</string>
+    <string name="models_original">Importado. Puedes eliminar sin riesgo el archivo original \"%2$s\" de %1$s.</string>
+    <string name="models_original_delete_title">¿Eliminar \"%1$s\"?</string>
+    <string name="models_original_not_deleted">No se puede eliminar el archivo.</string>
+    <string name="model_speed">%1$d palabras/s (%2$sx el habla normal)</string>
+    <string name="model_too_slow">Demasiado lento</string>
+    <string name="model_too_slow_speed">Demasiado lento: %1$s</string>
+    <string name="model_accuracy">%1$d %%</string>
+    <string name="model_accuracy_na">n/d (clip en inglés)</string>
+    <string name="model_speed_label">Velocidad:</string>
+    <string name="model_accuracy_label">Precisión:</string>
+    <string name="model_memory_label">Memoria:</string>
+    <string name="model_retest">Probar de nuevo</string>
+    <string name="model_testing">Probando modelo...</string>
+    <string name="model_test_no_memory">Memoria insuficiente para probar</string>
+    <string name="model_cant_load">No se puede cargar este modelo</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">No hay ningún modelo de voz instalado</string>
+    <string name="btn_download_recommended">Descargar el modelo recomendado (473 MB)</string>
     <string name="no_model_short">No hay ningún modelo de voz instalado. Abre Private Voice Keyboard para añadir uno.</string>
     <string name="voice_no_model">Aún no hay ningún modelo de voz instalado. Toca aquí para añadir uno.</string>
     <string name="ime_no_model_hint">Toca para abrir los ajustes de modelos</string>
@@ -48,13 +177,18 @@
     <string name="voice_test_failed">No se pudo iniciar la entrada de voz en este dispositivo.</string>
 
     <string name="voice_help_title">Configuración de la entrada de voz</string>
+    <string name="voice_help_body">Cómo funciona\n- En cualquier app, toca el micrófono de un teclado compatible o de un sitio web. Se abre un panel pequeño: habla y toca \"Listo\". También se envía tras un silencio.\n\nTeclados\n- Microsoft SwiftKey abre el panel.\n- AnySoftKeyboard lo abre mientras no haya ningún teclado de voz activado.\n- HeliBoard, FlorisBoard, OpenBoard, Fossify y Unexpected Keyboard cambian a este teclado en su lugar.\n- Gboard y FUTO Keyboard solo usan su propia entrada de voz.\n\nSi SwiftKey abre su propia entrada de voz\n- En SwiftKey: Ajustes &gt; Entrada enriquecida &gt; desactiva \"Entrada de voz multimodal\".\n\nSi Android pregunta qué app usar\n- Elige \"IonEcho Private Voice Keyboard\" y toca \"Siempre\".\n\nSi se abre otra app en su lugar\n- Ajustes &gt; Aplicaciones &gt; esa app &gt; Abrir de forma predeterminada &gt; Borrar valores predeterminados.</string>
 
     <!-- Voice panel and keyboard -->
     <string name="voice_no_speech">No se reconoció voz</string>
     <string name="voice_processing">Procesando…</string>
     <string name="voice_need_mic">Se necesita permiso de micrófono.\nConcédelo en la app.</string>
+    <string name="voice_done">Listo</string>
+    <string name="voice_text_on_stop">El texto aparece al detener</string>
     <string name="ime_tap_to_record">Toca para grabar</string>
     <string name="ime_tap_to_stop">Toca para detener</string>
+    <string name="ime_listening">Escuchando...</string>
+    <string name="ime_listening_language">Escuchando (%1$s)...</string>
     <string name="ime_need_mic">Sin permiso de micrófono</string>
     <string name="ime_need_mic_hint">Abre la app para concederlo</string>
     <string name="ime_switch_keyboard">Cambiar teclado</string>
