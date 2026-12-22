@@ -2,7 +2,15 @@
 <resources>
     <color name="colorPrimary">#2196F3</color>
     <color name="status_ok">#2E7D32</color>
-    <color name="status_warn">#E65100</color>
+    <!-- The 5-step rating ramp of the model test lines (ModelTest.STEPS), best
+         to worst: strong green, lighter green, light orange, lighter red,
+         strong red; at least 4.5:1 on the light surface. The models page of
+         the website uses the same steps (site.css r1..r5). -->
+    <color name="rating_1">#1B5E20</color>
+    <color name="rating_2">#3A8030</color>
+    <color name="rating_3">#B45309</color>
+    <color name="rating_4">#D32F2F</color>
+    <color name="rating_5">#9B1B1B</color>
     <color name="white">#FFFFFF</color>
     <color name="record_red">#F44336</color>
     <!-- Level ring of the keyboard mic while the voice is heard. -->

@@ -157,6 +157,28 @@
     <string name="model_speed_label">Vitesse :</string>
     <string name="model_accuracy_label">Précision :</string>
     <string name="model_memory_label">Mémoire :</string>
+    <string name="model_rated">%1$s : %2$s</string>
+    <string-array name="rating_speed">
+        <item>Tr\u00e8s rapide</item>
+        <item>Rapide</item>
+        <item>Moyen</item>
+        <item>Lent</item>
+        <item>Tr\u00e8s lent</item>
+    </string-array>
+    <string-array name="rating_accuracy">
+        <item>Excellente</item>
+        <item>Tr\u00e8s bonne</item>
+        <item>Bonne</item>
+        <item>Passable</item>
+        <item>Faible</item>
+    </string-array>
+    <string-array name="rating_memory">
+        <item>Tr\u00e8s petit</item>
+        <item>Petit</item>
+        <item>Moyen</item>
+        <item>Grand</item>
+        <item>Trop grand</item>
+    </string-array>
     <string name="model_retest">Retester</string>
     <string name="model_testing">Test du modèle...</string>
     <string name="model_test_no_memory">Mémoire insuffisante pour tester</string>

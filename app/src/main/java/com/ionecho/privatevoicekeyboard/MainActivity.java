@@ -712,37 +712,49 @@ public class MainActivity extends AppCompatActivity {
         String reference = clipReference();
         int words = Accuracy.words(reference);
         if (words > 0) {
+            // A stopped test reads "Too slow" instead of a rating word.
             setMeasured(row, R.id.line_model_speed, R.id.txt_model_speed,
                     ModelTest.speedText(info, words, getString(R.string.model_speed),
                             getString(R.string.model_too_slow),
                             getString(R.string.model_too_slow_speed)),
-                    ModelTest.speedColor(info));
+                    ModelTest.speedLevel(info), info.stopped ? 0 : R.array.rating_speed);
         }
         int percent = Accuracy.percent(reference, info.text);
         setMeasured(row, R.id.line_model_accuracy, R.id.txt_model_accuracy,
                 ModelTest.accuracyText(info, percent, getString(R.string.model_accuracy),
                         getString(R.string.model_accuracy_na)),
-                info.hasEnglish() ? ModelTest.accuracyColor(percent) : -1);
+                info.hasEnglish() ? ModelTest.accuracyLevel(percent) : -1,
+                R.array.rating_accuracy);
         if (info.memKb > 0) {
             ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(this);
             setMeasured(row, R.id.line_model_memory, R.id.txt_model_memory,
                     ModelImport.sizeText(info.memKb * 1024),
                     memory != null && memory.totalMem > 0
-                            ? ModelTest.memoryColor(info.memKb, memory.totalMem) : -1);
+                            ? ModelTest.memoryLevel(info.memKb, memory.totalMem) : -1,
+                    R.array.rating_memory);
         }
     }
 
+    /** The colors of the rating steps of ModelTest, best to worst. */
+    private static final int[] RATING_COLORS = {R.color.rating_1, R.color.rating_2,
+            R.color.rating_3, R.color.rating_4, R.color.rating_5};
+
     /**
-     * Shows a measured line in the color of its class (ModelTest.GREEN ...;
-     * -1 keeps the text color), or hides it when there is no value.
+     * Shows a measured line, or hides it when there is no value. A rating
+     * {@code level} (ModelTest, 0 best; -1 for none) colors the value and puts
+     * its word from the {@code words} array before it ("Fast: ..."; 0 for the
+     * color alone).
      */
-    private void setMeasured(View row, int lineId, int valueId, String value, int color) {
+    private void setMeasured(View row, int lineId, int valueId, String value, int level,
+            int words) {
+        if (value != null && level >= 0 && words != 0) {
+            value = getString(R.string.model_rated,
+                    getResources().getStringArray(words)[level], value);
+        }
         setLine(row, lineId, valueId, value != null ? value : "");
-        if (color < 0) return;
+        if (level < 0) return;
         ((TextView) row.findViewById(valueId)).setTextColor(
-                color == ModelTest.GREEN ? ContextCompat.getColor(this, R.color.status_ok)
-                        : color == ModelTest.ORANGE ? ContextCompat.getColor(this, R.color.status_warn)
-                        : themeColor(com.google.android.material.R.attr.colorError));
+                ContextCompat.getColor(this, RATING_COLORS[level]));
     }
 
     /** The reference text of the test clip; "" when it can't be read. */

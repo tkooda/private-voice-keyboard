@@ -5,7 +5,12 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.After;
 import org.junit.Before;
@@ -101,19 +106,28 @@ public class ModelTestTest {
     }
 
     @Test
-    public void speedColor() {
-        // Streaming model: green from 2.0 times the clip length, orange from 1.3.
-        assertEquals(ModelTest.GREEN, ModelTest.speedColor(run(true, 5425, 10850, false)));
-        assertEquals(ModelTest.ORANGE, ModelTest.speedColor(run(true, 5426, 10850, false)));
-        assertEquals(ModelTest.ORANGE, ModelTest.speedColor(run(true, 8346, 10850, false)));
-        assertEquals(ModelTest.RED, ModelTest.speedColor(run(true, 8347, 10850, false)));
-        // Batch model: green from 10, orange from 4.
-        assertEquals(ModelTest.GREEN, ModelTest.speedColor(run(false, 1085, 10850, false)));
-        assertEquals(ModelTest.ORANGE, ModelTest.speedColor(run(false, 1086, 10850, false)));
-        assertEquals(ModelTest.ORANGE, ModelTest.speedColor(run(false, 2712, 10850, false)));
-        assertEquals(ModelTest.RED, ModelTest.speedColor(run(false, 2713, 10850, false)));
-        // A stopped test is red.
-        assertEquals(ModelTest.RED, ModelTest.speedColor(run(true, 1000, 5000, true)));
+    public void speedLevel() {
+        // Streaming model: Very fast from 6 times the clip length, Fast from
+        // 3, Medium from 2, Slow from 1.3.
+        assertEquals(0, ModelTest.speedLevel(run(true, 1808, 10850, false)));
+        assertEquals(1, ModelTest.speedLevel(run(true, 1809, 10850, false)));
+        assertEquals(1, ModelTest.speedLevel(run(true, 3616, 10850, false)));
+        assertEquals(2, ModelTest.speedLevel(run(true, 3617, 10850, false)));
+        assertEquals(2, ModelTest.speedLevel(run(true, 5425, 10850, false)));
+        assertEquals(3, ModelTest.speedLevel(run(true, 5426, 10850, false)));
+        assertEquals(3, ModelTest.speedLevel(run(true, 8346, 10850, false)));
+        assertEquals(4, ModelTest.speedLevel(run(true, 8347, 10850, false)));
+        // Batch model: 30, 15, 10 and 4.
+        assertEquals(0, ModelTest.speedLevel(run(false, 361, 10850, false)));
+        assertEquals(1, ModelTest.speedLevel(run(false, 362, 10850, false)));
+        assertEquals(1, ModelTest.speedLevel(run(false, 723, 10850, false)));
+        assertEquals(2, ModelTest.speedLevel(run(false, 724, 10850, false)));
+        assertEquals(2, ModelTest.speedLevel(run(false, 1085, 10850, false)));
+        assertEquals(3, ModelTest.speedLevel(run(false, 1086, 10850, false)));
+        assertEquals(3, ModelTest.speedLevel(run(false, 2712, 10850, false)));
+        assertEquals(4, ModelTest.speedLevel(run(false, 2713, 10850, false)));
+        // A stopped test is the last step.
+        assertEquals(4, ModelTest.speedLevel(run(true, 1000, 5000, true)));
     }
 
     @Test
@@ -131,26 +145,54 @@ public class ModelTestTest {
     }
 
     @Test
-    public void accuracyColor() {
-        assertEquals(ModelTest.GREEN, ModelTest.accuracyColor(100));
-        assertEquals(ModelTest.GREEN, ModelTest.accuracyColor(95));
-        assertEquals(ModelTest.ORANGE, ModelTest.accuracyColor(94));
-        assertEquals(ModelTest.ORANGE, ModelTest.accuracyColor(85));
-        assertEquals(ModelTest.RED, ModelTest.accuracyColor(84));
-        assertEquals(ModelTest.RED, ModelTest.accuracyColor(0));
+    public void accuracyLevel() {
+        int[] percents = {100, 98, 97, 95, 94, 90, 89, 80, 79, 0};
+        int[] levels = {0, 0, 1, 1, 2, 2, 3, 3, 4, 4};
+        for (int i = 0; i < percents.length; i++) {
+            assertEquals("at " + percents[i], levels[i], ModelTest.accuracyLevel(percents[i]));
+        }
     }
 
     @Test
-    public void memoryColor() {
-        // 1% of this RAM is 10000 kB.
+    public void memoryLevel() {
+        // 1% of this RAM is 10000 kB: steps up to 5%, 10%, 15% and 30%.
         long total = 1_024_000_000L;
-        assertEquals(ModelTest.GREEN, ModelTest.memoryColor(150000, total));
-        assertEquals(ModelTest.ORANGE, ModelTest.memoryColor(150001, total));
-        assertEquals(ModelTest.ORANGE, ModelTest.memoryColor(300000, total));
-        assertEquals(ModelTest.RED, ModelTest.memoryColor(300001, total));
-        // 610 MB of 4 GB: green; 1.2 GB of 4 GB: orange.
-        assertEquals(ModelTest.GREEN, ModelTest.memoryColor(624640, 4L << 30));
-        assertEquals(ModelTest.ORANGE, ModelTest.memoryColor(1258291, 4L << 30));
+        long[] kb = {1, 50000, 50001, 100000, 100001, 150000, 150001, 300000, 300001};
+        int[] levels = {0, 0, 1, 1, 2, 2, 3, 3, 4};
+        for (int i = 0; i < kb.length; i++) {
+            assertEquals("at " + kb[i], levels[i], ModelTest.memoryLevel(kb[i], total));
+        }
+        // 610 MB of 4 GB: Medium; 1.2 GB of 4 GB: Large.
+        assertEquals(2, ModelTest.memoryLevel(624640, 4L << 30));
+        assertEquals(3, ModelTest.memoryLevel(1258291, 4L << 30));
+    }
+
+    @Test
+    public void everyScaleHasFiveSteps() {
+        assertEquals(5, ModelTest.STEPS);
+        assertEquals(ModelTest.STEPS - 1, ModelTest.ACCURACY_LIMITS.length);
+        assertEquals(ModelTest.STEPS - 1, ModelTest.MEMORY_LIMITS.length);
+    }
+
+    /** Every locale has a word for each step (run from the app module). */
+    @Test
+    public void everyLocaleHasFiveRatingWords() throws Exception {
+        File[] dirs = new File("src/main/res").listFiles((d, n) -> n.startsWith("values"));
+        int locales = 0;
+        for (File dir : dirs) {
+            File file = new File(dir, "strings.xml");
+            if (!file.exists()) continue;
+            locales++;
+            String xml = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+            for (String name : new String[] {"rating_speed", "rating_accuracy", "rating_memory"}) {
+                Matcher m = Pattern.compile("<string-array name=\"" + name
+                        + "\">(.*?)</string-array>", Pattern.DOTALL).matcher(xml);
+                assertTrue(file + " " + name, m.find());
+                assertEquals(file + " " + name, ModelTest.STEPS,
+                        m.group(1).split("<item>", -1).length - 1);
+            }
+        }
+        assertEquals(7, locales);
     }
 
     @Test

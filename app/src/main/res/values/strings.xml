@@ -167,6 +167,30 @@
     <string name="model_speed_label">Speed:</string>
     <string name="model_accuracy_label">Accuracy:</string>
     <string name="model_memory_label">Memory:</string>
+    <!-- A measured value after its rating word (ModelTest steps). -->
+    <string name="model_rated">%1$s: %2$s</string>
+    <!-- The 5 rating steps, best to worst; the speed and memory words are those of the website models page. -->
+    <string-array name="rating_speed">
+        <item>Very fast</item>
+        <item>Fast</item>
+        <item>Medium</item>
+        <item>Slow</item>
+        <item>Very slow</item>
+    </string-array>
+    <string-array name="rating_accuracy">
+        <item>Excellent</item>
+        <item>Very good</item>
+        <item>Good</item>
+        <item>Fair</item>
+        <item>Poor</item>
+    </string-array>
+    <string-array name="rating_memory">
+        <item>Very small</item>
+        <item>Small</item>
+        <item>Medium</item>
+        <item>Large</item>
+        <item>Too big</item>
+    </string-array>
     <string name="model_retest">Re-test</string>
     <string name="model_testing">Testing model speed + accuracy...</string>
     <string name="model_test_no_memory">Not enough memory to test</string>

@@ -2,8 +2,8 @@ package com.ionecho.privatevoicekeyboard;
 
 /**
  * The model test as a model's row shows it: whether it can run, when to stop
- * a slow test, the seconds left, and the texts and colors of the Speed,
- * Accuracy and Memory lines. The Memory text is ModelImport.sizeText(memKb *
+ * a slow test, the seconds left, and the texts and rating steps of the
+ * Speed, Accuracy and Memory lines. The Memory text is ModelImport.sizeText(memKb *
  * 1024), like the file sizes.
  */
 final class ModelTest {
@@ -23,10 +23,32 @@ final class ModelTest {
     private static final String[] BUSY = {"a model test is already running",
             "the active model is in use"};
 
-    /** Color classes of the measured lines. */
-    static final int GREEN = 0;
-    static final int ORANGE = 1;
-    static final int RED = 2;
+    /*
+     * The rating scales of the measured lines. Each has 5 steps, 0 (best) to
+     * 4 (worst), with the words of R.array.rating_speed, rating_accuracy and
+     * rating_memory and the colors R.color.rating_1 to rating_5. The models
+     * page of the website (site/js/fit.js) uses the same speed words and the
+     * same memory limits and words for its size pill.
+     */
+
+    /** Steps of a rating scale. */
+    static final int STEPS = 5;
+    /**
+     * Speed (audio time / run time, in tenths) from which a streaming and a
+     * batch model is Medium; Fast from 1.5 and Very fast from 3 times this.
+     */
+    private static final long STREAMING_MEDIUM = 20;
+    private static final long BATCH_MEDIUM = 100;
+    /** Speed (in tenths) from which a streaming and a batch model is Slow. */
+    private static final long STREAMING_SLOW = 13;
+    private static final long BATCH_SLOW = 40;
+    /** Lowest accuracy in percent of steps 0 to 3. */
+    static final int[] ACCURACY_LIMITS = {98, 95, 90, 80};
+    /**
+     * Highest memory in percent of the device RAM of steps 0 to 3 (fit.js
+     * SIZE_LIMITS); more is Too big.
+     */
+    static final int[] MEMORY_LIMITS = {5, 10, 15, 30};
 
     private ModelTest() {}
 
@@ -92,16 +114,18 @@ final class ModelTest {
     }
 
     /**
-     * The color of the Speed line, by audio time / run time: a streaming model
-     * is green from 2.0 and orange from 1.3, a batch model green from 10 and
-     * orange from 4. A stopped test is red.
+     * The step of the Speed line, by audio time / run time: a streaming model
+     * is Very fast from 6, Fast from 3, Medium from 2 and Slow from 1.3; a
+     * batch model from 30, 15, 10 and 4. Slower, or a stopped test, is Very
+     * slow.
      */
-    static int speedColor(ModelInfo info) {
-        if (info.stopped) return RED;
+    static int speedLevel(ModelInfo info) {
+        if (info.stopped) return STEPS - 1;
         long tenths = info.audioMs * 10; // compare audio / run in tenths
-        long green = (info.streaming ? 20 : 100) * info.runMs;
-        long orange = (info.streaming ? 13 : 40) * info.runMs;
-        return tenths >= green ? GREEN : tenths >= orange ? ORANGE : RED;
+        long medium = (info.streaming ? STREAMING_MEDIUM : BATCH_MEDIUM) * info.runMs;
+        long slow = (info.streaming ? STREAMING_SLOW : BATCH_SLOW) * info.runMs;
+        return tenths >= 3 * medium ? 0 : 2 * tenths >= 3 * medium ? 1
+                : tenths >= medium ? 2 : tenths >= slow ? 3 : 4;
     }
 
     /**
@@ -117,9 +141,11 @@ final class ModelTest {
         return percent < 0 ? null : String.format(format, percent);
     }
 
-    /** The color of the Accuracy line: green from 95%, orange from 85%. */
-    static int accuracyColor(int percent) {
-        return percent >= 95 ? GREEN : percent >= 85 ? ORANGE : RED;
+    /** The step of the Accuracy line by ACCURACY_LIMITS. */
+    static int accuracyLevel(int percent) {
+        int i = 0;
+        while (i < ACCURACY_LIMITS.length && percent < ACCURACY_LIMITS[i]) i++;
+        return i;
     }
 
     /**
@@ -175,12 +201,13 @@ final class ModelTest {
     }
 
     /**
-     * The color of the Memory line by the share of the device RAM
-     * ({@code totalMem} bytes): green up to 15%, orange up to 30%.
+     * The step of the Memory line by its share of the device RAM
+     * ({@code totalMem} bytes) and MEMORY_LIMITS.
      */
-    static int memoryColor(long memKb, long totalMem) {
+    static int memoryLevel(long memKb, long totalMem) {
         long bytesTimes100 = memKb * 1024 * 100;
-        return bytesTimes100 <= 15 * totalMem ? GREEN
-                : bytesTimes100 <= 30 * totalMem ? ORANGE : RED;
+        int i = 0;
+        while (i < MEMORY_LIMITS.length && bytesTimes100 > MEMORY_LIMITS[i] * totalMem) i++;
+        return i;
     }
 }
