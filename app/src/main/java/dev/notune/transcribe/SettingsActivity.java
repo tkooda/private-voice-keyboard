@@ -23,8 +23,10 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.IntConsumer;
@@ -41,10 +43,11 @@ public class SettingsActivity extends AppCompatActivity {
     static final String LANGUAGE_FILE = "model_language";
 
     /**
-     * Locales offered in the language list. The empty tag is the model's
-     * automatic mode; display names come from {@link Locale#getDisplayName()},
-     * so they follow the device language without needing translations. Tags a
-     * model doesn't support are degraded by the engine at run time.
+     * Locales offered in the language list when the active model reports no
+     * languages. The empty tag is the model's automatic mode; display names
+     * come from {@link Locale#getDisplayName()}, so they follow the device
+     * language without needing translations. Tags a model doesn't support are
+     * degraded by the engine at run time.
      */
     private static final String[] LANGUAGE_TAGS = {
             "", "bg-BG", "hr-HR", "cs-CZ", "da-DK", "nl-NL", "en-US", "en-GB",
@@ -199,13 +202,28 @@ public class SettingsActivity extends AppCompatActivity {
 
     // --- Spoken language ----------------------------------------------------
 
+    /**
+     * "Auto", then only the languages of the active model when its test
+     * reported them; else the full list.
+     */
     private void pickLanguage() {
         String stored = ModelStore.readConfig(this, LANGUAGE_FILE);
+        Locale display = Locale.getDefault();
 
-        List<String> tags = new ArrayList<>(Arrays.asList(LANGUAGE_TAGS));
-        // A value from an older version (free-text field) stays selectable.
-        if (!stored.isEmpty() && !tags.contains(stored)) {
-            tags.add(stored);
+        List<String> spoken = activeModelLanguages();
+        List<String> tags;
+        int checked;
+        if (!spoken.isEmpty()) {
+            tags = Languages.choices(spoken, display);
+            // A stored language the model does not list checks nothing.
+            checked = Languages.indexOf(tags, stored);
+        } else {
+            tags = new ArrayList<>(Arrays.asList(LANGUAGE_TAGS));
+            // A value from an older version (free-text field) stays selectable.
+            if (!stored.isEmpty() && !tags.contains(stored)) {
+                tags.add(stored);
+            }
+            checked = Math.max(0, tags.indexOf(stored));
         }
 
         CharSequence[] labels = new CharSequence[tags.size()];
@@ -213,17 +231,24 @@ public class SettingsActivity extends AppCompatActivity {
             String tag = tags.get(i);
             labels[i] = tag.isEmpty()
                     ? getString(R.string.setting_language_auto)
-                    : Locale.forLanguageTag(tag).getDisplayName() + " (" + tag + ")";
+                    : Languages.name(tag, display) + " (" + tag + ")";
         }
-        showChoice(R.string.setting_language, labels, Math.max(0, tags.indexOf(stored)),
+        showChoice(R.string.setting_language, labels, checked,
                 which -> ModelStore.writeConfig(this, LANGUAGE_FILE, tags.get(which)));
+    }
+
+    /** The languages the test of the active model reported; empty when not known. */
+    private List<String> activeModelLanguages() {
+        String active = ModelStore.activeModel(this);
+        ModelInfo info = active.isEmpty() ? null
+                : ModelInfo.read(ModelInfo.file(new File(ModelStore.modelsDir(this), active)));
+        return info != null ? info.languages : Collections.emptyList();
     }
 
     /** "Auto", or the name of the language in the device language. */
     private String languageName(String tag) {
         if (tag.isEmpty()) return getString(R.string.setting_language_auto);
-        String name = Locale.forLanguageTag(tag).getDisplayName();
-        return name.isEmpty() ? tag : name;
+        return Languages.name(tag, Locale.getDefault());
     }
 
     // --- First letter -------------------------------------------------------
