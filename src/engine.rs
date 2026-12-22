@@ -272,7 +272,7 @@ fn config_is_stale() -> bool {
 fn reset_if_stale() {
     let (lock, cvar) = &*LOAD_STATE;
     let mut state = lock.lock().unwrap();
-    while *state == LoadState::Loading {
+    while *state == LoadState::Loading || *state == LoadState::Testing {
         state = cvar.wait(state).unwrap();
     }
     if config_is_stale() {
@@ -301,6 +301,9 @@ enum LoadState {
     Done,
     /// Loading failed
     Failed(String),
+    /// A model test unloaded the model and holds the memory: no load until
+    /// the test has ended
+    Testing,
 }
 
 pub fn get_engine() -> Option<Arc<Mutex<Engine>>> {
@@ -394,16 +397,40 @@ pub fn is_engine_loaded() -> bool {
 
 /// Drops the loaded engine and clears the load state so the next
 /// `ensure_loaded*` call reloads with the current model selection. Waits for
-/// an in-flight load to finish first, so a reload can't race a load of the
-/// previous selection. Call from a background thread.
+/// an in-flight load or model test to finish first, so a reload can't race a
+/// load of the previous selection. Call from a background thread.
 pub fn reset() {
+    let (lock, cvar) = &*LOAD_STATE;
+    let mut state = lock.lock().unwrap();
+    while *state == LoadState::Loading || *state == LoadState::Testing {
+        state = cvar.wait(state).unwrap();
+    }
+    *GLOBAL_ENGINE.lock().unwrap() = None;
+    *state = LoadState::Idle;
+}
+
+/// Unloads the engine for a model test and keeps every load waiting until
+/// [`end_model_test`], so two models are never loaded together. Waits for an
+/// in-flight load to finish first. Call from a background thread.
+pub(crate) fn begin_model_test() {
     let (lock, cvar) = &*LOAD_STATE;
     let mut state = lock.lock().unwrap();
     while *state == LoadState::Loading {
         state = cvar.wait(state).unwrap();
     }
     *GLOBAL_ENGINE.lock().unwrap() = None;
-    *state = LoadState::Idle;
+    *state = LoadState::Testing;
+}
+
+/// Ends a model test once its model is unloaded: waiting loads go ahead. Does
+/// nothing when no test began.
+pub(crate) fn end_model_test() {
+    let (lock, cvar) = &*LOAD_STATE;
+    let mut state = lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if *state == LoadState::Testing {
+        *state = LoadState::Idle;
+        cvar.notify_all();
+    }
 }
 
 fn notify_status(env: &mut JNIEnv, obj: &JObject, msg: &str) {
@@ -432,6 +459,7 @@ pub fn ensure_loaded(env: &mut JNIEnv, context: &JObject) -> Result<(), String> 
 ///
 /// - If already loaded, returns immediately.
 /// - If another thread is loading, waits for it to finish.
+/// - If a model test runs, waits for it to end, then loads.
 /// - If no one is loading, this thread takes ownership of loading.
 /// - If a previous load failed, retries.
 ///
@@ -466,11 +494,25 @@ pub fn ensure_loaded_from_thread(
     }
 
     match &*state {
+        LoadState::Testing => {
+            // A model test holds the memory: load only after it has ended
+            notify("Waiting for model...");
+            while *state == LoadState::Testing {
+                state = cvar.wait(state).unwrap();
+            }
+            drop(state);
+            ensure_loaded_from_thread(jvm, target_ref)
+        }
         LoadState::Loading => {
             // Another thread is loading — wait for it
             notify("Waiting for model...");
             while *state == LoadState::Loading {
                 state = cvar.wait(state).unwrap();
+            }
+            if *state == LoadState::Testing {
+                // A model test unloaded it at once: load it after the test
+                drop(state);
+                return ensure_loaded_from_thread(jvm, target_ref);
             }
             drop(state);
 

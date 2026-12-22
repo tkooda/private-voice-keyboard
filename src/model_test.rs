@@ -116,6 +116,8 @@ fn test_thread(vm: Arc<JavaVM>, activity_ref: GlobalRef, path: String, clip: Vec
         })
     }))
     .unwrap_or_else(|_| Err("the model test failed unexpectedly".to_string()));
+    // The tested model is unloaded: loads of the active model go ahead.
+    engine::end_model_test();
     // Cleared before the result, so its receiver can start the next test.
     RUNNING.store(false, Ordering::SeqCst);
     match &outcome {
@@ -125,8 +127,7 @@ fn test_thread(vm: Arc<JavaVM>, activity_ref: GlobalRef, path: String, clip: Vec
             report_result(&mut env, activity, &path, "", e);
         }
     }
-    // As after a model change (models.rs).
-    engine::reset();
+    // As after a model change (models.rs); end_model_test did the reset.
     let _ = engine::ensure_loaded_from_thread(&vm, &activity_ref);
 }
 
@@ -137,8 +138,9 @@ fn test_thread(vm: Arc<JavaVM>, activity_ref: GlobalRef, path: String, clip: Vec
 fn run_test(path: &str, clip: &[f32], mut progress: impl FnMut(i32)) -> Result<String, String> {
     engine::check_cpu_features()?;
     // Model weights are read into memory, not mapped, and the keyboard
-    // shares this process: the active model must go before another loads.
-    engine::reset();
+    // shares this process: the active model must go before another loads,
+    // and loads again only after the test (end_model_test).
+    engine::begin_model_test();
 
     let baseline = rss_kb();
     let (stop_sampler, stop) = mpsc::channel::<()>();
