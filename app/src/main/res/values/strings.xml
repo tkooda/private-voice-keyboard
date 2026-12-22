@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Private Voice Keyboard</string>
+    <string name="app_name">IonEcho Private Voice Keyboard</string>
+    <string name="app_name_launcher">Private Voice Keyboard</string>
     <string name="welcome_title">Voice Input</string>
     <string name="welcome_subtitle">Fully offline, private, and fast.</string>
     
@@ -65,7 +66,7 @@
     <string name="replace_rule_row" translatable="false">%1$s  -&gt;  %2$s</string>
 
 
-    <string name="recognition_service_label">Private Voice Keyboard</string>
+    <string name="recognition_service_label">IonEcho Private Voice Keyboard</string>
 
     <!-- Speech model management (transcribe.cpp GGUF backend) -->
     <string name="models_title">Speech models</string>
