@@ -235,7 +235,6 @@
         params: '',
         dl: '',
         source: '',
-        kind: '',
         speed: '',
         memory: '',
         streamOnly: false,
@@ -350,8 +349,6 @@
             if (self.source === 'official' && !m.official) return false;
             if (self.source === 'community' && m.official) return false;
             if (self.streamOnly && !m.streaming) return false;
-            if (self.kind === 'streaming' && !m.streaming) return false;
-            if (self.kind === 'batch' && m.streaming) return false;
             if (!Fit.levelFilter(self.speed, m.speedLevel)) return false;
             return words.every(function (w) { return m.search.indexOf(w) >= 0; });
           }).sort(Fit.comparator(self.order));
@@ -372,7 +369,6 @@
         setParams: function (e) { this.params = e.target.value; this.limit = PAGE; },
         setDl: function (e) { this.dl = e.target.value; this.limit = PAGE; },
         setSource: function (e) { this.source = e.target.value; this.limit = PAGE; },
-        setKind: function (e) { this.kind = e.target.value; this.limit = PAGE; },
         setSpeed: function (e) { this.speed = e.target.value; this.limit = PAGE; },
         setStreamOnly: function (e) { this.streamOnly = e.target.checked; this.limit = PAGE; },
         setOrder: function (e) { this.order = e.target.value; this.limit = PAGE; },

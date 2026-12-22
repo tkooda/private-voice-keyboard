@@ -94,14 +94,7 @@
         <option value="3000000000">Under 3B parameters</option>
       </select>
     </label>
-    <label class="check"><input type="checkbox" @change="setStreamOnly"> Streaming only</label>
-    <label>Type
-      <select @change="setKind">
-        <option value="">Any</option>
-        <option value="streaming">Streaming (live text)</option>
-        <option value="batch">Batch</option>
-      </select>
-    </label>
+    <label class="check"><input type="checkbox" @change="setStreamOnly"> Streaming only (live text)</label>
     <label>Source
       <select @change="setSource">
         <option value="">Any</option>
