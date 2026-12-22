@@ -548,7 +548,7 @@ public class MainActivity extends AppCompatActivity {
                 modelList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(
                 ModelName.base(ModelJobs.importName()));
-        for (int id : new int[] {R.id.model_use_slot, R.id.img_model_expand}) {
+        for (int id : new int[] {R.id.model_pills_line, R.id.img_model_expand}) {
             row.findViewById(id).setVisibility(View.GONE);
         }
         // The empty size keeps the trash at the end of its line.

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A row of the Your models card: name and chevron, then Streaming, size
-     and Active or Use, then the test result pills, with a divider above it
+<!-- A row of the Your models card: name and chevron, then Streaming and
+     size, then the test result pills and Active or Use, with a divider above it
      (hidden on the first row). A tap shows the details read from the file,
      the measured part and Delete. MainActivity fills it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -15,12 +15,13 @@
         android:layout_height="1dp"
         android:background="?attr/colorOutlineVariant"/>
 
-    <!-- Line 1: the name and the chevron. Line 2: Streaming, size, and Active
-         or Use at the end (the import row has its trash there instead). Line
-         3: the test result pills (MainActivity.showPills), wrapped when
-         narrow. Active and Use share one slot: the hidden one stays
-         invisible, so the slot takes the wider of the two and both fill it,
-         the same on every row. -->
+    <!-- Line 1: the name and the chevron. Line 2: Streaming and size (the
+         import row has its trash at the end). Line 3: the test result pills
+         (MainActivity.showPills), wrapped when narrow, and Active or Use at
+         the end, two lines below the chevron so taps do not collide. A tap
+         anywhere but Use shows the details. Active and Use share one slot:
+         the hidden one stays invisible, so the slot takes the wider of the
+         two and both fill it, the same on every row. -->
     <LinearLayout
         android:id="@+id/model_header"
         android:layout_width="match_parent"
@@ -90,10 +91,41 @@
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant"/>
 
+
+            <ImageButton
+                android:id="@+id/btn_model_import_dismiss"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/models_delete"
+                android:src="@drawable/ic_delete"
+                android:visibility="gone"
+                app:tint="?attr/colorError"/>
+        </LinearLayout>
+
+        <!-- The end keeps the slot at the right while the pills are gone. -->
+        <LinearLayout
+            android:id="@+id/model_pills_line"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="end|center_vertical"
+            android:paddingBottom="8dp">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/model_pills"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                app:chipSpacingHorizontal="6dp"
+                app:chipSpacingVertical="4dp"
+                android:visibility="gone"/>
+
             <FrameLayout
                 android:id="@+id/model_use_slot"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp">
 
                 <TextView
                     android:id="@+id/txt_model_active"
@@ -123,26 +155,7 @@
                     android:paddingRight="12dp"
                     android:text="@string/models_use"/>
             </FrameLayout>
-
-            <ImageButton
-                android:id="@+id/btn_model_import_dismiss"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/models_delete"
-                android:src="@drawable/ic_delete"
-                android:visibility="gone"
-                app:tint="?attr/colorError"/>
         </LinearLayout>
-
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/model_pills"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingBottom="8dp"
-            app:chipSpacingHorizontal="6dp"
-            app:chipSpacingVertical="4dp"
-            android:visibility="gone"/>
     </LinearLayout>
 
     <!-- The details; a line without a value stays hidden. The labels of both
