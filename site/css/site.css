@@ -204,7 +204,7 @@ details[open] > summary { margin-bottom: 0.4rem; }
 
 details { font-size: 0.9rem; margin-top: 0.2rem; }
 
-.file { display: flex; gap: 0.6rem; justify-content: space-between; border-left: 2px solid var(--line); margin-left: 0.5rem; padding: 0.3rem 0 0.3rem 0.75rem; }
+.file { display: flex; gap: 0.6rem; justify-content: space-between; margin-left: 1.25rem; padding: 0.3rem 0; }
 
 .file span, .meta span, .card .head h3 { min-width: 0; overflow-wrap: anywhere; }
 .file a { flex: none; }
