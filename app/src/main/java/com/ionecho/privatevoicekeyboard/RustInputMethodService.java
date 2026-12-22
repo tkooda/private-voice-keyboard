@@ -225,6 +225,8 @@ public class RustInputMethodService extends InputMethodService {
 
             tintRecordButton(Dictation.MIC_IDLE);
             updateUiState();
+            // Rebuilt while recording: show the recording look again.
+            if (isRecording) updateRecordButtonUI(true);
             return view;
         } catch (Exception e) {
             Log.e(TAG, "Error in onCreateInputView", e);
