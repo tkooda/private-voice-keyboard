@@ -89,4 +89,15 @@ public class ExtraKeysTest {
         new File(dir, ExtraKeys.FILE).delete();
         dir.delete();
     }
+
+    @Test
+    public void malformedSlotsLoadAsNone() throws Exception {
+        File dir = Files.createTempDirectory("extrakeys").toFile();
+        Files.write(new File(dir, ExtraKeys.FILE).toPath(),
+                "x\nt:\nt:a\na:bogus\na:space\n\n".getBytes("UTF-8"));
+        assertArrayEquals(
+                new String[] {ExtraKeys.NONE, ExtraKeys.NONE, "t:a", ExtraKeys.NONE,
+                        ExtraKeys.SPACE, ExtraKeys.NONE},
+                ExtraKeys.load(dir));
+    }
 }

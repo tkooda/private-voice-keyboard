@@ -50,9 +50,17 @@ final class ExtraKeys {
         String[] keys = new String[SLOTS];
         String[] lines = s.split("\n", -1);
         for (int i = 0; i < SLOTS; i++) {
-            keys[i] = i < lines.length ? TextRules.unescape(lines[i]) : NONE;
+            keys[i] = i < lines.length ? valid(TextRules.unescape(lines[i])) : NONE;
         }
         return keys;
+    }
+
+    /** {@code key} if it is a known action or a text key, else NONE. */
+    private static String valid(String key) {
+        if (key.equals(SPACE) || key.equals(NEWLINE) || key.equals(DELETE_WORD)
+                || key.equals(BACKSPACE)) return key;
+        if (key.startsWith(TEXT_PREFIX) && key.length() > TEXT_PREFIX.length()) return key;
+        return NONE;
     }
 
     /** One slot per line, with backslash escapes for \n \\. */
