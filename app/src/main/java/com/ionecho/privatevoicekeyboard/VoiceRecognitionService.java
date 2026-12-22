@@ -57,7 +57,16 @@ public class VoiceRecognitionService extends RecognitionService {
 
     @Override
     protected void onStartListening(Intent recognizerIntent, Callback callback) {
-        if (session != null) session.end();
+        if (session != null) {
+            session.end();
+            // Stop its recording too: a check below that fails would leave
+            // the old session holding the mic.
+            try {
+                cancelNative();
+            } catch (Throwable t) {
+                Log.e(TAG, "cancel failed", t);
+            }
+        }
         session = new Session(callback);
 
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
