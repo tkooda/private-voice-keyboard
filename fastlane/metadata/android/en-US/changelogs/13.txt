@@ -1,0 +1,5 @@
+New in v0.0.13:
+
+- Setup step 5 opens the right settings screen, with a hint where to tap.
+- A Test button checks voice input for other apps.
+- Use and Active moved away from the expand arrow; tap a model to open it.
