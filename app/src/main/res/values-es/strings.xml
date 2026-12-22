@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_title">Entrada de voz</string>
     <string name="tagline">Siempre 100% privado. Ningún dato sale nunca de tu dispositivo.</string>
     <string name="setup_title">Configuración</string>
     <string name="setup_model">Descargar e importar un modelo de voz</string>
@@ -31,9 +30,6 @@
     <string name="section_ime">Alternativa: teclado de voz</string>
 
 
-    <string name="status_label">Estado:</string>
-    <string name="status_ready">Listo</string>
-    <string name="status_error">Error</string>
 
     <string name="section_settings">Ajustes</string>
     <string name="settings_dictation">Dictado</string>

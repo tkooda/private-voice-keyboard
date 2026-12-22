@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">IonEcho Private Voice Keyboard</string>
     <string name="app_name_launcher">Private Voice Keyboard</string>
-    <string name="welcome_title">Voice Input</string>
     <string name="tagline">Always 100% private. No data ever leaves your device.</string>
 
     <!-- Setup card of the main screen -->
@@ -37,9 +36,6 @@
     <string name="section_ime">Alternative: Voice keyboard</string>
     
     
-    <string name="status_label">Status:</string>
-    <string name="status_ready">Ready</string>
-    <string name="status_error">Error</string>
     
     <string name="section_settings">Settings</string>
     <string name="settings_dictation">Dictation</string>

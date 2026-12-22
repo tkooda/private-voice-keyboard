@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_title">Saisie vocale</string>
     <string name="tagline">Toujours 100% privé. Aucune donnée ne quitte jamais votre appareil.</string>
     <string name="setup_title">Configuration</string>
     <string name="setup_model">Télécharger et importer un modèle vocal</string>
@@ -31,9 +30,6 @@
     <string name="section_ime">Alternative : clavier vocal</string>
 
 
-    <string name="status_label">État :</string>
-    <string name="status_ready">Prêt</string>
-    <string name="status_error">Erreur</string>
 
     <string name="section_settings">Paramètres</string>
     <string name="settings_dictation">Dictée</string>

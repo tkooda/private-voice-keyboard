@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_title">Голосовой ввод</string>
     <string name="tagline">Всегда 100% приватно. Данные никогда не покидают ваше устройство.</string>
     <string name="setup_title">Настройка</string>
     <string name="setup_model">Скачать и импортировать речевую модель</string>
@@ -31,9 +30,6 @@
     <string name="section_ime">Альтернатива: голосовая клавиатура</string>
 
 
-    <string name="status_label">Статус:</string>
-    <string name="status_ready">Готово</string>
-    <string name="status_error">Ошибка</string>
 
     <string name="section_settings">Настройки</string>
     <string name="settings_dictation">Диктовка</string>

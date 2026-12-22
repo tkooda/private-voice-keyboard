@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_title">Immissione vocale</string>
     <string name="tagline">Sempre 100% privato. Nessun dato lascia mai il tuo dispositivo.</string>
     <string name="setup_title">Configurazione</string>
     <string name="setup_model">Scarica e importa un modello vocale</string>
@@ -31,9 +30,6 @@
     <string name="section_ime">Alternativa: tastiera vocale</string>
 
 
-    <string name="status_label">Stato:</string>
-    <string name="status_ready">Pronto</string>
-    <string name="status_error">Errore</string>
 
     <string name="section_settings">Impostazioni</string>
     <string name="settings_dictation">Dettatura</string>
