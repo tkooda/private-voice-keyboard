@@ -50,7 +50,6 @@
     <string name="voice_help_title">Einrichtung der Spracheingabe</string>
 
     <!-- Voice panel and keyboard -->
-    <string name="voice_listening">Ich höre zu… (zum Beenden tippen)</string>
     <string name="voice_no_speech">Keine Sprache erkannt</string>
     <string name="voice_processing">Wird verarbeitet…</string>
     <string name="voice_need_mic">Mikrofonberechtigung erforderlich.\nErteile sie in der App.</string>

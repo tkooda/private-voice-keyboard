@@ -12,24 +12,38 @@ import android.os.Handler;
 import android.os.Looper;
 import android.speech.RecognizerIntent;
 import android.util.Log;
+import android.view.KeyEvent;
+import android.view.View;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputConnectionWrapper;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.content.pm.PackageManager;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 
 public class RecognizeActivity extends AppCompatActivity {
 
     private static final String TAG = "OfflineVoiceInput";
     /** How long a keyboard gets to insert the result before it is copied. */
     private static final long CLIPBOARD_DELAY_MS = 1000;
+    /** The panel sends the text as recognized: no text rules. */
+    private static final TextRules NO_RULES = new TextRules(TextRules.FIRST_UNCHANGED, "", "",
+            Collections.<TextRules.Rule>emptyList());
 
     static {
         try {
@@ -41,44 +55,90 @@ public class RecognizeActivity extends AppCompatActivity {
     }
 
     private TextView status;
+    private TextView hint;
+    private View recordContainer;
+    private View recordCircle;
+    private ImageView micIcon;
+    private ProgressBar progress;
     private boolean isRecording = false;
+    // Stopped; the final text of the recording is still to come.
+    private boolean busy = false;
+    // "Done" (or auto-stop) waits for that text, then sends.
+    private boolean donePending = false;
+    // Sent, or left without sending: late callbacks change nothing.
+    private boolean closed = false;
+    private boolean nativeStarted = false;
     private MicLevelView micLevel;
+    // The text so far, edited by the dictation code through its own connection.
+    private EditText preview;
+    private InputConnection previewConnection;
+    private Dictation dictation;
     private final AudioFocusPauser audioPauser = new AudioFocusPauser();
     private boolean pauseAudioActive = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Made again after a change such as dark mode: the panel before it
+        // canceled its recording when it stopped, so this one closes too.
+        if (savedInstanceState != null) {
+            closed = true;
+            setResult(Activity.RESULT_CANCELED);
+            finish();
+            return;
+        }
         setContentView(R.layout.recognize_activity);
 
         // Keep the screen awake for the lifetime of this recording screen so it
         // never sleeps mid-capture and cuts the recording short.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        micLevel = findViewById(R.id.mic_level);
-        status = findViewById(R.id.txt_status);
+        micLevel = findViewById(R.id.ime_mic_level);
+        status = findViewById(R.id.ime_status_text);
+        hint = findViewById(R.id.ime_hint);
+        recordContainer = findViewById(R.id.ime_record_container);
+        recordCircle = findViewById(R.id.ime_record_circle);
+        micIcon = findViewById(R.id.ime_mic_icon);
+        progress = findViewById(R.id.ime_progress);
+        preview = findViewById(R.id.voice_preview);
 
-        findViewById(R.id.btn_close).setOnClickListener(v -> {
-            // discard current recording
-            if (isRecording) {
-                isRecording = false;
-                cancelRecording();   // new native method
+        // The keys edit the preview through its own connection. The preview
+        // never takes focus (a focused field would bring up a keyboard), so
+        // its key events go to it directly, not to the focused view.
+        InputConnection own = preview.onCreateInputConnection(new EditorInfo());
+        if (own != null) {
+            previewConnection = new InputConnectionWrapper(own, false) {
+                @Override
+                public boolean sendKeyEvent(KeyEvent event) {
+                    return preview.dispatchKeyEvent(event);
+                }
+            };
+        }
+        dictation = new Dictation(this, () -> previewConnection, () -> true, () -> NO_RULES);
+        dictation.showExtraKeys(findViewById(R.id.ime_keys_left), findViewById(R.id.ime_keys_right));
+        Handler keyRepeat = new Handler(Looper.getMainLooper());
+        Dictation.repeatKey(findViewById(R.id.ime_backspace), keyRepeat, dictation::deleteBackward);
+        Dictation.repeatKey(findViewById(R.id.ime_space), keyRepeat, dictation::insertSpace);
+        tint(Dictation.MIC_IDLE);
+
+        // X and Back discard
+        findViewById(R.id.btn_close).setOnClickListener(v -> cancel());
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                cancel();
             }
-            if (pauseAudioActive) {
-                audioPauser.abandon(this);
-                pauseAudioActive = false;
-            }
-            setResult(Activity.RESULT_CANCELED);
-            finish();
         });
+        findViewById(R.id.btn_done).setOnClickListener(v -> done());
+        recordContainer.setOnClickListener(v -> onMicTap());
 
-        // Tap anywhere (or on mic) to stop
-        findViewById(R.id.root).setOnClickListener(v -> finishRecording());
+        // Tap outside the panel to stop
+        findViewById(R.id.root).setOnClickListener(v -> stop());
 
         // Permission check
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
-            status.setText(R.string.voice_need_mic);
+            showNeedMic();
             return;
         }
 
@@ -86,18 +146,23 @@ public class RecognizeActivity extends AppCompatActivity {
         // that adds a model.
         if (!ModelStore.hasAnyModel(this)) {
             status.setText(R.string.voice_no_model);
-            findViewById(R.id.root).setOnClickListener(v -> {
-                startActivity(new Intent(this, MainActivity.class)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                setResult(Activity.RESULT_CANCELED);
-                finish();
-            });
+            hint.setVisibility(View.GONE);
+            findViewById(R.id.root).setOnClickListener(v -> openModels());
             return;
         }
 
-        initNative(this);
+        if (!isStreamingModel()) preview.setHint(R.string.voice_text_on_stop);
+        startListening();
+    }
+
+    /** Starts a recording; its text goes after the text in the preview. */
+    private void startListening() {
+        if (!nativeStarted) {
+            initNative(this);
+            nativeStarted = true;
+        }
         isRecording = true;
-        status.setText(R.string.voice_listening);
+        showState();
         if (isPauseAudioEnabled()) {
             audioPauser.request(this);
             pauseAudioActive = true;
@@ -105,21 +170,144 @@ public class RecognizeActivity extends AppCompatActivity {
         startRecording(autoStopMillis());
     }
 
-    /** Stop capture and transcribe — used by both tap-to-stop and auto-stop. */
-    private void finishRecording() {
+    /** The mic stops a recording, or starts one whose text is added. */
+    private void onMicTap() {
+        if (closed || busy) return;
+        if (isRecording) {
+            stop();
+            return;
+        }
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            showNeedMic();
+            return;
+        }
+        if (!ModelStore.hasAnyModel(this)) {
+            openModels();
+            return;
+        }
+        startListening();
+    }
+
+    /** Stops capture and transcribes; the text goes to the preview. */
+    private void stop() {
         if (!isRecording) return;
         isRecording = false;
-        status.setText(R.string.voice_processing);
+        busy = true;
+        showState();
         stopRecording();
+        releaseAudioFocus();
+    }
+
+    /**
+     * "Done": stops a recording and sends the preview once its text is in;
+     * while transcribing, sends when the text arrives; else sends now.
+     */
+    private void done() {
+        if (closed || donePending) return;
+        donePending = true;
+        if (isRecording) {
+            stop();
+        } else if (!busy) {
+            send();
+        }
+    }
+
+    /** Sends the text of the preview to the app; none = nothing recognized. */
+    private void send() {
+        closed = true;
+        String text = preview.getText().toString().trim();
+        if (text.isEmpty()) {
+            // Nothing was recognized (e.g. auto-stop after silence only).
+            // Say so: otherwise the panel just vanishes as if it broke.
+            Toast.makeText(getApplicationContext(), R.string.voice_no_speech,
+                    Toast.LENGTH_SHORT).show();
+            setResult(Activity.RESULT_CANCELED);
+            finish();
+            return;
+        }
+        deliverResult(text);
+    }
+
+    /** X, Back: discards the recording and the text, and closes. */
+    private void cancel() {
+        exit();
+        finish();
+    }
+
+    /**
+     * Leaves without sending: cancels a recording or transcription that
+     * still runs, so its late result is never sent or copied.
+     */
+    private void exit() {
+        if (closed) return;
+        closed = true;
+        if (isRecording || busy) {
+            isRecording = false;
+            busy = false;
+            try { cancelRecording(); } catch (Throwable t) { /* ignore */ }
+        }
+        releaseAudioFocus();
+        setResult(Activity.RESULT_CANCELED);
+    }
+
+    /** Opens the screen that adds a model, and closes. */
+    private void openModels() {
+        startActivity(new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        setResult(Activity.RESULT_CANCELED);
+        finish();
+    }
+
+    /** The mic area while listening, transcribing, or idle. */
+    private void showState() {
+        hint.setVisibility(View.VISIBLE);
+        if (isRecording) {
+            status.setText(Dictation.listeningStatus(this));
+            hint.setText(R.string.ime_tap_to_stop);
+            tint(Dictation.MIC_LISTENING);
+        } else {
+            status.setText(busy ? R.string.voice_processing : R.string.ime_tap_to_record);
+            hint.setText(R.string.ime_tap_to_record);
+            tint(busy ? Dictation.MIC_BUSY : Dictation.MIC_IDLE);
+            micLevel.setLevel(0f);
+        }
+        // While transcribing, the mic waits for the text.
+        recordContainer.setEnabled(!busy);
+    }
+
+    /** No mic permission: the message and the blocked mic. */
+    private void showNeedMic() {
+        status.setText(R.string.voice_need_mic);
+        hint.setVisibility(View.GONE);
+        tint(Dictation.MIC_BLOCKED);
+    }
+
+    private void tint(int look) {
+        Dictation.tintMic(recordCircle, micIcon, progress, micLevel, look);
+    }
+
+    private void releaseAudioFocus() {
         if (pauseAudioActive) {
             audioPauser.abandon(this);
             pauseAudioActive = false;
         }
     }
 
-    // Called from Rust (monitor thread) when trailing silence is detected.
+    /** Whether the active model shows text while it listens, as its test found. */
+    private boolean isStreamingModel() {
+        String model = ModelStore.activeModel(this);
+        if (model.isEmpty()) return false;
+        ModelInfo info = ModelInfo.read(ModelInfo.file(new File(ModelStore.modelsDir(this), model)));
+        return info != null && info.streaming;
+    }
+
+    // Called from Rust (monitor thread) after the auto-stop silence time:
+    // the same as "Done".
     public void onAutoStop() {
-        runOnUiThread(this::finishRecording);
+        runOnUiThread(() -> {
+            if (isRecording) done();
+        });
     }
 
     @Override
@@ -129,61 +317,71 @@ public class RecognizeActivity extends AppCompatActivity {
         // It runs in its own task (singleTask), so it would otherwise keep
         // recording invisibly in the background and never reappear. Discard
         // and close so the next mic tap starts fresh. (Background recording
-        // is a keyboard-only feature; a popup must not record unseen.)
-        if (isRecording && !isFinishing()) {
-            isRecording = false;
-            try { cancelRecording(); } catch (Throwable t) { /* ignore */ }
-            if (pauseAudioActive) {
-                audioPauser.abandon(this);
-                pauseAudioActive = false;
-            }
-            setResult(Activity.RESULT_CANCELED);
-            finish();
-        }
+        // is a keyboard-only feature; a popup must not record unseen.) After
+        // "Done" it still sends the text once it is in.
+        if (!donePending && !isFinishing()) cancel();
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (pauseAudioActive) {
-            audioPauser.abandon(this);
-            pauseAudioActive = false;
-        }
+        exit();
+        releaseAudioFocus();
         try { cleanupNative(this); } catch (Throwable t) { /* ignore */ }
     }
 
     // Called from Rust
     public void onStatusUpdate(String s) {
         runOnUiThread(() -> {
+            if (closed) return;
             // Errors are shown as they are; everything else (model loading,
             // "Transcribing...") just means listening or busy for the user.
             if (s != null && s.startsWith("Error")) {
+                // No text comes for this recording.
+                dictation.clearComposing();
+                busy = false;
+                donePending = false;
+                showState();
                 status.setText(ModelStore.displayStatus(this, s));
-            } else {
-                status.setText(isRecording ? R.string.voice_listening : R.string.voice_processing);
+                if (!isRecording) tint(Dictation.MIC_BLOCKED);
+            } else if (isRecording || busy) {
+                showState();
             }
         });
     }
 
     // Called from Rust with 0..1
     public void onAudioLevel(float level) {
-        runOnUiThread(() -> micLevel.setLevel(level));
+        runOnUiThread(() -> {
+            // A level posted just before a stop may run after it.
+            if (isRecording) micLevel.setLevel(level);
+        });
+    }
+
+    // Called from Rust (streaming models only): the text recognized so far.
+    public void onPartialText(String partial) {
+        runOnUiThread(() -> {
+            // A partial posted just before a stop or cancel may run after it.
+            if (isRecording) dictation.showPartial(partial);
+        });
     }
 
     // Called from Rust – keep same method name as IME for code reuse
     public void onTextTranscribed(String text) {
         runOnUiThread(() -> {
-            if (text == null || text.trim().isEmpty()) {
-                // Nothing was recognized (e.g. auto-stop after silence only).
-                // Say so: otherwise the panel just vanishes as if it broke.
-                Toast.makeText(getApplicationContext(), R.string.voice_no_speech,
-                        Toast.LENGTH_SHORT).show();
-                setResult(Activity.RESULT_CANCELED);
-                finish();
+            if (closed) return;
+            // The final text takes the place of the live text in the preview.
+            String committed = dictation.finalText(text);
+            if (committed != null && !committed.isEmpty() && previewConnection != null) {
+                dictation.commit(previewConnection, committed);
+            }
+            busy = false;
+            if (donePending) {
+                send();
                 return;
             }
-
-            deliverResult(text.trim());
+            showState();
+            if (committed == null) status.setText(R.string.voice_no_speech);
         });
     }
 

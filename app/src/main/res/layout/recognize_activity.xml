@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Compact voice-input panel anchored to the bottom of a transparent window.
-     The calling app stays visible behind it (the activity is translucent), so
-     the target text field keeps its state while the user speaks. Tapping
-     anywhere stops & inserts; the X discards. -->
+<!-- Voice-input panel at the bottom of a transparent window, in the layout of
+     the keyboard. The calling app stays visible behind it (the activity is
+     translucent), so the target text field keeps its state while the user
+     speaks. A tap outside the panel stops; the X discards; Done sends. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
@@ -12,68 +12,109 @@
     android:clickable="true"
     android:focusable="true">
 
-    <LinearLayout
+    <!-- Scrolls only when the window is lower than the panel (landscape) -->
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:layout_margin="16dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="@drawable/bg_voice_panel"
-        android:elevation="8dp"
-        android:paddingStart="12dp"
-        android:paddingEnd="4dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="10dp">
+        android:layout_gravity="bottom">
 
-        <!-- Mic with level glow -->
-        <FrameLayout
-            android:layout_width="64dp"
-            android:layout_height="64dp">
+        <!-- Clickable, so a tap between its keys doesn't reach the root -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="?attr/colorSurface"
+            android:clickable="true"
+            android:padding="12dp">
 
-            <dev.notune.transcribe.MicLevelView
-                android:id="@+id/mic_level"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
-                android:layout_gravity="center" />
-
-            <View
+            <!-- Close (discard) -->
+            <ImageButton
+                android:id="@+id/btn_close"
                 android:layout_width="44dp"
                 android:layout_height="44dp"
-                android:layout_gravity="center"
-                android:background="@drawable/bg_record_circle" />
+                android:layout_gravity="end"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/action_close"
+                android:src="@drawable/ic_close"
+                app:tint="?attr/colorOnSurfaceVariant" />
 
-            <ImageView
-                android:id="@+id/mic_icon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_mic"
-                android:contentDescription="@string/section_ime"
-                app:tint="?attr/colorOnPrimaryContainer" />
-        </FrameLayout>
+            <!-- The text so far. It never takes focus, so no keyboard opens
+                 for it; the keys of the panel edit it. -->
+            <EditText
+                android:id="@+id/voice_preview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:maxLines="4"
+                android:gravity="center_vertical|start"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:background="@drawable/bg_ime_key"
+                android:focusable="false"
+                android:focusableInTouchMode="false"
+                android:clickable="false"
+                android:longClickable="false"
+                android:inputType="textMultiLine|textNoSuggestions"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant"
+                android:textAppearance="?attr/textAppearanceBodyLarge" />
 
-        <TextView
-            android:id="@+id/txt_status"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="8dp"
-            android:text="@string/voice_listening"
-            android:textColor="?attr/colorOnSurface"
-            android:textAppearance="?attr/textAppearanceTitleSmall" />
+            <include layout="@layout/ime_mic_area" />
 
-        <!-- Close (discard) -->
-        <ImageButton
-            android:id="@+id/btn_close"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/action_close"
-            android:src="@drawable/ic_close"
-            app:tint="?attr/colorOnSurfaceVariant" />
+            <!-- Bottom key row -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:baselineAligned="false"
+                android:paddingTop="8dp">
 
-    </LinearLayout>
+                <ImageView
+                    android:id="@+id/ime_space"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:src="@drawable/ic_space"
+                    android:scaleType="centerInside"
+                    android:background="@drawable/bg_ime_key"
+                    android:tint="?attr/colorOnSurfaceVariant"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:layout_marginEnd="8dp"
+                    android:contentDescription="@string/ime_space"/>
+
+                <ImageView
+                    android:id="@+id/ime_backspace"
+                    android:layout_width="64dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/ic_backspace"
+                    android:scaleType="centerInside"
+                    android:background="@drawable/bg_ime_key"
+                    android:tint="?attr/colorOnSurfaceVariant"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:layout_marginEnd="8dp"
+                    android:contentDescription="@string/ime_backspace"/>
+
+                <TextView
+                    android:id="@+id/btn_done"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:minWidth="88dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_ime_key"
+                    android:backgroundTint="?attr/colorPrimary"
+                    android:text="@string/voice_done"
+                    android:textColor="?attr/colorOnPrimary"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:clickable="true"
+                    android:focusable="true"/>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
 
 </FrameLayout>

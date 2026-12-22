@@ -50,7 +50,6 @@
     <string name="voice_help_title">Configuração da entrada de voz</string>
 
     <!-- Voice panel and keyboard -->
-    <string name="voice_listening">Ouvindo… (toque para parar)</string>
     <string name="voice_no_speech">Nenhuma fala reconhecida</string>
     <string name="voice_processing">Processando…</string>
     <string name="voice_need_mic">Permissão de microfone necessária.\nConceda-a no app.</string>

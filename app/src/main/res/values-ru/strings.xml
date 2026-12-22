@@ -50,7 +50,6 @@
     <string name="voice_help_title">Настройка голосового ввода</string>
 
     <!-- Voice panel and keyboard -->
-    <string name="voice_listening">Слушаю… (нажмите, чтобы остановить)</string>
     <string name="voice_no_speech">Речь не распознана</string>
     <string name="voice_processing">Обработка…</string>
     <string name="voice_need_mic">Нужно разрешение на микрофон.\nВыдайте его в приложении.</string>
