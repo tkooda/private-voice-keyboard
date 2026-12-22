@@ -1,6 +1,7 @@
 package dev.notune.transcribe;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
@@ -184,6 +185,25 @@ public class TextRulesTest {
                 Arrays.asList(TextRules.isPunctuation(","), TextRules.isPunctuation("?!"),
                         TextRules.isPunctuation(""), TextRules.isPunctuation("\uD83D\uDE18"),
                         TextRules.isPunctuation("abc")));
+    }
+
+    @Test
+    public void newRuleStartsAlwaysUnlessItTypesPunctuation() {
+        assertTrue(TextRules.startsAlways(""));
+        assertTrue(TextRules.startsAlways("hello"));
+        assertTrue(TextRules.startsAlways("\uD83D\uDE18"));
+        assertTrue(TextRules.startsAlways(", ok"));
+        assertTrue(TextRules.startsAlways("("));
+        assertFalse(TextRules.startsAlways(","));
+        assertFalse(TextRules.startsAlways("?!"));
+        assertFalse(TextRules.startsAlways("..."));
+    }
+
+    @Test
+    public void presetRulesAreThePunctuationRulesThatStartSmart() {
+        for (TextRules.Rule r : TextRules.defaultRules()) {
+            assertEquals(r.from, r.always, TextRules.startsAlways(r.to));
+        }
     }
 
     @Test

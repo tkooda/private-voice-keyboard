@@ -311,6 +311,15 @@ final class TextRules {
         return true;
     }
 
+    /**
+     * Whether a new rule that types {@code to} starts in the "Always" mode.
+     * Only a punctuation rule starts as "Smart match", so "a period of time"
+     * is left alone.
+     */
+    static boolean startsAlways(String to) {
+        return !isPunctuation(to);
+    }
+
     private static void trimEnd(StringBuilder sb) {
         while (sb.length() > 0 && Character.isWhitespace(sb.charAt(sb.length() - 1))) {
             sb.setLength(sb.length() - 1);
