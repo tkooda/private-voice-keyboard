@@ -468,7 +468,13 @@ public class RecognizeActivity extends AppCompatActivity {
         ClipboardManager clipboard = (ClipboardManager) context.getSystemService(CLIPBOARD_SERVICE);
         if (clipboard == null) return;
         try {
-            clipboard.setPrimaryClip(ClipData.newPlainText("Transcription", text));
+            ClipData clip = ClipData.newPlainText("Transcription", text);
+            // Keeps it out of clipboard previews, history and sync. The key of
+            // ClipDescription.EXTRA_IS_SENSITIVE (API 33); some older devices read it too.
+            android.os.PersistableBundle extras = new android.os.PersistableBundle();
+            extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+            clip.getDescription().setExtras(extras);
+            clipboard.setPrimaryClip(clip);
         } catch (RuntimeException e) {
             Log.w(TAG, "Could not copy the transcription", e);
             return;
