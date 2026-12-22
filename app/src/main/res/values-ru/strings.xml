@@ -119,11 +119,6 @@
     <string name="bench_result">%1$s с аудио за %2$s с: %3$s× реального времени</string>
     <string name="bench_error">Тест не выполнен: %1$s</string>
 
-    <string name="section_appearance">Оформление</string>
-    <string name="theme_system">Как в системе</string>
-    <string name="theme_light">Светлая</string>
-    <string name="theme_dark">Тёмная</string>
-
     <string name="section_voice">Голосовой ввод</string>
     <string name="voice_status_ready">Готово. В любом приложении нажмите микрофон на поддерживаемой клавиатуре, и ваша речь будет введена в текстовое поле.</string>
     <string name="voice_status_need_mic">Для голосового ввода нужен доступ к микрофону.</string>

@@ -119,11 +119,6 @@
     <string name="bench_result">%1$s s di audio in %2$s s: %3$s× tempo reale</string>
     <string name="bench_error">Benchmark non riuscito: %1$s</string>
 
-    <string name="section_appearance">Aspetto</string>
-    <string name="theme_system">Predefinito di sistema</string>
-    <string name="theme_light">Chiaro</string>
-    <string name="theme_dark">Scuro</string>
-
     <string name="section_voice">Immissione vocale</string>
     <string name="voice_status_ready">Pronto. In qualsiasi app, tocca il microfono di una tastiera supportata e il tuo parlato viene digitato nel campo di testo.</string>
     <string name="voice_status_need_mic">Per l\'immissione vocale è necessario l\'accesso al microfono.</string>

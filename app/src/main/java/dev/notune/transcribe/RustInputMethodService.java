@@ -121,13 +121,12 @@ public class RustInputMethodService extends InputMethodService {
         Log.d(TAG, "onCreateInputView");
         try {
             // The IME is a non-AppCompat Service, so AppCompat's delegate can't
-            // theme it. Build a context that is night-aware (per the saved
-            // preference), wears the Material 3 theme, and picks up Material
+            // theme it. Build a context that is night-aware (follows the
+            // system), wears the Material 3 theme, and picks up Material
             // You dynamic color — matching the app.
-            Context night = ThemePrefs.wrapForNight(this, ThemePrefs.getMode(this));
-            viewIsNight = ThemePrefs.isNight(night);
+            viewIsNight = ThemePrefs.isNight(this);
             Context themed = DynamicColors.wrapContextIfAvailable(
-                    new ContextThemeWrapper(night, R.style.AppTheme));
+                    new ContextThemeWrapper(this, R.style.AppTheme));
             View view = LayoutInflater.from(themed).inflate(R.layout.ime_layout, null);
             inputView = view;
 
@@ -559,11 +558,10 @@ public class RustInputMethodService extends InputMethodService {
         // Pick up changes made in the app's settings.
         textRules = TextRules.load(getFilesDir());
         showExtraKeys();
-        // Rebuild the keyboard if the theme preference changed while this
-        // (long-lived) keyboard service stayed alive, so it matches the app
-        // setting.
+        // Rebuild the keyboard if the system dark mode changed while this
+        // (long-lived) keyboard service stayed alive.
         if (inputView != null
-                && ThemePrefs.isNight(ThemePrefs.wrapForNight(this, ThemePrefs.getMode(this))) != viewIsNight) {
+                && ThemePrefs.isNight(this) != viewIsNight) {
             View rebuilt = onCreateInputView();
             setInputView(rebuilt);
             // The window already dispatched its insets to the old view; ask

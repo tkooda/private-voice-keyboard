@@ -18,11 +18,9 @@ import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ImageView;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 import androidx.core.widget.ImageViewCompat;
 
@@ -132,32 +130,6 @@ public class MainActivity extends AppCompatActivity {
                 startActivity(new Intent(this, ReplaceRulesActivity.class)));
         findViewById(R.id.row_extra_keys).setOnClickListener(v ->
                 startActivity(new Intent(this, ExtraKeysActivity.class)));
-
-        RadioGroup themeGroup = findViewById(R.id.rg_theme);
-        switch (ThemePrefs.getMode(this)) {
-            case AppCompatDelegate.MODE_NIGHT_NO:
-                themeGroup.check(R.id.rb_theme_light);
-                break;
-            case AppCompatDelegate.MODE_NIGHT_YES:
-                themeGroup.check(R.id.rb_theme_dark);
-                break;
-            default:
-                themeGroup.check(R.id.rb_theme_system);
-                break;
-        }
-        themeGroup.setOnCheckedChangeListener((group, checkedId) -> {
-            int newMode;
-            if (checkedId == R.id.rb_theme_light) {
-                newMode = AppCompatDelegate.MODE_NIGHT_NO;
-            } else if (checkedId == R.id.rb_theme_dark) {
-                newMode = AppCompatDelegate.MODE_NIGHT_YES;
-            } else {
-                newMode = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
-            }
-            if (newMode != ThemePrefs.getMode(this)) {
-                ThemePrefs.setMode(this, newMode);
-            }
-        });
 
         // Initial check
         updateVoiceInputStatus();

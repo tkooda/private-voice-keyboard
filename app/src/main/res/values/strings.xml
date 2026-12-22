@@ -125,11 +125,6 @@
     <string name="bench_result">%1$s s of audio in %2$s s: %3$s× real time</string>
     <string name="bench_error">Benchmark failed: %1$s</string>
 
-    <string name="section_appearance">Appearance</string>
-    <string name="theme_system">System default</string>
-    <string name="theme_light">Light</string>
-    <string name="theme_dark">Dark</string>
-
     <!-- Primary voice-input flow: apps fire RECOGNIZE_SPEECH and RecognizeActivity handles it. -->
     <string name="section_voice">Voice input</string>
     <string name="voice_status_ready">Ready. In any app, tap the microphone on a supported keyboard and your speech is typed into the text field.</string>

@@ -119,11 +119,6 @@
     <string name="bench_result">%1$s s de audio en %2$s s: %3$s× tiempo real</string>
     <string name="bench_error">La prueba falló: %1$s</string>
 
-    <string name="section_appearance">Apariencia</string>
-    <string name="theme_system">Predeterminado del sistema</string>
-    <string name="theme_light">Claro</string>
-    <string name="theme_dark">Oscuro</string>
-
     <string name="section_voice">Entrada de voz</string>
     <string name="voice_status_ready">Listo. En cualquier app, toca el micrófono de un teclado compatible y tu voz se escribe en el campo de texto.</string>
     <string name="voice_status_need_mic">Se necesita acceso al micrófono para la entrada de voz.</string>

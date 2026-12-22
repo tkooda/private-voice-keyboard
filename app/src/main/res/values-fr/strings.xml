@@ -119,11 +119,6 @@
     <string name="bench_result">%1$s s d\'audio en %2$s s : %3$s× temps réel</string>
     <string name="bench_error">Échec du test : %1$s</string>
 
-    <string name="section_appearance">Apparence</string>
-    <string name="theme_system">Valeur système</string>
-    <string name="theme_light">Clair</string>
-    <string name="theme_dark">Sombre</string>
-
     <string name="section_voice">Saisie vocale</string>
     <string name="voice_status_ready">Prêt. Dans n\'importe quelle app, touchez le micro d\'un clavier pris en charge et votre parole est saisie dans le champ de texte.</string>
     <string name="voice_status_need_mic">L\'accès au microphone est nécessaire pour la saisie vocale.</string>
