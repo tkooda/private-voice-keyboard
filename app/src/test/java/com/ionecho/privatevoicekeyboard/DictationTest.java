@@ -3,6 +3,7 @@ package com.ionecho.privatevoicekeyboard;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import android.view.KeyEvent;
 import android.view.inputmethod.InputConnection;
@@ -266,5 +267,14 @@ public class DictationTest {
             finish(d, e, "hi there");
             d.clearComposing();
         }
+    }
+
+    @Test
+    public void micFailedOnlyForStatusesOfAMicThatNeverOpened() {
+        assertTrue(Dictation.micFailed("Error: failed to open microphone: busy"));
+        assertTrue(Dictation.micFailed("Error: no microphone available. Check permissions."));
+        assertFalse(Dictation.micFailed("Error: Model failed to load"));
+        assertFalse(Dictation.micFailed("Listening..."));
+        assertFalse(Dictation.micFailed(null));
     }
 }

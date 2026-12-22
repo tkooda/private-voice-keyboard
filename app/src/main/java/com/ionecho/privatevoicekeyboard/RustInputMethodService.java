@@ -448,6 +448,8 @@ public class RustInputMethodService extends InputMethodService {
             Log.d(TAG, "Status: " + status);
             lastStatus = status;
             if (status.startsWith("Error") || "Canceled".equals(status)) awaitingResult = false;
+            // The mic never opened: leave the listening look so the error shows.
+            if (isRecording && Dictation.micFailed(status)) updateRecordButtonUI(false);
             updateUiState();
             if (pendingSwitchBack && status.startsWith("Error")) {
                 pendingSwitchBack = false;

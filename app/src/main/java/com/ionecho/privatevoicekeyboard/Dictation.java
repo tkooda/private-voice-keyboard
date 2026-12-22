@@ -381,6 +381,16 @@ final class Dictation {
         }
     }
 
+    /**
+     * Whether a status from the native side says the recording never started
+     * (no mic, or the mic is busy): nothing is recorded, so the mic must not
+     * stay in its listening look.
+     */
+    static boolean micFailed(String status) {
+        return status != null && (status.startsWith("Error: failed to open microphone")
+                || status.startsWith("Error: no microphone available"));
+    }
+
     /** "Listening...", with the code of a Spoken language that is not Auto: "Listening (DE)...". */
     static String listeningStatus(Context ctx) {
         String code = Languages.statusCode(

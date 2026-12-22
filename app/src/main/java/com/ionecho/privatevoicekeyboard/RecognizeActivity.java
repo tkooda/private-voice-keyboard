@@ -341,6 +341,11 @@ public class RecognizeActivity extends AppCompatActivity {
                 // No text comes for this recording.
                 dictation.clearComposing();
                 busy = false;
+                if (Dictation.micFailed(s)) {
+                    // The mic never opened: nothing is recording.
+                    isRecording = false;
+                    releaseAudioFocus();
+                }
                 // Left after "Done": onStop kept the panel for the send, which
                 // now never comes. Close as onStop would have; nothing is sent.
                 if (donePending && !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
