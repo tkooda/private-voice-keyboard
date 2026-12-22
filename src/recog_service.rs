@@ -336,7 +336,7 @@ fn finalize(shared: Arc<Endpoint>, stream: Arc<Mutex<Option<SendStream>>>) {
     // Stop the microphone (also drops the audio callback's Arc<Endpoint>).
     *stream.lock().unwrap() = None;
 
-    let buffer = shared.audio_buffer.lock().unwrap().clone();
+    let buffer = std::mem::take(&mut *shared.audio_buffer.lock().unwrap());
     let speech = shared.endpointer.lock().unwrap().speech_started();
 
     let mut env = match shared.jvm.attach_current_thread() {

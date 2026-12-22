@@ -279,7 +279,7 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
     state.session_active.store(false, Ordering::SeqCst);
     state.stream = None;
 
-    let buffer = state.audio_buffer.lock().unwrap().clone();
+    let buffer = std::mem::take(&mut *state.audio_buffer.lock().unwrap());
 
     // Guard against empty buffer (mic permission denied, instant stop, etc.)
     if buffer.is_empty() {
