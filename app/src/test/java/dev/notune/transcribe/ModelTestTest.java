@@ -2,6 +2,7 @@ package dev.notune.transcribe;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Locale;
@@ -113,6 +114,20 @@ public class ModelTestTest {
         assertEquals(ModelTest.RED, ModelTest.speedColor(run(false, 2713, 10850, false)));
         // A stopped test is red.
         assertEquals(ModelTest.RED, ModelTest.speedColor(run(true, 1000, 5000, true)));
+    }
+
+    @Test
+    public void accuracyText() {
+        String format = "%1$d%%";
+        String na = "n/a (English clip)";
+        ModelInfo english = ModelInfo.parse("languages=en,de\naudio_ms=10850\nrun_ms=2000");
+        assertEquals("96%", ModelTest.accuracyText(english, 96, format, na));
+        assertEquals("0%", ModelTest.accuracyText(english, 0, format, na));
+        assertNull(ModelTest.accuracyText(english, -1, format, na));
+        ModelInfo german = ModelInfo.parse("languages=de\naudio_ms=10850\nrun_ms=2000");
+        assertEquals(na, ModelTest.accuracyText(german, 12, format, na));
+        // No Accuracy line after a stopped test.
+        assertNull(ModelTest.accuracyText(run(true, 10000, 8400, true), 96, format, na));
     }
 
     @Test

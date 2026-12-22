@@ -78,6 +78,19 @@ final class ModelTest {
         return tenths >= green ? GREEN : tenths >= orange ? ORANGE : RED;
     }
 
+    /**
+     * The text of the Accuracy line, or null when the line is left out (a
+     * stopped test, or no reference text). {@code percent} is
+     * Accuracy.percent of the transcript; {@code format} is
+     * R.string.model_accuracy ("%1$d%%"), {@code notEnglish}
+     * R.string.model_accuracy_na for a model without English.
+     */
+    static String accuracyText(ModelInfo info, int percent, String format, String notEnglish) {
+        if (info.stopped) return null;
+        if (!info.hasEnglish()) return notEnglish;
+        return percent < 0 ? null : String.format(format, percent);
+    }
+
     /** The color of the Accuracy line: green from 95%, orange from 85%. */
     static int accuracyColor(int percent) {
         return percent >= 95 ? GREEN : percent >= 85 ? ORANGE : RED;
