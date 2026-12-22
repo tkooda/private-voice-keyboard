@@ -320,7 +320,8 @@
     </LinearLayout>
 
     <!-- After an import: its original may be deleted, with a red Delete when
-         the provider of the original can delete it. -->
+         the provider of the original can delete it and this app may still
+         write it. -->
     <LinearLayout
         android:id="@+id/model_original"
         android:layout_width="match_parent"

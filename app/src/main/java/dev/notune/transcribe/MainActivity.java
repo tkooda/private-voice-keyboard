@@ -463,7 +463,8 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * The note under the row of a model just imported: its original may be
-     * deleted, with a red Delete when the provider of the original can.
+     * deleted, with a red Delete when the provider of the original can and
+     * this app may still write it.
      */
     private void showOriginal(View row, ModelJobs.Original original) {
         View note = row.findViewById(R.id.model_original);
@@ -473,8 +474,23 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) row.findViewById(R.id.txt_model_original)).setText(
                 getString(R.string.models_original, size, original.model));
         View delete = row.findViewById(R.id.btn_model_original_delete);
-        delete.setVisibility(original.deletable ? View.VISIBLE : View.GONE);
+        delete.setVisibility(original.deletable && canWrite(original.uri)
+                ? View.VISIBLE : View.GONE);
         delete.setOnClickListener(v -> confirmDeleteOriginal(original, size));
+    }
+
+    /**
+     * Whether this app may still write a picked document: the grant of the
+     * file picker ends with the screen that picked it.
+     */
+    private boolean canWrite(Uri uri) {
+        try {
+            return uri != null && checkCallingOrSelfUriPermission(uri,
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION) == PackageManager.PERMISSION_GRANTED;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Cannot check the grant of " + uri, e);
+            return false;
+        }
     }
 
     /**
