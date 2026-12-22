@@ -126,7 +126,6 @@
       <p class="small muted" x-show="m.mainText" x-text="m.mainText"></p>
       <details @toggle="opened" x-show="m.showFiles">
         <summary>Other sizes</summary>
-        <p class="small">Same model. Smaller is faster; bigger is a little more accurate.</p>
         <p class="small" x-show="m.loading">Loading files...</p>
         <p class="small notice" x-show="m.error" x-text="m.error"></p>
         <template x-for="f in m.files" :key="f.path">
