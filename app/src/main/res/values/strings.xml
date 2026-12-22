@@ -84,10 +84,9 @@
         <item quantity="one">%1$d key</item>
         <item quantity="other">%1$d keys</item>
     </plurals>
-    <string name="extra_keys_title">Extra keys</string>
     <string name="extra_keys_desc">Up to three keys on each side of the record button. Keys set to None are hidden.</string>
-    <string name="extra_key_left">Left Button %1$d</string>
-    <string name="extra_key_right">Right Button %1$d</string>
+    <string name="extra_key_left">Left %1$d</string>
+    <string name="extra_key_right">Right %1$d</string>
     <string name="extra_key_none">None</string>
     <string name="extra_key_newline">New line</string>
     <string name="extra_key_delete_word">Delete last word</string>

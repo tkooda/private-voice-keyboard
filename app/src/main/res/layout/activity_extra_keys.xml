@@ -15,7 +15,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="@string/extra_keys_title" />
+            app:title="@string/setting_extra_keys" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <ScrollView

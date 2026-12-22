@@ -62,7 +62,7 @@
         <!-- Extra keyboard keys editor -->
         <activity
             android:name=".ExtraKeysActivity"
-            android:label="@string/extra_keys_title"
+            android:label="@string/setting_extra_keys"
             android:exported="false" />
 
         <!-- RecognizerIntent entry point (for SwiftKey chooser) -->

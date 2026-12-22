@@ -26,10 +26,7 @@
     <string name="replace_rule_remove">Удалить</string>
     <string name="replace_rule_delete_word">(удалить)</string>
     <string name="replace_rule_mode_smart">Умное</string>
-    <string name="extra_keys_title">Доп. клавиши</string>
     <string name="extra_keys_desc">До трёх клавиш с каждой стороны кнопки записи. Клавиши со значением \"Нет\" скрыты.</string>
-    <string name="extra_key_left">Левая кнопка %1$d</string>
-    <string name="extra_key_right">Правая кнопка %1$d</string>
     <string name="extra_key_none">Нет</string>
     <string name="extra_key_newline">Новая строка</string>
     <string name="extra_key_delete_word">Удалить последнее слово</string>

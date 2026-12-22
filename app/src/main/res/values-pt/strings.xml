@@ -26,10 +26,7 @@
     <string name="replace_rule_remove">Excluir</string>
     <string name="replace_rule_delete_word">(remover)</string>
     <string name="replace_rule_mode_smart">Inteligente</string>
-    <string name="extra_keys_title">Teclas extras</string>
     <string name="extra_keys_desc">Até três teclas de cada lado do botão de gravar. Teclas em \"Nenhuma\" ficam ocultas.</string>
-    <string name="extra_key_left">Botão esquerdo %1$d</string>
-    <string name="extra_key_right">Botão direito %1$d</string>
     <string name="extra_key_none">Nenhuma</string>
     <string name="extra_key_newline">Nova linha</string>
     <string name="extra_key_delete_word">Apagar última palavra</string>

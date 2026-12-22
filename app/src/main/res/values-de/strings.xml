@@ -26,10 +26,7 @@
     <string name="replace_rule_remove">Löschen</string>
     <string name="replace_rule_delete_word">(entfernen)</string>
     <string name="replace_rule_mode_smart">Intelligent</string>
-    <string name="extra_keys_title">Zusatztasten</string>
     <string name="extra_keys_desc">Bis zu drei Tasten auf jeder Seite der Aufnahmetaste. Tasten auf \"Keine\" werden ausgeblendet.</string>
-    <string name="extra_key_left">Linke Taste %1$d</string>
-    <string name="extra_key_right">Rechte Taste %1$d</string>
     <string name="extra_key_none">Keine</string>
     <string name="extra_key_newline">Neue Zeile</string>
     <string name="extra_key_delete_word">Letztes Wort löschen</string>
