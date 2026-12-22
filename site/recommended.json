@@ -36,20 +36,8 @@
     "for": ["en"]
   },
   {
-    "name": "GigaAM Multilingual v2",
-    "note": "Most accurate.",
-    "repo": "handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf",
-    "file": "gigaam-multilingual-v2-e2e-rnnt-Q4_K_M.gguf",
-    "size": 465101952,
-    "sha256": "787de12c943d14c947376447260da75272e92a1ff3eb981203b3985fb82379b6",
-    "arch": "gigaam",
-    "streaming": false,
-    "languages": ["ru", "en", "kk", "ky", "uz", "be", "fr", "es", "ba", "ka", "hy", "ro", "tk", "az", "tg", "de", "it", "nl", "pl", "pt", "tt"],
-    "for": ["es", "fr", "de", "it", "nl", "pl", "ru"]
-  },
-  {
     "name": "Parakeet Ultra",
-    "note": "Most accurate Portuguese and Ukrainian.",
+    "note": "Most accurate.",
     "repo": "handy-computer/parakeet-ultra-gguf",
     "file": "parakeet-ultra-Q4_K_M.gguf",
     "size": 486280096,
@@ -57,7 +45,7 @@
     "arch": "parakeet",
     "streaming": false,
     "languages": ["en", "de", "fr", "es", "it", "pt", "ru", "uk", "hr", "sl", "lv", "lt", "et", "fi", "sv", "da", "nl", "pl", "cs", "sk", "hu", "ro", "bg", "el", "mt"],
-    "for": ["pt", "uk"]
+    "for": ["es", "fr", "de", "it", "pt", "nl", "pl", "uk"]
   },
   {
     "name": "SenseVoice Small",
@@ -96,6 +84,18 @@
     "for": ["vi"]
   },
   {
+    "name": "GigaAM v4",
+    "note": "Most accurate Russian.",
+    "repo": "handy-computer/gigaam-v4-e2e-rnnt-gguf",
+    "file": "gigaam-v4-e2e-rnnt-Q4_K_M.gguf",
+    "size": 143673344,
+    "sha256": "69720d3f4f3b9e92babc29afb4c556569095b31c4581a696804dd236d4d26fbc",
+    "arch": "gigaam",
+    "streaming": false,
+    "languages": ["ru", "en"],
+    "for": ["ru"]
+  },
+  {
     "name": "Parakeet TDT 110M",
     "note": "Smallest and fastest.",
     "repo": "handy-computer/parakeet-tdt_ctc-110m-gguf",
@@ -117,27 +117,39 @@
     "arch": "canary",
     "streaming": false,
     "languages": ["en", "de", "es", "fr"],
-    "for": ["es", "fr", "de"]
+    "for": ["fr"]
   },
   {
-    "name": "GigaAM v4",
-    "note": "Smallest and fastest.",
-    "repo": "handy-computer/gigaam-v4-e2e-rnnt-gguf",
-    "file": "gigaam-v4-e2e-rnnt-Q4_K_M.gguf",
-    "size": 143673344,
-    "sha256": "69720d3f4f3b9e92babc29afb4c556569095b31c4581a696804dd236d4d26fbc",
-    "arch": "gigaam",
+    "name": "Whisper Tiny",
+    "note": "Smallest.",
+    "repo": "handy-computer/whisper-tiny-gguf",
+    "file": "whisper-tiny-Q4_K_M.gguf",
+    "size": 43621792,
+    "sha256": "86e1100470df173fa9079f941e33e4d52d11c03923407dd1ec51fd1937d8e609",
+    "arch": "whisper",
     "streaming": false,
-    "languages": ["ru", "en"],
-    "for": ["ru"]
+    "languages": ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"],
+    "for": ["es"]
   },
   {
-    "name": "Moonshine Base Ukrainian",
+    "name": "Whisper Base",
+    "note": "Smallest.",
+    "repo": "handy-computer/whisper-base-gguf",
+    "file": "whisper-base-Q4_K_M.gguf",
+    "size": 58870848,
+    "sha256": "78bc9a8cb7e16a3354b262a4c71c0ed4892f6a66b681068f474dfada0729c0ae",
+    "arch": "whisper",
+    "streaming": false,
+    "languages": ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"],
+    "for": ["de", "it", "pt"]
+  },
+  {
+    "name": "Moonshine Tiny Ukrainian",
     "note": "Smallest and fastest.",
-    "repo": "handy-computer/moonshine-base-uk-gguf",
-    "file": "moonshine-base-uk-Q8_0.gguf",
-    "size": 77476544,
-    "sha256": "186ca7089ee0606cb9952c73a130f7ba54895fd3053a34278aa0082ecb3c50ec",
+    "repo": "handy-computer/moonshine-tiny-uk-gguf",
+    "file": "moonshine-tiny-uk-Q8_0.gguf",
+    "size": 35466976,
+    "sha256": "748eeee3a5892022e47c9fb30fd5d4089e335851fbd5728c2991bc6f3836353f",
     "arch": "moonshine",
     "streaming": false,
     "languages": ["uk"],
@@ -156,12 +168,12 @@
     "for": ["zh"]
   },
   {
-    "name": "Moonshine Base Japanese",
+    "name": "Moonshine Tiny Japanese",
     "note": "Smallest and fastest.",
-    "repo": "handy-computer/moonshine-base-ja-gguf",
-    "file": "moonshine-base-ja-Q8_0.gguf",
-    "size": 77476544,
-    "sha256": "097c88175904208e0f22311212b9d95dee70cd84882a2a4fc04fa3f5a1165654",
+    "repo": "handy-computer/moonshine-tiny-ja-gguf",
+    "file": "moonshine-tiny-ja-Q8_0.gguf",
+    "size": 35466976,
+    "sha256": "0983221896a7271aa48341cb04d7f00c91f561493c423d3086189ed0eeec679a",
     "arch": "moonshine",
     "streaming": false,
     "languages": ["ja"],
@@ -178,18 +190,6 @@
     "streaming": false,
     "languages": ["ko"],
     "for": ["ko"]
-  },
-  {
-    "name": "Moonshine Base Arabic",
-    "note": "Smallest and fastest.",
-    "repo": "handy-computer/moonshine-base-ar-gguf",
-    "file": "moonshine-base-ar-Q8_0.gguf",
-    "size": 77476544,
-    "sha256": "0724aee48dc1ec95c6faf8249ebd5f4bf71dd709ec3ca33ccf6d9d466119da69",
-    "arch": "moonshine",
-    "streaming": false,
-    "languages": ["ar"],
-    "for": ["ar"]
   },
   {
     "name": "Moonshine Tiny Vietnamese",

@@ -63,8 +63,12 @@ test('recommend: the first three models of the pool that cover the language; Eng
   assert.ok(names('ru').includes('GigaAM v4'));
   // Non-commercial models are recommended too.
   assert.equal(Fit.recommend(pool, 'en')[1].repo, 'handy-computer/granite-speech-5.0-470m-turboctc-nc-gguf');
-  assert.deepEqual(names('de'), ['Nemotron Unified 0.6B', 'GigaAM Multilingual v2', 'Canary 180M Flash']);
-  assert.deepEqual(names('ja'), ['Nemotron 3.5 Streaming 0.6B', 'SenseVoice Small', 'Moonshine Base Japanese']);
+  assert.deepEqual(names('de'), ['Nemotron Unified 0.6B', 'Parakeet Ultra', 'Whisper Base']);
+  assert.deepEqual(names('es'), ['Nemotron Unified 0.6B', 'Parakeet Ultra', 'Whisper Tiny']);
+  assert.deepEqual(names('ja'), ['Nemotron 3.5 Streaming 0.6B', 'SenseVoice Small', 'Moonshine Tiny Japanese']);
+  // No other model of these languages is Medium or faster and not Low in accuracy.
+  for (const lang of ['ar', 'hi', 'tr']) assert.deepEqual(names(lang), ['Nemotron 3.5 Streaming 0.6B'], lang);
+  assert.deepEqual(names('id'), []);
   assert.ok(Fit.recommend(pool, 'de')[0].streaming);
   // "for" limits a model to some of its languages.
   assert.ok(!names('ko').includes('SenseVoice Small'));
