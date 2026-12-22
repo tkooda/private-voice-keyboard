@@ -3,15 +3,18 @@ package dev.notune.transcribe;
 import android.app.ActivityManager;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.DocumentsContract;
 import android.system.ErrnoException;
 import android.system.OsConstants;
 import android.util.Log;
 
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -64,6 +67,14 @@ final class ModelJobs {
     /** The error string of a failed import, and the size it names (0 = none). */
     private static int error;
     private static long errorBytes;
+    /** The picked document of the import, and whether its provider can delete it. */
+    private static Uri picked;
+    private static boolean pickedDeletable;
+    /**
+     * The note under the row of the last imported model: its original may be
+     * deleted. It goes when the original or the model is deleted; null: none.
+     */
+    private static Original original;
 
     private ModelJobs() {}
 
@@ -97,9 +108,15 @@ final class ModelJobs {
         return note != null ? note : 0;
     }
 
-    /** A deleted model loses its note. */
+    /** A deleted model loses its notes. */
     static void modelDeleted(String fileName) {
         notes.remove(fileName);
+        if (original(fileName) != null) original = null;
+    }
+
+    /** The note of the original document under the row of a model, or null. */
+    static Original original(String fileName) {
+        return original != null && original.model.equals(fileName) ? original : null;
     }
 
     /** The phase of the import; NONE when there is no import row. */
@@ -147,6 +164,7 @@ final class ModelJobs {
         Context app = activity.getApplicationContext();
         File copy = new File(ModelStore.modelsDir(app), fileName + ModelImport.PART);
         part = copy;
+        picked = uri;
         percent = size > 0 ? 0 : -1;
         phase = COPYING;
         changed();
@@ -158,6 +176,37 @@ final class ModelJobs {
         if (phase != FAILED) return;
         phase = NONE;
         changed();
+    }
+
+    /**
+     * The Delete of the note: deletes its original document on its own
+     * thread. Then the note goes, or the screen shows that it can't.
+     */
+    static void deleteOriginal(Context ctx, Original doc) {
+        ContentResolver resolver = ctx.getApplicationContext().getContentResolver();
+        new Thread(() -> {
+            boolean deleted;
+            try {
+                deleted = DocumentsContract.deleteDocument(resolver, doc.uri);
+            } catch (FileNotFoundException | RuntimeException e) {
+                // A revoked grant, a document that is gone, a failing provider.
+                Log.w(TAG, "Cannot delete the original of " + doc.model, e);
+                deleted = false;
+            }
+            boolean ok = deleted;
+            MAIN.post(() -> originalDeleted(doc, ok));
+        }, "delete-original").start();
+    }
+
+    private static void originalDeleted(Original doc, boolean ok) {
+        if (!ok) {
+            if (screen != null) screen.onOriginalNotDeleted();
+            return;
+        }
+        if (original == doc) {
+            original = null;
+            changed();
+        }
     }
 
     /** The checks and the copy, on the import thread; the outcome goes to the main thread. */
@@ -173,7 +222,23 @@ final class ModelJobs {
         }
         if (err != 0) copy.delete();
         int result = err;
-        MAIN.post(() -> copied(copy, result, size));
+        boolean deletable = err == 0 && canDelete(app.getContentResolver(), uri);
+        MAIN.post(() -> copied(copy, result, size, deletable));
+    }
+
+    /** Whether the provider of a document says it can delete it; false when it can't tell. */
+    private static boolean canDelete(ContentResolver resolver, Uri uri) {
+        String flags = DocumentsContract.Document.COLUMN_FLAGS;
+        try (Cursor c = resolver.query(uri, new String[] {flags}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(flags);
+                return idx >= 0
+                        && (c.getInt(idx) & DocumentsContract.Document.FLAG_SUPPORTS_DELETE) != 0;
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Cannot read the flags of the picked file", e);
+        }
+        return false;
     }
 
     /**
@@ -227,13 +292,14 @@ final class ModelJobs {
     }
 
     /** The end of the copy: a failure shows in the row, a copy goes to its test. */
-    private static void copied(File copy, int err, long size) {
+    private static void copied(File copy, int err, long size, boolean deletable) {
         if (phase != COPYING || copy != part) return;
         if (err != 0) {
             part = null;
             fail(err, err == R.string.models_import_no_space ? ModelImport.spaceNeeded(size) : 0);
             return;
         }
+        pickedDeletable = deletable;
         phase = COPIED;
         startImportTest();
     }
@@ -280,6 +346,8 @@ final class ModelJobs {
         } else {
             notes.remove(name);
         }
+        // The copy is whole: the original may go now.
+        original = new Original(name, picked, model.length(), pickedDeletable);
         phase = NONE;
         if (screen != null) screen.onModelImported(name);
     }
@@ -432,5 +500,23 @@ final class ModelJobs {
 
     private static void progress() {
         if (screen != null) screen.onModelJobProgress();
+    }
+
+    /** The picked document of an import that became a model. */
+    static final class Original {
+        /** The file name of the model. */
+        final String model;
+        final Uri uri;
+        /** Its size in bytes: the size of the whole copy. */
+        final long size;
+        /** Whether its provider can delete it. */
+        final boolean deletable;
+
+        Original(String model, Uri uri, long size, boolean deletable) {
+            this.model = model;
+            this.uri = uri;
+            this.size = size;
+            this.deletable = deletable;
+        }
     }
 }

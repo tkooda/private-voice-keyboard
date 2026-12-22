@@ -457,7 +457,24 @@ public class MainActivity extends AppCompatActivity {
         });
         showDetails(row, file, active);
         showStatus(row);
+        showOriginal(row, ModelJobs.original(fileName));
         modelList.addView(row);
+    }
+
+    /**
+     * The note under the row of a model just imported: its original may be
+     * deleted, with a red Delete when the provider of the original can.
+     */
+    private void showOriginal(View row, ModelJobs.Original original) {
+        View note = row.findViewById(R.id.model_original);
+        note.setVisibility(original != null ? View.VISIBLE : View.GONE);
+        if (original == null) return;
+        String size = ModelImport.sizeText(original.size);
+        ((TextView) row.findViewById(R.id.txt_model_original)).setText(
+                getString(R.string.models_original, size, original.model));
+        View delete = row.findViewById(R.id.btn_model_original_delete);
+        delete.setVisibility(original.deletable ? View.VISIBLE : View.GONE);
+        delete.setOnClickListener(v -> confirmDeleteOriginal(original, size));
     }
 
     /**
@@ -656,6 +673,11 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** The Delete of the note under a row failed: its original stays. */
+    void onOriginalNotDeleted() {
+        snackbar(getString(R.string.models_original_not_deleted));
+    }
+
     /** Progress of the import or a model test: the status of the rows follows it. */
     void onModelJobProgress() {
         for (int i = 0; i < modelList.getChildCount(); i++) {
@@ -717,6 +739,21 @@ public class MainActivity extends AppCompatActivity {
                     }
                     updateSetup();
                 })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+        Button delete = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (delete != null) {
+            delete.setTextColor(themeColor(com.google.android.material.R.attr.colorError));
+        }
+    }
+
+    /** The Delete of the note under a row: deletes the original of the import. */
+    private void confirmDeleteOriginal(ModelJobs.Original original, String size) {
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.models_original_delete_title, original.model))
+                .setMessage(getString(R.string.models_delete_size, size))
+                .setPositiveButton(R.string.models_delete_ok,
+                        (d, w) -> ModelJobs.deleteOriginal(this, original))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
         Button delete = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
