@@ -10,7 +10,7 @@ Releases: [GitHub releases](https://github.com/tkooda/private-voice-keyboard/rel
 
 - **Voice keyboard:** A built-in keyboard with live text for streaming models, configurable extra keys, and text rules (smart capitals, trailing "." strip, replace rules including spoken punctuation), on by default.
 - **Voice input in any app:** Tap the microphone on the keyboard you already use (SwiftKey, etc.) or a website's voice search, and your speech is transcribed straight into the text field. The app registers as your device's speech-to-text provider.
-- **Fully offline & private:** Speech recognition runs on the device. The app has no internet permission (only the microphone permission), so no audio can leave your phone.
+- **Fully offline & private:** Speech recognition runs on the device. The app intentionally has no internet permission (only the microphone permission), so no audio can leave your phone.
 - **Model management and benchmark:** Import, select and remove models, and benchmark them on your device.
 - **Supported Languages (depends on the model; for example Parakeet TDT 0.6b v3):** Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Slovak, Slovenian, Spanish, Swedish, Russian, Ukrainian.
 - **Custom models:** Import any [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) GGUF model (Parakeet, Whisper, Moonshine, Nemotron streaming, Canary, ...) from a downloaded file. The app stays fully offline; downloads happen in your browser.
@@ -59,7 +59,7 @@ No model is bundled, and one APK serves all channels. To get a model:
 1. In Setup step 1, tap **Download recommended model**, or **Download other models** for [the model list](https://privatevoicekeyboard.ionecho.com/models). The download runs in your browser.
 2. In Setup step 2, tap **Import downloaded model** and pick the `.gguf` file. The app copies it into its private storage. Later imports use **+ Import model** below **Your models**.
 
-The curated link list in the Models screen is a fallback. You can import any [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) GGUF model (for example a tiny English-only Parakeet, the multilingual Nemotron streaming model, or Whisper large-v3-turbo). An optional language hint (e.g. `en-US`, or `auto`) can be set for imported models. The app has no internet permission.
+The curated link list in the Models screen is a fallback. You can import any [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) GGUF model (for example a tiny English-only Parakeet, the multilingual Nemotron streaming model, or Whisper large-v3-turbo). An optional language hint (e.g. `en-US`, or `auto`) can be set for imported models. The app intentionally has no internet permission.
 
 ## Prerequisites
 

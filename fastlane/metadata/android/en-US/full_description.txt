@@ -1,4 +1,4 @@
-IonEcho Private Voice Keyboard turns your speech into text entirely on your device. Your voice never leaves your phone: the app has no internet permission (only the microphone), no account and no tracking.
+IonEcho Private Voice Keyboard turns your speech into text entirely on your device. Your voice never leaves your phone: the app intentionally has no internet permission (only the microphone), no account and no tracking.
 
 This is a fork of Offline Voice Input by notune (MIT License).
 
