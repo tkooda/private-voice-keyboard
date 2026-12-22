@@ -76,6 +76,7 @@ public class SettingsActivity extends AppCompatActivity {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
         list = findViewById(R.id.settings_list);
+        ((TextView) findViewById(R.id.txt_version)).setText("v" + BuildConfig.VERSION_NAME);
 
         addHeader(R.string.settings_dictation);
         addRow(R.string.setting_language, R.string.setting_language_desc,
