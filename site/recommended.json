@@ -7,7 +7,8 @@
     "size": 495831520,
     "sha256": "41c99fa5fb6f3d35f68e79adc3e755eca2232a8d921178bd647b71194792b8fd",
     "arch": "parakeet",
-    "streaming": true
+    "streaming": true,
+    "languages": ["en", "es", "fr", "it", "pt", "nl", "de", "tr", "ru", "ar", "hi", "ja", "ko", "vi", "uk", "pl", "sv", "cs", "nb", "da", "bg", "fi", "hr", "sk", "zh", "hu", "ro", "et"]
   },
   {
     "name": "Granite Speech 5.0 470M",
@@ -17,7 +18,8 @@
     "size": 279114080,
     "sha256": "3f30525381d72246b7f99e49b6cb66b249cf1b990c6c3d0e031a7765735f513e",
     "arch": "granite_speech5_ctc",
-    "streaming": false
+    "streaming": false,
+    "languages": ["en"]
   },
   {
     "name": "Parakeet TDT 110M",
@@ -27,6 +29,40 @@
     "size": 135373280,
     "sha256": "7dd44c74a331d788a4e5f8b16913b3feb29ced22cf5613aad0e0f6cd30516296",
     "arch": "parakeet",
-    "streaming": false
+    "streaming": false,
+    "languages": ["en"]
+  },
+  {
+    "name": "Parakeet Ultra",
+    "note": "Most accurate for European languages.",
+    "repo": "handy-computer/parakeet-ultra-gguf",
+    "file": "parakeet-ultra-Q4_K_M.gguf",
+    "size": 486280096,
+    "sha256": "c69b7a5f9071a7afd8a1818ef7ae542c386c4b01ed0cac380c19a99947646bf9",
+    "arch": "parakeet",
+    "streaming": false,
+    "languages": ["en", "de", "fr", "es", "it", "pt", "ru", "uk", "hr", "sl", "lv", "lt", "et", "fi", "sv", "da", "nl", "pl", "cs", "sk", "hu", "ro", "bg", "el", "mt"]
+  },
+  {
+    "name": "SenseVoice Small",
+    "note": "Best for Chinese, Japanese and Korean.",
+    "repo": "handy-computer/SenseVoiceSmall-gguf",
+    "file": "SenseVoiceSmall-Q8_0.gguf",
+    "size": 252684608,
+    "sha256": "6c759ee4c9748c9b3f7a5a60ca74f0f7e685fb9d45d1378fce7cfd62f59adf29",
+    "arch": "sensevoice",
+    "streaming": false,
+    "languages": ["zh", "yue", "en", "ja", "ko"]
+  },
+  {
+    "name": "GigaAM v4",
+    "note": "Most accurate Russian.",
+    "repo": "handy-computer/gigaam-v4-e2e-rnnt-gguf",
+    "file": "gigaam-v4-e2e-rnnt-Q4_K_M.gguf",
+    "size": 143673344,
+    "sha256": "69720d3f4f3b9e92babc29afb4c556569095b31c4581a696804dd236d4d26fbc",
+    "arch": "gigaam",
+    "streaming": false,
+    "languages": ["ru", "en"]
   }
 ]

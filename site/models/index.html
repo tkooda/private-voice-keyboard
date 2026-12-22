@@ -32,7 +32,7 @@
 
   <noscript><p class="notice">This page needs JavaScript to list the models. You can also browse the models at <a href="https://huggingface.co/handy-computer">huggingface.co/handy-computer</a>.</p></noscript>
 
-  <h2>Recommended</h2>
+  <h2 x-show="recommended.length">Recommended</h2>
   <template x-for="r in recommended" :key="r.repo">
     <div class="card">
       <div class="head">

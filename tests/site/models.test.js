@@ -19,7 +19,7 @@ const entry = (name, size) => ({ type: 'file', path: name, size, lfs: { oid: 'x'
 // The models component with one repository: names = its .gguf files in
 // repository order, tree = what the file tree call of the API returns, hash =
 // the fragment of the app link.
-async function load(names, tree, hash = '', compat = [], rec = [], extra = [], id = 'acme/model') {
+async function load(names, tree, hash = '', compat = [], rec = [], extra = [], id = 'acme/model', navigator = undefined) {
   let alpineInit;
   let make;
   const repo = {
@@ -32,6 +32,7 @@ async function load(names, tree, hash = '', compat = [], rec = [], extra = [], i
   vm.runInNewContext(SOURCE, {
     Fit,
     URLSearchParams,
+    navigator,
     location: { hash, search: '' },
     localStorage: { getItem: () => null, setItem: () => {} },
     document: { addEventListener: (type, fn) => { alpineInit = fn; } },
@@ -282,8 +283,8 @@ test('With a device score, the Model speed filter is preset and cards show no pe
 
 test('Recommended cards show Streaming, Speed and RAM pills; RAM amount when the device RAM is unknown', async () => {
   const list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'recommended.json'), 'utf8'));
-  assert.deepEqual(list.map((r) => r.name), ['Nemotron 3.5 Streaming 0.6B', 'Granite Speech 5.0 470M', 'Parakeet TDT 110M']);
   const unknown = await load(['a-Q4_K_M.gguf'], [], '', [], list);
+  assert.deepEqual(unknown.recommended.map((r) => r.name), ['Nemotron 3.5 Streaming 0.6B', 'Granite Speech 5.0 470M', 'Parakeet TDT 110M']);
   const [n, s, p] = unknown.recommended;
   assert.equal(n.streamPill, 'Streaming');
   assert.equal(s.streamPill, '');
@@ -427,19 +428,29 @@ test('Language pill: English only, up to three names, else a count; Expand lists
   assert.deepEqual(await pill([]), ['', '']);
 });
 
-test('Recommended cards get the language pill of their repository in the list', async () => {
-  const rec = [{ name: 'R', note: '', repo: 'acme/model', file: 'a-Q4_K_M.gguf', size: 4e8, arch: 'whisper', streaming: false }];
-  const app = await load(['a-Q4_K_M.gguf'], [], '', [], rec, [{ ...copy('zed/x', 1), tags: ['license:mit', 'en'] }]);
-  await tick();
-  assert.equal(app.recommended[0].langPill, '');
-  const repo = { id: 'acme/r', tags: ['en'], gguf: { architecture: 'whisper', total: 3e8 }, siblings: [{ rfilename: 'r-Q4_K_M.gguf' }], downloads: 1 };
-  const app2 = await load(['a-Q4_K_M.gguf'], [], '', [], [{ ...rec[0], repo: 'acme/r' }], [repo]);
-  await tick();
-  assert.equal(app2.recommended[0].langPill, 'English only');
+test('Recommended cards follow the language of the app link, else of the browser; the Language filter too', async () => {
+  const list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'recommended.json'), 'utf8'));
+  const repo = (id, langs) => ({ id, tags: langs, gguf: { architecture: 'whisper', total: 3e8 }, siblings: [{ rfilename: id.split('/')[1] + '-Q4_K_M.gguf' }], downloads: 1 });
+  const extra = [repo('acme/zh', ['zh']), repo('acme/de', ['de']), repo('acme/en', ['en'])];
+  const run = (hash, nav) => load(['a-Q4_K_M.gguf'], [], hash, [], list, extra, 'acme/model', nav);
+  const zh = await run('', { languages: ['zh-CN', 'en'], language: 'zh-CN' });
+  const names = zh.recommended.map((r) => r.name);
+  assert.ok(names.includes('SenseVoice Small'));
+  for (const r of zh.recommended) assert.ok(r.languages.includes('zh'), r.name);
+  assert.equal(zh.lang, 'zh');
+  const sv = zh.recommended.filter((r) => r.name === 'SenseVoice Small')[0];
+  assert.equal(sv.langPill, '5 languages');
+  const de = await run('#e=0.4.0&lang=de', { languages: ['zh-CN'] });
+  assert.equal(de.lang, 'de');
+  assert.ok(de.recommended.every((r) => r.languages.includes('de')));
+  const en = await run('', { languages: ['en-US'] });
+  assert.equal(en.recommended[1].langPill, 'English only');
+  // A language no model lists gives the English filter.
+  assert.equal((await run('', { languages: ['th'] })).lang, 'en');
 });
 
 test('Recommended cards get the accuracy of their repository in the list', async () => {
-  const rec = [{ name: 'R', note: '', repo: 'acme/model', file: 'a-Q4_K_M.gguf', size: 4e8, arch: 'whisper', streaming: false }];
+  const rec = [{ name: 'R', note: '', repo: 'acme/model', file: 'a-Q4_K_M.gguf', size: 4e8, arch: 'whisper', streaming: false, languages: ['en'] }];
   const app = await load(['a-Q4_K_M.gguf'], [], '', [], rec, [{ ...copy('zed/x', 1, 'z-Q8_0.gguf'), cardData: { transcribe_cpp: { wer_fleurs_en: { q8_0: 9 } } } }]);
   await tick();
   assert.match(app.recommended[0].accPill, /^Accuracy: .* \(est\.\)$/);

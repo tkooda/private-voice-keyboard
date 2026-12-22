@@ -39,13 +39,34 @@ var Fit = (function () {
     return n >= 1 && n <= max ? n : 0;
   }
 
-  // The device from the fragment "#e=0.4.0&ram=8&bench=42": e = engine
-  // version (digits and dots), ram = GB (1..64), bench = speed score
-  // (1..9999). A missing or bad part is '' or 0.
+  // The language code of a language tag ("zh-TW" -> "zh"), or ''.
+  function primaryLang(tag) {
+    var l = typeof tag === 'string' ? tag.toLowerCase().split(/[-_]/)[0] : '';
+    return /^[a-z]{2,3}$/.test(l) ? l : '';
+  }
+
+  // The device from the fragment "#e=0.4.0&ram=8&bench=42&lang=de": e =
+  // engine version (digits and dots), ram = GB (1..64), bench = speed score
+  // (1..9999), lang = language of the app. A missing or bad part is '' or 0.
   function parseHash(hash) {
     var p = new URLSearchParams(typeof hash === 'string' ? hash.replace(/^#/, '') : '');
     var e = p.get('e') || '';
-    return { e: VERSION.test(e) ? e : '', ram: whole(p.get('ram'), 64), bench: whole(p.get('bench'), 9999) };
+    return { e: VERSION.test(e) ? e : '', ram: whole(p.get('ram'), 64), bench: whole(p.get('bench'), 9999), lang: primaryLang(p.get('lang')) };
+  }
+
+  // The language of the user: the language of the app link, else the first
+  // browser language that has a code; '' when none has.
+  function userLang(appLang, browserLangs) {
+    return [appLang].concat(browserLangs || []).map(primaryLang).filter(Boolean)[0] || '';
+  }
+
+  // The recommended models for a language ('' = unknown, taken as English):
+  // the first three of the pool (in file order) whose languages include it.
+  function recommend(pool, lang) {
+    var l = lang || 'en';
+    return (Array.isArray(pool) ? pool : []).filter(function (r) {
+      return !!r && Array.isArray(r.languages) && r.languages.indexOf(l) >= 0;
+    }).slice(0, 3);
   }
 
   // The engine name of the compat files, or '' for a bad version.
@@ -334,6 +355,8 @@ var Fit = (function () {
 
   return {
     parseHash: parseHash,
+    userLang: userLang,
+    recommend: recommend,
     engineName: engineName,
     quantOf: quantOf,
     estimateSize: estimateSize,

@@ -386,13 +386,15 @@
           // A visit from the app presets the filters for the device.
           self.ram = dev.ram;
           self.memory = Fit.ramPreset(dev.ram); // the largest limit under the Too big boundary
-          // English unless the link names a language (?lang=de; ?lang= for any).
+          // The language of the app link, else of the browser.
+          var user = Fit.userLang(dev.lang, typeof navigator === 'object' ? [].concat(navigator.languages || [], navigator.language || []) : []);
+          // The user's language unless the link names one (?lang=de; ?lang= for any).
           var lang = new URLSearchParams(location.search).get('lang');
-          self.lang = lang === null ? 'en' : lang;
+          self.lang = lang === null ? user : lang;
           self.banner = Fit.bannerText(dev.ram, dev.bench);
           if (dev.bench > 0) self.speed = String(Fit.speedPreset(dev.bench));
           var recs = fetch('/recommended.json').then(function (r) { return r.json(); }).then(function (list) {
-            self.recommended = list.map(function (r) {
+            self.recommended = Fit.recommend(list, user).map(function (r) {
               var cls = Fit.sizeClass(Fit.memoryOf(r.size), dev.ram);
               return Object.assign({}, r, {
                 url: fileUrl(r.repo, r.file),
@@ -406,7 +408,7 @@
                 streamPill: r.streaming ? 'Streaming' : '',
                 accPill: '',
                 accCls: '',
-                langPill: ''
+                langPill: langPill(r.languages)
               });
             });
           }).catch(function () { /* list below still works */ });
@@ -467,7 +469,6 @@
               self.recommended.forEach(function (x) {
                 var m = raw.filter(function (y) { return y.id === x.repo; })[0];
                 if (!m) return;
-                x.langPill = langPill(m.langs);
                 var wer = m.wer;
                 setAccuracy(x, wer || Fit.estimateWer(m.params, Fit.quantOf(x.file), werRefs(raw, x.arch)), !wer);
               });
@@ -476,7 +477,9 @@
             items.forEach(function (m) {
               m.langs.forEach(function (c) { if (langName(c)) counts[c] = (counts[c] || 0) + 1; });
             });
-            // A language no model lists filters on nothing (Any).
+            // A user language no model lists gives English; a language no
+            // model lists filters on nothing (Any).
+            if (lang === null && !counts[self.lang]) self.lang = 'en';
             if (!counts[self.lang]) self.lang = '';
             self.languages = Object.keys(counts).map(function (c) {
               return { code: c, label: langName(c) + ' (' + counts[c] + ')', selected: c === self.lang };

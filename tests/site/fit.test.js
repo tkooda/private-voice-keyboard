@@ -10,23 +10,59 @@ const Fit = require('../../site/js/fit.js');
 const SITE = path.join(__dirname, '..', '..', 'site');
 const GIB = 1073741824;
 const MIB = 1048576;
-const NONE = { e: '', ram: 0, bench: 0 };
+const NONE = { e: '', ram: 0, bench: 0, lang: '' };
 
 test('parseHash reads the app link', () => {
-  assert.deepEqual(Fit.parseHash('#e=0.4.0&ram=8&bench=42'), { e: '0.4.0', ram: 8, bench: 42 });
-  assert.deepEqual(Fit.parseHash('#bench=42&ram=8&e=0.4.0'), { e: '0.4.0', ram: 8, bench: 42 });
-  assert.deepEqual(Fit.parseHash('e=1.2&ram=64&bench=9999'), { e: '1.2', ram: 64, bench: 9999 });
-  assert.deepEqual(Fit.parseHash('#e=0.4.0&ram=1&bench=1'), { e: '0.4.0', ram: 1, bench: 1 });
+  assert.deepEqual(Fit.parseHash('#e=0.4.0&ram=8&bench=42'), { e: '0.4.0', ram: 8, bench: 42, lang: '' });
+  assert.deepEqual(Fit.parseHash('#bench=42&ram=8&e=0.4.0'), { e: '0.4.0', ram: 8, bench: 42, lang: '' });
+  assert.deepEqual(Fit.parseHash('e=1.2&ram=64&bench=9999'), { e: '1.2', ram: 64, bench: 9999, lang: '' });
+  assert.deepEqual(Fit.parseHash('#e=0.4.0&ram=1&bench=1'), { e: '0.4.0', ram: 1, bench: 1, lang: '' });
 });
 
 test('parseHash leaves missing parts empty', () => {
-  assert.deepEqual(Fit.parseHash('#e=0.4.0'), { e: '0.4.0', ram: 0, bench: 0 });
-  assert.deepEqual(Fit.parseHash('#e=0.4.0&ram=8'), { e: '0.4.0', ram: 8, bench: 0 });
-  assert.deepEqual(Fit.parseHash('#e=0.4.0&bench=42'), { e: '0.4.0', ram: 0, bench: 42 });
-  assert.deepEqual(Fit.parseHash('#ram=8&bench=42'), { e: '', ram: 8, bench: 42 });
+  assert.deepEqual(Fit.parseHash('#e=0.4.0'), { e: '0.4.0', ram: 0, bench: 0, lang: '' });
+  assert.deepEqual(Fit.parseHash('#e=0.4.0&ram=8'), { e: '0.4.0', ram: 8, bench: 0, lang: '' });
+  assert.deepEqual(Fit.parseHash('#e=0.4.0&bench=42'), { e: '0.4.0', ram: 0, bench: 42, lang: '' });
+  assert.deepEqual(Fit.parseHash('#ram=8&bench=42'), { e: '', ram: 8, bench: 42, lang: '' });
   assert.deepEqual(Fit.parseHash(''), NONE);
   assert.deepEqual(Fit.parseHash('#'), NONE);
   assert.deepEqual(Fit.parseHash('#e=&ram=&bench='), NONE);
+});
+
+test('parseHash reads the language of the app', () => {
+  assert.equal(Fit.parseHash('#e=0.4.0&lang=de').lang, 'de');
+  assert.equal(Fit.parseHash('#lang=zh-TW').lang, 'zh');
+  assert.equal(Fit.parseHash('#lang=pt_BR').lang, 'pt');
+  for (const bad of ['', 'x', 'english', '12', '-de']) assert.equal(Fit.parseHash('#lang=' + bad).lang, '', 'lang=' + bad);
+});
+
+test('userLang: the language of the app link, else the first browser language with a code', () => {
+  assert.equal(Fit.userLang('de', ['en-US']), 'de');
+  assert.equal(Fit.userLang('', ['zh-CN', 'en']), 'zh');
+  assert.equal(Fit.userLang('', ['', 'fr-CA']), 'fr');
+  assert.equal(Fit.userLang('', []), '');
+  assert.equal(Fit.userLang('', undefined), '');
+});
+
+test('recommend: the first three models of the pool that cover the language; English when unknown', () => {
+  const pool = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', 'site', 'recommended.json'), 'utf8'));
+  const names = (lang) => Fit.recommend(pool, lang).map((r) => r.name);
+  const trio = ['Nemotron 3.5 Streaming 0.6B', 'Granite Speech 5.0 470M', 'Parakeet TDT 110M'];
+  assert.deepEqual(names('en'), trio);
+  assert.deepEqual(names(''), trio);
+  const englishOnly = pool.filter((r) => r.languages.join() === 'en').map((r) => r.name);
+  for (const lang of ['zh', 'ja', 'ko', 'yue', 'ru', 'de', 'es', 'hi', 'th']) {
+    const got = Fit.recommend(pool, lang);
+    assert.ok(got.length <= 3, lang);
+    for (const r of got) {
+      assert.ok(r.languages.includes(lang), lang + ': ' + r.name);
+      assert.ok(!englishOnly.includes(r.name), lang + ': ' + r.name);
+    }
+  }
+  assert.ok(names('zh').includes('SenseVoice Small'));
+  assert.ok(names('ru').includes('GigaAM v4'));
+  assert.deepEqual(names('th'), []);
+  assert.deepEqual(Fit.recommend(null, 'en'), []);
 });
 
 test('parseHash ignores garbage', () => {
@@ -41,7 +77,7 @@ test('parseHash ignores garbage', () => {
   }
   assert.deepEqual(Fit.parseHash('#E=0.4.0&RAM=8&Bench=42'), NONE);
   assert.equal(Fit.parseHash('#e=0.4.0&ram=8&bench=42&x=1').bench, 42);
-  assert.deepEqual(Fit.parseHash('#ram=8&ram=16'), { e: '', ram: 8, bench: 0 });
+  assert.deepEqual(Fit.parseHash('#ram=8&ram=16'), { e: '', ram: 8, bench: 0, lang: '' });
 });
 
 test('parseHash survives hostile input', () => {
@@ -50,9 +86,9 @@ test('parseHash survives hostile input', () => {
   }
   assert.deepEqual(Fit.parseHash('#e=%E0%A4%A&ram=%&bench=%%'), NONE);
   assert.deepEqual(Fit.parseHash('#e=<script>alert(1)</script>&ram=8%00'), NONE);
-  assert.deepEqual(Fit.parseHash('#__proto__=1&constructor=2&ram=8'), { e: '', ram: 8, bench: 0 });
+  assert.deepEqual(Fit.parseHash('#__proto__=1&constructor=2&ram=8'), { e: '', ram: 8, bench: 0, lang: '' });
   assert.deepEqual(Fit.parseHash('#ram=' + '9'.repeat(100000)), NONE);
-  assert.deepEqual(Fit.parseHash('#' + 'a&'.repeat(100000) + 'ram=8'), { e: '', ram: 8, bench: 0 });
+  assert.deepEqual(Fit.parseHash('#' + 'a&'.repeat(100000) + 'ram=8'), { e: '', ram: 8, bench: 0, lang: '' });
   assert.equal(Fit.parseHash('#ram=%38').ram, 8);
 });
 
