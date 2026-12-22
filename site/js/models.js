@@ -163,12 +163,15 @@
       m.files = files.map(function (f) {
         return Object.assign({}, f, { sizeText: Fit.sizeText(f.size), url: fileUrl(m.id, f.path) });
       });
-      m.rec = pickFile(m.files);
+      // The featured file is the file behind Download, so that its size and
+      // SHA-256 are those of the download; the tree sorted by size picks one
+      // only when it lacks that file.
+      var file = m.files.filter(function (f) { return f.path === m.file; })[0];
+      m.rec = file || pickFile(m.files);
       m.hasMore = m.files.length > 1;
       if (!m.rec) m.error = 'No .gguf file found in this repository.';
       // The exact size of the file behind Download replaces the estimate in
       // the size pill; the order and the filter keep the estimate.
-      var file = m.files.filter(function (f) { return f.path === m.file; })[0];
       var cls = file ? Fit.sizeClass(Fit.memoryOf(file.size), ram) : '';
       if (cls) {
         m.sizeCls = cls;
