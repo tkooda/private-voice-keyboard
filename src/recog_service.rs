@@ -277,9 +277,11 @@ fn audio_callback(shared: &Arc<Endpoint>, data: &[f32]) {
     let rms = (sum / (data.len().max(1) as f32)).sqrt();
     let level = (rms * 6.0).clamp(0.0, 1.0);
 
+    // The audio thread stays attached for its life (attach_current_thread_permanently):
+    // attaching and detaching per callback costs time on the real-time thread.
     // First detected speech -> notify beginningOfSpeech exactly once.
     if shared.endpointer.lock().unwrap().push(data) {
-        if let Ok(mut env) = shared.jvm.attach_current_thread() {
+        if let Ok(mut env) = shared.jvm.attach_current_thread_permanently() {
             call_void(&mut env, shared.target.as_obj(), "onBeginningOfSpeech");
         }
     }
@@ -289,7 +291,7 @@ fn audio_callback(shared: &Arc<Endpoint>, data: &[f32]) {
     if last.elapsed() >= Duration::from_millis(LEVEL_UPDATE_MS) {
         *last = Instant::now();
         drop(last);
-        if let Ok(mut env) = shared.jvm.attach_current_thread() {
+        if let Ok(mut env) = shared.jvm.attach_current_thread_permanently() {
             call_rms(&mut env, shared.target.as_obj(), level * 10.0);
         }
     }

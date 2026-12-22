@@ -202,7 +202,8 @@ pub fn start_recording(
             if last.elapsed() >= std::time::Duration::from_millis(50) {
                 *last = std::time::Instant::now();
 
-                if let Ok(mut env) = jvm.attach_current_thread() {
+                // Attached once for the audio thread's life, not per callback.
+                if let Ok(mut env) = jvm.attach_current_thread_permanently() {
                     let obj = target_ref.as_obj();
                     notify_level(&mut env, obj, level);
                 }
