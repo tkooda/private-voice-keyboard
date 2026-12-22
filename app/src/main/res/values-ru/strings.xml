@@ -70,10 +70,7 @@
     <string name="first_run_desc">Скачайте речевую модель в браузере, затем импортируйте файл здесь.</string>
     <string name="btn_browse_models">Найти модели</string>
     <string name="btn_import_model_file">Импортировать файл модели</string>
-    <string name="no_model_steps">1. Нажмите «Скачать рекомендуемую модель». Браузер скачает Parakeet TDT 0.6B v3 (485 МБ, 25 европейских языков).\n2. Когда загрузка завершится, нажмите «Импортировать файл модели» ниже и выберите скачанный файл .gguf (обычно в папке «Загрузки»).\n\nСамо приложение остаётся офлайн: файл скачивает только браузер. После импорта его можно удалить из загрузок.</string>
-    <string name="btn_download_recommended">Скачать рекомендуемую модель (485 МБ)</string>
     <string name="btn_add_model">Добавить речевую модель</string>
-    <string name="model_desc_recommended">Рекомендуется · 25 европейских языков, быстрая и точная</string>
     <string name="voice_status_need_model">Для голосового ввода нужна речевая модель.</string>
     <string name="no_model_short">Речевая модель не установлена. Откройте Private Voice Keyboard, чтобы добавить её.</string>
     <string name="voice_no_model">Речевая модель ещё не установлена. Нажмите здесь, чтобы добавить её.</string>

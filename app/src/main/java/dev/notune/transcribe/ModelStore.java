@@ -25,10 +25,10 @@ public final class ModelStore {
     public static final String NO_MODEL_STATUS = "Error: no speech model installed";
 
     /** The recommended model, offered as the first download. */
-    public static final String RECOMMENDED_NAME = "Parakeet TDT 0.6B v3";
-    public static final String RECOMMENDED_SIZE = "485 MB";
+    public static final String RECOMMENDED_NAME = "Nemotron 3.5 Streaming 0.6B";
+    public static final String RECOMMENDED_SIZE = "473 MB";
     public static final String RECOMMENDED_URL =
-            "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf/resolve/main/parakeet-tdt-0.6b-v3-Q4_K_M.gguf";
+            "https://huggingface.co/handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/resolve/main/nemotron-3.5-asr-streaming-0.6b-Q4_K_M.gguf";
 
     /** Page that lists downloadable speech models; opened in the browser. */
     public static final String BROWSE_URL = "https://privatevoicekeyboard.ionecho.com/models";

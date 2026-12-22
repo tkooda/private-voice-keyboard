@@ -70,10 +70,7 @@
     <string name="first_run_desc">Téléchargez un modèle vocal dans votre navigateur, puis importez le fichier ici.</string>
     <string name="btn_browse_models">Parcourir les modèles</string>
     <string name="btn_import_model_file">Importer un fichier de modèle</string>
-    <string name="no_model_steps">1. Touchez « Télécharger le modèle recommandé ». Votre navigateur télécharge Parakeet TDT 0.6B v3 (485 Mo, 25 langues européennes).\n2. Une fois le téléchargement terminé, touchez « Importer un fichier de modèle » ci-dessous et choisissez le fichier .gguf téléchargé (généralement dans Téléchargements).\n\nL\'application elle-même reste hors ligne ; seul votre navigateur télécharge le fichier. Vous pouvez le supprimer des Téléchargements après l\'import.</string>
-    <string name="btn_download_recommended">Télécharger le modèle recommandé (485 Mo)</string>
     <string name="btn_add_model">Ajouter un modèle vocal</string>
-    <string name="model_desc_recommended">Recommandé · 25 langues européennes, rapide et précis</string>
     <string name="voice_status_need_model">Un modèle vocal est nécessaire pour la saisie vocale.</string>
     <string name="no_model_short">Aucun modèle vocal installé. Ouvrez Private Voice Keyboard pour en ajouter un.</string>
     <string name="voice_no_model">Aucun modèle vocal installé pour l\'instant. Touchez ici pour en ajouter un.</string>
