@@ -19,6 +19,9 @@
     <string name="setup_voice">Saisie vocale pour d\'autres applications (facultatif)</string>
     <string name="setup_voice_desc">Permet aux boutons micro des autres applications de l\'utiliser.</string>
     <string name="setup_set_up">Configurer</string>
+    <string name="setup_test">Tester</string>
+    <string name="setup_voice_hint">Appuyez sur Voix &gt; Saisie vocale &gt; IonEcho Private Voice Keyboard</string>
+    <string name="setup_voice_hint_old">Appuyez sur l\u2019engrenage &gt; Saisie vocale</string>
     <string name="setup_skip">Ignorer</string>
     <string name="setup_skipped">Ignoré</string>
     <string name="setup_complete">Configuration terminée</string>

@@ -191,6 +191,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btn_setup_keyboard_on).setOnClickListener(v ->
                 openSettings(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
         findViewById(R.id.btn_setup_voice).setOnClickListener(v -> openVoiceInputSettings());
+        findViewById(R.id.btn_test_voice).setOnClickListener(v -> VoiceInputHelp.launchTest(this));
         findViewById(R.id.btn_setup_skip).setOnClickListener(v ->
                 setSetupMarker(VOICE_SKIPPED, true));
         View voiceLine = findViewById(R.id.step_voice);
@@ -335,12 +336,19 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Step 5 "Set up": the Android voice input settings, else the default apps
-     * settings, the closest screen, else the help.
+     * Step 5 "Set up": the screen that holds the Voice input list, with a hint
+     * that says where to tap, else the keyboard settings, else the help. On
+     * Android 13+ the list is under Languages > Speech; VOICE_INPUT_SETTINGS
+     * opens the assistant screen without it there.
      */
     private void openVoiceInputSettings() {
-        if (!tryStart(new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
-                && !tryStart(new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))) {
+        boolean languages = Build.VERSION.SDK_INT >= 33;
+        TextView hint = findViewById(R.id.text_setup_voice_hint);
+        if (tryStart(new Intent(languages ? "android.settings.LANGUAGE_SETTINGS"
+                : Settings.ACTION_VOICE_INPUT_SETTINGS))) {
+            hint.setText(languages ? R.string.setup_voice_hint : R.string.setup_voice_hint_old);
+            hint.setVisibility(View.VISIBLE);
+        } else if (!tryStart(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))) {
             VoiceInputHelp.showHelp(this);
         }
     }

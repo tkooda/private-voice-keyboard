@@ -19,6 +19,9 @@
     <string name="setup_voice">Spracheingabe für andere Apps (optional)</string>
     <string name="setup_voice_desc">Mikrofontasten anderer Apps können sie nutzen.</string>
     <string name="setup_set_up">Einrichten</string>
+    <string name="setup_test">Testen</string>
+    <string name="setup_voice_hint">Tippe auf Sprache &gt; Spracheingabe &gt; IonEcho Private Voice Keyboard</string>
+    <string name="setup_voice_hint_old">Tippe auf das Zahnrad &gt; Spracheingabe</string>
     <string name="setup_skip">Überspringen</string>
     <string name="setup_skipped">Übersprungen</string>
     <string name="setup_complete">Einrichtung abgeschlossen</string>

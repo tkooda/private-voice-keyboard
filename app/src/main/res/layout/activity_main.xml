@@ -275,7 +275,23 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginEnd="8dp"
                                     android:text="@string/setup_set_up"/>
+
+                                <Button
+                                    android:id="@+id/btn_test_voice"
+                                    style="@style/Widget.Material3.Button.OutlinedButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/setup_test"/>
                             </LinearLayout>
+
+                            <!-- Where to tap after "Set up"; MainActivity sets it. -->
+                            <TextView
+                                android:id="@+id/text_setup_voice_hint"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSurfaceVariant"
+                                android:visibility="gone"/>
 
                             <!-- On its own line, so the buttons fit narrow screens. -->
                             <Button

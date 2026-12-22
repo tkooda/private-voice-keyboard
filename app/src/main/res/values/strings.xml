@@ -23,6 +23,9 @@
     <string name="setup_voice">Voice input for other apps (optional)</string>
     <string name="setup_voice_desc">Lets mic buttons in other apps use it.</string>
     <string name="setup_set_up">Set up</string>
+    <string name="setup_test">Test</string>
+    <string name="setup_voice_hint">Tap Speech &gt; Voice input &gt; IonEcho Private Voice Keyboard</string>
+    <string name="setup_voice_hint_old">Tap the gear &gt; Voice input</string>
     <string name="setup_skip">Skip</string>
     <string name="setup_skipped">Skipped</string>
     <string name="setup_complete">Setup complete</string>

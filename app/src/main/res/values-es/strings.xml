@@ -19,6 +19,9 @@
     <string name="setup_voice">Entrada de voz para otras apps (opcional)</string>
     <string name="setup_voice_desc">Permite que los botones de micrófono de otras apps la usen.</string>
     <string name="setup_set_up">Configurar</string>
+    <string name="setup_test">Probar</string>
+    <string name="setup_voice_hint">Toca Voz &gt; Entrada de voz &gt; IonEcho Private Voice Keyboard</string>
+    <string name="setup_voice_hint_old">Toca el engranaje &gt; Entrada de voz</string>
     <string name="setup_skip">Omitir</string>
     <string name="setup_skipped">Omitido</string>
     <string name="setup_complete">Configuración completada</string>
