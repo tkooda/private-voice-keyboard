@@ -108,7 +108,12 @@ fn test_thread(vm: Arc<JavaVM>, activity_ref: GlobalRef, path: String, clip: Vec
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     let mut env = match vm.attach_current_thread() {
         Ok(env) => env,
-        Err(_) => {
+        Err(e) => {
+            log::error!(
+                "model test of {}: cannot attach to the JVM, no result: {}",
+                path,
+                e
+            );
             RUNNING.store(false, Ordering::SeqCst);
             return;
         }
