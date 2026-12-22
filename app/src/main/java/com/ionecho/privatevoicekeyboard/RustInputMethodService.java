@@ -59,6 +59,9 @@ public class RustInputMethodService extends InputMethodService {
     // recording starts meanwhile, so a late result never ends a newer one.
     private boolean awaitingResult = false;
     private boolean pendingSwitchBack = false;
+    // initNative ran; without the native library (wrong-ABI device) every
+    // native call would crash the keyboard.
+    private boolean nativeReady = false;
     private String lastStatus = "Initializing...";
     private final AudioFocusPauser audioPauser = new AudioFocusPauser();
     private boolean pauseAudioActive = false;
@@ -98,6 +101,7 @@ public class RustInputMethodService extends InputMethodService {
         Log.d(TAG, "Service onCreate");
         try {
             initNative(this);
+            nativeReady = true;
         } catch (Throwable t) {
             // Native may be unavailable (e.g. wrong-ABI emulator); don't crash the IME.
             Log.e(TAG, "Error in initNative", t);
@@ -194,6 +198,12 @@ public class RustInputMethodService extends InputMethodService {
 
             recordContainer.setOnClickListener(v -> {
                 if (!recordContainer.isEnabled()) return;
+                if (!nativeReady) {
+                    if (statusView != null) statusView.setText(R.string.voice_test_failed);
+                    Dictation.showHint(statusView, hintView);
+                    tintRecordButton(Dictation.MIC_BLOCKED);
+                    return;
+                }
 
                 // Check microphone permission
                 if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
@@ -318,7 +328,7 @@ public class RustInputMethodService extends InputMethodService {
         // Auto-start is default ON (its marker file is the opt-out) and, like
         // the mic tap, needs a model.
         if (!awaitingResult && !new File(getFilesDir(), "auto_record_off").exists()
-                && ModelStore.hasAnyModel(this)) {
+                && nativeReady && ModelStore.hasAnyModel(this)) {
             if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                     == PackageManager.PERMISSION_GRANTED) {
                 if (isPauseAudioEnabled()) {
@@ -440,7 +450,7 @@ public class RustInputMethodService extends InputMethodService {
     @Override
     public void onDestroy() {
         super.onDestroy();
-        cleanupNative(this);
+        if (nativeReady) cleanupNative(this);
         releaseAudioFocus();
     }
 
