@@ -13,8 +13,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RustInputMet
     _class: JClass,
     service: JObject,
 ) {
-    let state = voice_session::init_session(env, service);
-    *IME_STATE.lock().unwrap() = Some(state);
+    *IME_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = voice_session::init_session(env, service);
 }
 
 /// Only clears the session if it belongs to `service` (see recognize.rs).
@@ -24,7 +23,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RustInputMet
     _class: JClass,
     service: JObject,
 ) {
-    let mut guard = IME_STATE.lock().unwrap();
+    let mut guard = IME_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if guard
         .as_ref()
         .is_some_and(|s| env.is_same_object(&s.target_ref, &service).unwrap_or(false))
@@ -39,7 +38,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RustInputMet
     _class: JClass,
     auto_stop_ms: jni::sys::jint,
 ) {
-    let mut guard = IME_STATE.lock().unwrap();
+    let mut guard = IME_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(state) = guard.as_mut() {
         voice_session::start_recording(env, state, auto_stop_ms.max(0) as u64, true);
     }
@@ -50,7 +49,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RustInputMet
     env: JNIEnv,
     _class: JClass,
 ) {
-    let mut guard = IME_STATE.lock().unwrap();
+    let mut guard = IME_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(state) = guard.as_mut() {
         voice_session::stop_recording(env, state);
     }
@@ -61,7 +60,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RustInputMet
     env: JNIEnv,
     _class: JClass,
 ) {
-    let mut guard = IME_STATE.lock().unwrap();
+    let mut guard = IME_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(state) = guard.as_mut() {
         voice_session::cancel_recording(env, state);
     }

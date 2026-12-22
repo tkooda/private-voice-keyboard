@@ -87,14 +87,14 @@ fn notify_text(env: &mut JNIEnv, obj: &JObject, text: &str) {
     }
 }
 
-pub fn init_session(env: JNIEnv, target: JObject) -> VoiceSessionState {
+/// None if the JVM refuses a reference (the native calls then do nothing).
+pub fn init_session(env: JNIEnv, target: JObject) -> Option<VoiceSessionState> {
     android_logger::init_once(
         android_logger::Config::default().with_max_level(log::LevelFilter::Info),
     );
 
-    let vm = env.get_java_vm().expect("Failed to get JavaVM");
-    let vm_arc = Arc::new(vm);
-    let target_ref = env.new_global_ref(&target).expect("Failed to ref target");
+    let vm_arc = Arc::new(env.get_java_vm().ok()?);
+    let target_ref = env.new_global_ref(&target).ok()?;
 
     let state = VoiceSessionState {
         stream: None,
@@ -114,7 +114,7 @@ pub fn init_session(env: JNIEnv, target: JObject) -> VoiceSessionState {
         let _ = engine::ensure_loaded_from_thread(&vm_clone, &target_ref_clone);
     });
 
-    state
+    Some(state)
 }
 
 /// Begin microphone capture. With `auto_stop_ms` above 0, a monitor thread

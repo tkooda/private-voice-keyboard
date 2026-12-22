@@ -14,8 +14,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RecognizeAct
     _class: JClass,
     activity: JObject,
 ) {
-    let state = voice_session::init_session(env, activity);
-    *RECOG_STATE.lock().unwrap() = Some(state);
+    *RECOG_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = voice_session::init_session(env, activity);
 }
 
 /// Only clears the session if it belongs to `activity`: a finishing popup
@@ -27,7 +26,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RecognizeAct
     _class: JClass,
     activity: JObject,
 ) {
-    let mut guard = RECOG_STATE.lock().unwrap();
+    let mut guard = RECOG_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if guard
         .as_ref()
         .is_some_and(|s| env.is_same_object(&s.target_ref, &activity).unwrap_or(false))
@@ -42,7 +41,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RecognizeAct
     _class: JClass,
     auto_stop_ms: jni::sys::jint,
 ) {
-    let mut guard = RECOG_STATE.lock().unwrap();
+    let mut guard = RECOG_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(state) = guard.as_mut() {
         voice_session::start_recording(env, state, auto_stop_ms.max(0) as u64, true);
     }
@@ -53,7 +52,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RecognizeAct
     env: JNIEnv,
     _class: JClass,
 ) {
-    let mut guard = RECOG_STATE.lock().unwrap();
+    let mut guard = RECOG_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(state) = guard.as_mut() {
         voice_session::stop_recording(env, state);
     }
@@ -64,7 +63,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RecognizeAct
     env: JNIEnv,
     _class: JClass,
 ) {
-    let mut guard = RECOG_STATE.lock().unwrap();
+    let mut guard = RECOG_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(state) = guard.as_mut() {
         crate::voice_session::cancel_recording(env, state);
     }

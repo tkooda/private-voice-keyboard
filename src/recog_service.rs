@@ -125,7 +125,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_VoiceRecogni
 /// silence-based endpoint monitor.
 #[no_mangle]
 pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_VoiceRecognitionService_startListening(
-    env: JNIEnv,
+    mut env: JNIEnv,
     _class: JClass,
     service: JObject,
 ) {
@@ -142,7 +142,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_VoiceRecogni
     // startListening twice without cancel) so its monitor/finaliser can never
     // deliver stale results to this new session.
     {
-        let mut guard = SESSION.lock().unwrap();
+        let mut guard = SESSION.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some(old) = guard.take() {
             old.shared.cancelled.store(true, Ordering::SeqCst);
             old.shared.finalized.store(true, Ordering::SeqCst);
@@ -164,21 +164,14 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_VoiceRecogni
     let stream_holder: Arc<Mutex<Option<SendStream>>> = Arc::new(Mutex::new(None));
 
     // Tell the keyboard we're ready to receive speech.
-    {
-        let mut env2 = match jvm.attach_current_thread() {
-            Ok(e) => e,
-            Err(_) => return,
-        };
-        call_void(&mut env2, shared.target.as_obj(), "onReadyForSpeech");
-    }
+    call_void(&mut env, shared.target.as_obj(), "onReadyForSpeech");
 
     // Open the microphone (16 kHz mono, matching the model + voice_session).
     let host = cpal::default_host();
     let device = match host.default_input_device() {
         Some(d) => d,
         None => {
-            let mut env2 = jvm.attach_current_thread().unwrap();
-            call_error(&mut env2, shared.target.as_obj(), ERROR_AUDIO);
+            call_error(&mut env, shared.target.as_obj(), ERROR_AUDIO);
             return;
         }
     };
@@ -203,8 +196,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_VoiceRecogni
         }
         Err(e) => {
             log::error!("Failed to open microphone: {}", e);
-            let mut env2 = jvm.attach_current_thread().unwrap();
-            call_error(&mut env2, shared.target.as_obj(), ERROR_AUDIO);
+            call_error(&mut env, shared.target.as_obj(), ERROR_AUDIO);
             return;
         }
     }
@@ -214,7 +206,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_VoiceRecogni
     let mon_stream = stream_holder.clone();
     std::thread::spawn(move || endpoint_monitor(mon_shared, mon_stream));
 
-    *SESSION.lock().unwrap() = Some(Session {
+    *SESSION.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(Session {
         shared,
         stream: stream_holder,
     });
@@ -227,7 +219,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_VoiceRecogni
     _env: JNIEnv,
     _class: JClass,
 ) {
-    let session = SESSION.lock().unwrap().as_ref().map(|s| (s.shared.clone(), s.stream.clone()));
+    let session = SESSION.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).as_ref().map(|s| (s.shared.clone(), s.stream.clone()));
     if let Some((shared, stream)) = session {
         std::thread::spawn(move || finalize(shared, stream));
     }
@@ -239,7 +231,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_VoiceRecogni
     _env: JNIEnv,
     _class: JClass,
 ) {
-    let mut guard = SESSION.lock().unwrap();
+    let mut guard = SESSION.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(session) = guard.as_ref() {
         session.shared.cancelled.store(true, Ordering::SeqCst);
         session.shared.finalized.store(true, Ordering::SeqCst);
@@ -398,7 +390,7 @@ fn finalize(shared: Arc<Endpoint>, stream: Arc<Mutex<Option<SendStream>>>) {
 /// Clear the global session, but only if it is still *this* session — a newer
 /// `startListening` may already have installed a fresh one.
 fn clear_session(shared: &Arc<Endpoint>) {
-    let mut guard = SESSION.lock().unwrap();
+    let mut guard = SESSION.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(s) = guard.as_ref() {
         if Arc::ptr_eq(&s.shared, shared) {
             *guard = None;
