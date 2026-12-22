@@ -27,16 +27,16 @@ public class TextRulesTest {
     }
 
     private static TextRules caps(String firstLetter) {
-        return new TextRules(firstLetter, "", NONE);
+        return new TextRules(firstLetter, "", "", NONE);
     }
 
     private static TextRules replace(List<TextRules.Rule> rules) {
-        return new TextRules(TextRules.FIRST_UNCHANGED, "", rules);
+        return new TextRules(TextRules.FIRST_UNCHANGED, "", "", rules);
     }
 
     @Test
     public void allOffKeepsTextUnchanged() {
-        TextRules t = new TextRules(TextRules.FIRST_UNCHANGED, "", NONE);
+        TextRules t = new TextRules(TextRules.FIRST_UNCHANGED, "", "", NONE);
         assertEquals(" Hello world. ", t.apply(" Hello world. ", "x"));
     }
 
@@ -74,7 +74,7 @@ public class TextRulesTest {
 
     @Test
     public void stripsTrailingPeriodButKeepsEllipsis() {
-        TextRules t = new TextRules(TextRules.FIRST_UNCHANGED, ".", NONE);
+        TextRules t = new TextRules(TextRules.FIRST_UNCHANGED, ".", "", NONE);
         assertEquals("Hello world", t.apply("Hello world.", ""));
         assertEquals("Hello world", t.apply("Hello world. ", ""));
         assertEquals("Wait...", t.apply("Wait...", ""));
@@ -84,7 +84,7 @@ public class TextRulesTest {
 
     @Test
     public void stripsConfiguredChars() {
-        TextRules t = new TextRules(TextRules.FIRST_UNCHANGED, ".?!", NONE);
+        TextRules t = new TextRules(TextRules.FIRST_UNCHANGED, ".?!", "", NONE);
         assertEquals("Really", t.apply("Really?", ""));
         assertEquals("Wow", t.apply("Wow!", ""));
     }
@@ -143,13 +143,13 @@ public class TextRulesTest {
 
     @Test
     public void pipelineOrder() {
-        TextRules t = new TextRules(TextRules.FIRST_SMART, ".", TextRules.defaultRules());
+        TextRules t = new TextRules(TextRules.FIRST_SMART, ".", "", TextRules.defaultRules());
         assertEquals("then, we go", t.apply("Then comma we go.", "and "));
     }
 
     @Test
     public void spokenPeriodSurvivesTrailingStrip() {
-        TextRules t = new TextRules(TextRules.FIRST_UNCHANGED, ".", TextRules.defaultRules());
+        TextRules t = new TextRules(TextRules.FIRST_UNCHANGED, ".", "", TextRules.defaultRules());
         assertEquals("I am done.", t.apply("I am done period", ""));
         assertEquals("I am done.", t.apply("I am done period.", ""));
         assertEquals("Well...", t.apply("Well... ", ""));
@@ -267,6 +267,29 @@ public class TextRulesTest {
     }
 
     @Test
+    public void stripsOneLongerMarkBeforeSingleCharacters() {
+        String smile = "\uD83D\uDE00";
+        TextRules t = new TextRules(TextRules.FIRST_UNCHANGED, ".", " ... ?! " + smile, NONE);
+        assertEquals("Wait", t.apply("Wait...", ""));
+        assertEquals("Wait", t.apply("Wait... ", ""));
+        assertEquals("Wait.", t.apply("Wait....", ""));
+        assertEquals("Really", t.apply("Really?!", ""));
+        assertEquals("Nice", t.apply("Nice" + smile, ""));
+        assertEquals("Done", t.apply("Done.", ""));
+        assertEquals("Hm..", t.apply("Hm..", ""));
+        assertEquals("..", t.apply("..", ""));
+    }
+
+    @Test
+    public void longestMarkWinsAndSingleMarksJoinTheCharacters() {
+        assertEquals("Wait", new TextRules(TextRules.FIRST_UNCHANGED, "", ".. ...", NONE)
+                .apply("Wait...", ""));
+        TextRules t = new TextRules(TextRules.FIRST_UNCHANGED, ".", "~", NONE);
+        assertEquals("Hi", t.apply("Hi.~", ""));
+        assertEquals("Hi", t.apply("Hi~", ""));
+    }
+
+    @Test
     public void firstLetterFallsBackToOldMarker() throws Exception {
         File dir = Files.createTempDirectory("rules").toFile();
         File marker = new File(dir, TextRules.SMART_CAPS_OFF);
@@ -284,6 +307,20 @@ public class TextRulesTest {
         marker.delete();
         assertEquals(TextRules.FIRST_SMART, TextRules.readFirstLetter(dir));
         mode.delete();
+        dir.delete();
+    }
+
+    @Test
+    public void loadReadsOtherMarksUnlessStripIsOff() throws Exception {
+        File dir = Files.createTempDirectory("rules").toFile();
+        File other = new File(dir, TextRules.STRIP_OTHER);
+        File off = new File(dir, TextRules.STRIP_TRAILING_OFF);
+        Files.write(other.toPath(), "...\n".getBytes("UTF-8"));
+        assertEquals("Wait", TextRules.load(dir).apply("Wait...", ""));
+        assertTrue(off.createNewFile());
+        assertEquals("Wait...", TextRules.load(dir).apply("Wait...", ""));
+        other.delete();
+        off.delete();
         dir.delete();
     }
 }

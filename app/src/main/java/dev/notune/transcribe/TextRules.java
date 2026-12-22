@@ -28,6 +28,9 @@ final class TextRules {
     static final String REPLACE_OFF = "replace_rules_off";
     static final String REPLACE_RULES = "replace_rules";
     static final String DEFAULT_STRIP_CHARS = ".";
+    // More marks to remove from the end, separated by spaces; a mark may have
+    // several characters.
+    static final String STRIP_OTHER = "strip_trailing_other";
     // First-letter mode: a value file holding one of the modes below.
     static final String FIRST_LETTER = "first_letter";
     static final String FIRST_UNCHANGED = "unchanged";
@@ -65,6 +68,8 @@ final class TextRules {
 
     private final String firstLetter;
     private final String stripChars;
+    // Marks of more than one character to remove from the end, longest first.
+    private final List<String> stripMarks = new ArrayList<>();
     private final List<Rule> rules;
     private final Pattern pattern;
 
@@ -73,11 +78,17 @@ final class TextRules {
      *     capital at the start of a chunk unless the chunk starts a sentence;
      *     FIRST_LOWER to lowercase it always
      * @param stripChars characters to remove from the end of a chunk ("" = off)
+     * @param stripOther more marks to remove from the end, separated by spaces
+     *     ("" = none); a mark may have several characters
      * @param rules replace rules (empty = off)
      */
-    TextRules(String firstLetter, String stripChars, List<Rule> rules) {
+    TextRules(String firstLetter, String stripChars, String stripOther, List<Rule> rules) {
         this.firstLetter = firstLetter;
-        this.stripChars = stripChars;
+        StringBuilder chars = new StringBuilder(stripChars);
+        splitMarks(stripOther, chars, stripMarks);
+        // Longest first, so "..." wins over "..".
+        Collections.sort(stripMarks, (a, b) -> b.length() - a.length());
+        this.stripChars = chars.toString();
         this.rules = new ArrayList<>(rules);
         // Longest first, so "question mark" wins over "mark".
         Collections.sort(this.rules, (a, b) -> b.from.length() - a.from.length());
@@ -111,10 +122,12 @@ final class TextRules {
 
     /** Reads the settings from filesDir. */
     static TextRules load(File dir) {
-        String strip = new File(dir, STRIP_TRAILING_OFF).exists() ? "" : readStripChars(dir);
+        boolean stripOff = new File(dir, STRIP_TRAILING_OFF).exists();
+        String strip = stripOff ? "" : readStripChars(dir);
+        String other = stripOff ? null : readFile(new File(dir, STRIP_OTHER));
         List<Rule> rules = new File(dir, REPLACE_OFF).exists()
                 ? Collections.<Rule>emptyList() : loadRules(dir);
-        return new TextRules(readFirstLetter(dir), strip, rules);
+        return new TextRules(readFirstLetter(dir), strip, other == null ? "" : other, rules);
     }
 
     /**
@@ -123,7 +136,8 @@ final class TextRules {
      * @param before the text before the cursor where the chunk goes
      */
     String apply(String text, CharSequence before) {
-        if (FIRST_UNCHANGED.equals(firstLetter) && stripChars.isEmpty() && pattern == null) {
+        if (FIRST_UNCHANGED.equals(firstLetter) && stripChars.isEmpty() && stripMarks.isEmpty()
+                && pattern == null) {
             return text;
         }
         if (FIRST_LOWER.equals(firstLetter)
@@ -133,7 +147,7 @@ final class TextRules {
             text = lowerWordAt(text, i);
         }
         // Strip before replacing, so a spoken "period" at the end is kept.
-        if (!stripChars.isEmpty()) text = stripTrailing(text);
+        if (!stripChars.isEmpty() || !stripMarks.isEmpty()) text = stripTrailing(text);
         if (pattern != null) text = replace(text, before);
         return text;
     }
@@ -222,10 +236,30 @@ final class TextRules {
     private String stripTrailing(String text) {
         int end = text.length();
         while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) end--;
+        // When the text ends with a longer mark, remove only that mark.
+        for (String mark : stripMarks) {
+            if (text.startsWith(mark, end - mark.length())) {
+                return text.substring(0, end - mark.length());
+            }
+        }
         // Keep an ellipsis.
         if (end >= 2 && text.startsWith("..", end - 2)) return text.substring(0, end);
         while (end > 0 && stripChars.indexOf(text.charAt(end - 1)) >= 0) end--;
         return text.substring(0, end);
+    }
+
+    /**
+     * Splits marks separated by spaces: single characters go to {@code chars},
+     * longer marks to {@code longer}.
+     */
+    private static void splitMarks(String marks, StringBuilder chars, List<String> longer) {
+        for (String mark : marks.trim().split("\\s+")) {
+            if (mark.length() == 1) {
+                chars.append(mark);
+            } else if (!mark.isEmpty()) {
+                longer.add(mark);
+            }
+        }
     }
 
     /** Whether text after {@code before} starts a new sentence. */
