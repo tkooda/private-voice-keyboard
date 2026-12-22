@@ -1,0 +1,5 @@
+New in v0.0.9:
+
+- Your models shows Speed, Accuracy and RAM at a glance.
+- Use and Active sit at the right of each model.
+- Delete moved into the model details.
