@@ -44,9 +44,11 @@ import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
@@ -504,15 +506,27 @@ public class MainActivity extends AppCompatActivity {
      * back to another one.
      */
     private void refreshList() {
-        modelList.removeAllViews();
         String active = ModelStore.ensureValidSelection(this);
         List<String> names = ModelStore.importedModels(this);
         boolean importRow = ModelJobs.phase() != ModelJobs.NONE;
         findViewById(R.id.text_no_models).setVisibility(
                 names.isEmpty() && !importRow ? View.VISIBLE : View.GONE);
+        // The rows of kept models are updated in place, so their height, the
+        // scroll and the focus stay; only the others are removed.
+        Map<String, View> rows = new HashMap<>();
+        for (int i = modelList.getChildCount() - 1; i >= 0; i--) {
+            View row = modelList.getChildAt(i);
+            if (row.getTag() instanceof File
+                    && names.contains(((File) row.getTag()).getName())) {
+                rows.put(((File) row.getTag()).getName(), row);
+            } else {
+                modelList.removeViewAt(i);
+            }
+        }
         List<String> rowNames = rowNames(names);
         for (int i = 0; i < names.size(); i++) {
-            addModelRow(names.get(i), rowNames.get(i), names.get(i).equals(active));
+            addModelRow(i, rows.get(names.get(i)), names.get(i), rowNames.get(i),
+                    names.get(i).equals(active));
         }
         if (importRow) addImportRow();
         // One import at a time, also across a restart of this screen.
@@ -579,16 +593,31 @@ public class MainActivity extends AppCompatActivity {
         modelList.addView(row);
     }
 
-    /** Adds the row of an imported model; a tap on it shows or hides the details. */
-    private void addModelRow(String fileName, String name, boolean active) {
-        View row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
+    /**
+     * Puts the row of an imported model at {@code index}: the kept
+     * {@code row} updated, or a new one when null. A tap on it shows or hides
+     * the details.
+     */
+    private void addModelRow(int index, View row, String fileName, String name,
+            boolean active) {
+        if (row == null) {
+            row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
+        } else {
+            ViewGroup pills = row.findViewById(R.id.model_pills);
+            pills.removeAllViews();
+            pills.setVisibility(View.VISIBLE);
+        }
+        if (modelList.getChildAt(index) != row) {
+            if (row.getParent() != null) modelList.removeView(row);
+            modelList.addView(row, index);
+        }
         File file = new File(ModelStore.modelsDir(this), fileName);
         row.setTag(file);
         // What the test of the model reported; null before its first test.
         ModelInfo info = ModelInfo.read(ModelInfo.file(file));
         String size = ModelImport.sizeText(file.length());
         row.findViewById(R.id.model_divider).setVisibility(
-                modelList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+                index == 0 ? View.GONE : View.VISIBLE);
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(name);
         ((TextView) row.findViewById(R.id.txt_model_size)).setText(size);
         // Invisible, not gone: the slot keeps the width of the wider one.
@@ -601,15 +630,15 @@ public class MainActivity extends AppCompatActivity {
         use.setOnClickListener(v -> selectModel(fileName));
         row.findViewById(R.id.btn_model_delete).setOnClickListener(v ->
                 confirmDelete(fileName, name, size));
+        View shown = row;
         row.findViewById(R.id.model_header).setOnClickListener(v -> {
             if (!expanded.remove(fileName)) expanded.add(fileName);
-            showDetails(row, file, info);
+            showDetails(shown, file, info);
         });
         showDetails(row, file, info);
         showPills(row, file, info);
         showStatus(row);
         showOriginal(row, ModelJobs.original(fileName));
-        modelList.addView(row);
     }
 
     /**
@@ -656,7 +685,15 @@ public class MainActivity extends AppCompatActivity {
         row.findViewById(R.id.img_model_expand).setRotation(open ? -90 : 90);
         View details = row.findViewById(R.id.model_details);
         details.setVisibility(open ? View.VISIBLE : View.GONE);
-        if (!open || details.getTag() != null) return;
+        if (!open) return;
+        if (details.getTag() != null) {
+            // Read before: only the parts of the test result can change.
+            showMeasured(row, file);
+            showLanguages(row, file.getName(), result);
+            showTranslation(row, file.getName(), result);
+            alignLabels(row);
+            return;
+        }
         details.setTag(file);
         showMeasured(row, file);
 
