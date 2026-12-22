@@ -528,7 +528,8 @@ public class MainActivity extends AppCompatActivity {
         // The empty size keeps the trash at the end of its line.
         row.findViewById(R.id.model_actions).setVisibility(
                 ModelJobs.phase() == ModelJobs.FAILED ? View.VISIBLE : View.GONE);
-        View trash = row.findViewById(R.id.btn_model_delete);
+        View trash = row.findViewById(R.id.btn_model_import_dismiss);
+        trash.setVisibility(View.VISIBLE);
         trash.setOnClickListener(v -> ModelJobs.dismissImport());
         row.findViewById(R.id.model_header).setClickable(false);
         showStatus(row);
@@ -562,6 +563,7 @@ public class MainActivity extends AppCompatActivity {
             showDetails(row, file, info);
         });
         showDetails(row, file, info);
+        showPills(row, file, info);
         showStatus(row);
         showOriginal(row, ModelJobs.original(fileName));
         modelList.addView(row);
@@ -735,6 +737,44 @@ public class MainActivity extends AppCompatActivity {
                             ? ModelTest.memoryLevel(info.memKb, memory.totalMem) : -1,
                     R.array.rating_memory);
         }
+    }
+
+    /**
+     * The pills of a collapsed row: Speed, Accuracy and RAM of the test
+     * result {@code info}, rated as in the measured part; "Not tested"
+     * before the first test; none while the model is tested.
+     */
+    private void showPills(View row, File file, ModelInfo info) {
+        ViewGroup pills = row.findViewById(R.id.model_pills);
+        if (ModelJobs.run(file.getPath()) != null) return;
+        if (info == null) {
+            addPill(pills, getString(R.string.model_not_tested), -1);
+        } else {
+            String reference = clipReference();
+            ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(this);
+            int[] levels = ModelTest.pillLevels(info, Accuracy.words(reference),
+                    Accuracy.percent(reference, info.text),
+                    memory != null ? memory.totalMem : 0);
+            int[] labels = {R.string.model_speed_label, R.string.model_accuracy_label,
+                    R.string.model_memory_label};
+            int[] words = {R.array.rating_speed, R.array.rating_accuracy,
+                    R.array.rating_memory};
+            for (int i = 0; i < levels.length; i++) {
+                if (levels[i] < 0) continue;
+                addPill(pills, getString(labels[i]) + " "
+                        + getResources().getStringArray(words[i])[levels[i]], levels[i]);
+            }
+        }
+        pills.setVisibility(pills.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    /** Adds a pill in the color of its rating {@code level}; muted for -1. */
+    private void addPill(ViewGroup pills, String text, int level) {
+        TextView pill = (TextView) getLayoutInflater().inflate(R.layout.item_model_pill,
+                pills, false);
+        pill.setText(text);
+        if (level >= 0) pill.setTextColor(ContextCompat.getColor(this, RATING_COLORS[level]));
+        pills.addView(pill);
     }
 
     /** The colors of the rating steps of ModelTest, best to worst. */

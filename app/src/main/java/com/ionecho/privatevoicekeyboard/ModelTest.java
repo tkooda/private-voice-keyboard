@@ -141,6 +141,19 @@ final class ModelTest {
         return percent < 0 ? null : String.format(format, percent);
     }
 
+    /**
+     * The rating steps of the Speed, Accuracy and RAM pills of a collapsed
+     * row, each -1 when the measured part has no rated line for it: no clip
+     * text ({@code words} 0), no accuracy ({@code percent} below 0, a stopped
+     * test or no English), or no memory ({@code totalMem} bytes 0).
+     */
+    static int[] pillLevels(ModelInfo info, int words, int percent, long totalMem) {
+        return new int[] {
+                words > 0 ? speedLevel(info) : -1,
+                !info.stopped && info.hasEnglish() && percent >= 0 ? accuracyLevel(percent) : -1,
+                info.memKb > 0 && totalMem > 0 ? memoryLevel(info.memKb, totalMem) : -1};
+    }
+
     /** The step of the Accuracy line by ACCURACY_LIMITS. */
     static int accuracyLevel(int percent) {
         int i = 0;

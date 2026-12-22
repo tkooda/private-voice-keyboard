@@ -166,6 +166,8 @@
     <string name="model_speed_label">Speed:</string>
     <string name="model_accuracy_label">Accuracy:</string>
     <string name="model_memory_label">RAM:</string>
+    <!-- The pill of a collapsed model row before its first test. -->
+    <string name="model_not_tested">Not tested</string>
     <!-- A measured value after its rating word (ModelTest steps). -->
     <string name="model_rated">%1$s: %2$s</string>
     <!-- The 5 rating steps, best to worst; the speed and memory words are those of the website models page. -->

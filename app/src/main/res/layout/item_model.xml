@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A row of the Your models card: name and chevron, then Active or Use,
-     Streaming, size and trash, with a divider above it (hidden on the first
-     row). A tap shows the details read from the file and the measured part.
-     MainActivity fills it. -->
+<!-- A row of the Your models card: name and chevron, then Streaming, size
+     and Active or Use, then the test result pills, with a divider above it
+     (hidden on the first row). A tap shows the details read from the file,
+     the measured part and Delete. MainActivity fills it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -15,8 +15,10 @@
         android:layout_height="1dp"
         android:background="?attr/colorOutlineVariant"/>
 
-    <!-- Line 1: the name and the chevron. Line 2: Active or Use, Streaming,
-         size and trash. Active and Use share one slot: the hidden one stays
+    <!-- Line 1: the name and the chevron. Line 2: Streaming, size, and Active
+         or Use at the end (the import row has its trash there instead). Line
+         3: the test result pills (MainActivity.showPills), wrapped when
+         narrow. Active and Use share one slot: the hidden one stays
          invisible, so the slot takes the wider of the two and both fill it,
          the same on every row. -->
     <LinearLayout
@@ -43,7 +45,6 @@
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 android:textStyle="bold"/>
 
-            <!-- As wide as the trash below it, so the two line up. -->
             <ImageView
                 android:id="@+id/img_model_expand"
                 android:layout_width="48dp"
@@ -61,6 +62,33 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical">
+
+            <!-- The model shows text while it listens (its test result says so). -->
+            <TextView
+                android:id="@+id/txt_model_streaming"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:background="@drawable/bg_rule_tag"
+                android:backgroundTint="@color/model_streaming_pill"
+                android:text="@string/models_streaming"
+                android:textAppearance="?attr/textAppearanceLabelMedium"
+                android:textColor="?attr/colorPrimary"
+                android:visibility="gone"/>
+
+            <TextView
+                android:id="@+id/txt_model_size"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
+                android:maxLines="1"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorOnSurfaceVariant"/>
 
             <FrameLayout
                 android:id="@+id/model_use_slot"
@@ -96,42 +124,25 @@
                     android:text="@string/models_use"/>
             </FrameLayout>
 
-            <!-- The model shows text while it listens (its test result says so). -->
-            <TextView
-                android:id="@+id/txt_model_streaming"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp"
-                android:background="@drawable/bg_rule_tag"
-                android:backgroundTint="@color/model_streaming_pill"
-                android:text="@string/models_streaming"
-                android:textAppearance="?attr/textAppearanceLabelMedium"
-                android:textColor="?attr/colorPrimary"
-                android:visibility="gone"/>
-
-            <TextView
-                android:id="@+id/txt_model_size"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                android:maxLines="1"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant"/>
-
             <ImageButton
-                android:id="@+id/btn_model_delete"
+                android:id="@+id/btn_model_import_dismiss"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/models_delete"
                 android:src="@drawable/ic_delete"
+                android:visibility="gone"
                 app:tint="?attr/colorError"/>
         </LinearLayout>
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/model_pills"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="8dp"
+            app:chipSpacingHorizontal="6dp"
+            app:chipSpacingVertical="4dp"
+            android:visibility="gone"/>
     </LinearLayout>
 
     <!-- The details; a line without a value stays hidden. The labels of both
@@ -326,9 +337,8 @@
             android:layout_marginBottom="8dp"
             android:background="?attr/colorOutlineVariant"/>
 
-        <!-- Measured on this device: the kept test result, then Re-test at
-             the end below it, so the values get the full width. Hidden while
-             the model is tested. -->
+        <!-- Measured on this device: the kept test result. Hidden while the
+             model is tested. -->
         <LinearLayout
             android:id="@+id/model_measured"
             android:layout_width="match_parent"
@@ -406,13 +416,29 @@
                         android:textAppearance="?attr/textAppearanceBodyMedium"/>
                 </TableRow>
             </TableLayout>
+        </LinearLayout>
+
+        <!-- Delete and Re-test at the end below the values, so they get the
+             full width. -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_model_delete"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/models_delete_ok"
+                android:textColor="?attr/colorError"/>
 
             <Button
                 android:id="@+id/btn_model_retest"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="end"
                 android:text="@string/model_retest"/>
         </LinearLayout>
     </LinearLayout>

@@ -1,5 +1,6 @@
 package com.ionecho.privatevoicekeyboard;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -263,5 +264,22 @@ public class ModelTestTest {
         assertTrue(run.timedOut(95001));
         run.progress(0, 90000);
         assertTrue(run.timedOut(95001));
+    }
+
+    @Test
+    public void pillLevelsFollowTheMeasuredLines() {
+        long gb = 1L << 30;
+        ModelInfo info = ModelInfo.parse("streaming=1\naudio_ms=10850\nrun_ms=1808"
+                + "\nlanguages=en\nmem_kb=1048576");
+        assertArrayEquals(new int[] {0, 1, 2}, ModelTest.pillLevels(info, 28, 97, 8 * gb));
+        // No clip text, no accuracy and an unknown RAM: no pills.
+        assertArrayEquals(new int[] {-1, -1, -1}, ModelTest.pillLevels(info, 0, -1, 0));
+        // Without English the accuracy is not rated.
+        ModelInfo german = ModelInfo.parse("streaming=1\naudio_ms=10850\nrun_ms=1808"
+                + "\nlanguages=de");
+        assertArrayEquals(new int[] {0, -1, -1}, ModelTest.pillLevels(german, 28, 97, 8 * gb));
+        // A stopped test is Very slow, without accuracy.
+        assertArrayEquals(new int[] {4, -1, -1},
+                ModelTest.pillLevels(run(true, 9000, 5000, true), 28, 50, 8 * gb));
     }
 }

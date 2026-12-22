@@ -156,6 +156,7 @@
     <string name="model_speed_label">Velocidad:</string>
     <string name="model_accuracy_label">Precisión:</string>
     <string name="model_memory_label">RAM:</string>
+    <string name="model_not_tested">Sin probar</string>
     <string name="model_rated">%1$s: %2$s</string>
     <string-array name="rating_speed">
         <item>Muy r\u00e1pido</item>
