@@ -151,7 +151,7 @@
       fileUrl: fileUrl(m.id, file),
       official: m.author === OFFICIAL,
       sourceText: m.author === OFFICIAL ? 'Official' : 'Community',
-      typeText: m.streaming ? 'Streaming' : 'Batch',
+      streamPill: m.streaming ? 'Streaming' : '',
       archText: m.arch,
       paramsText: paramsText(m.params),
       licenseText: m.license ? 'License: ' + m.license : 'License: unknown',

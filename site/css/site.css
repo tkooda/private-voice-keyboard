@@ -164,11 +164,14 @@ button.small { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
   white-space: nowrap;
 }
 
+.pill.neutral { background: var(--info-bg); color: var(--accent); }
 .pill.vsmall { background: var(--r1-bg); color: var(--r1); }
 .pill.small { background: var(--r2-bg); color: var(--r2); }
 .pill.medium { background: var(--r3-bg); color: var(--r3); }
 .pill.large { background: var(--r4-bg); color: var(--r4); }
 .pill.too { background: var(--r5-bg); color: var(--r5); }
+
+.pills { display: inline-flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; align-items: center; }
 
 .meta .actions { display: flex; gap: 0.6rem; align-items: center; margin-left: auto; }
 
