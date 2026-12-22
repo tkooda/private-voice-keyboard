@@ -58,19 +58,15 @@ public class SpeedScoreTest {
 
     @Test
     public void ramRoundsUpToWholeGb() {
-        assertEquals(8, SpeedScore.ramGb(0, (long) (7.4 * GIB)));
-        assertEquals(8, SpeedScore.ramGb(0, 8 * GIB));
-        assertEquals(9, SpeedScore.ramGb(0, 8 * GIB + 1));
-        assertEquals(6, SpeedScore.ramGb(-1, (long) (5.5 * GIB)));
-        assertEquals(1, SpeedScore.ramGb(0, 1));
-        assertEquals(0, SpeedScore.ramGb(0, 0));
-    }
-
-    @Test
-    public void advertisedRamComesFirst() {
-        assertEquals(8, SpeedScore.ramGb(8 * GIB, (long) (7.4 * GIB)));
-        assertEquals(12, SpeedScore.ramGb(12 * GIB, (long) (10.9 * GIB)));
-        assertEquals(8, SpeedScore.ramGb(8_000_000_000L, (long) (7.4 * GIB)));
+        assertEquals(8, SpeedScore.ramGb((long) (7.4 * GIB)));
+        assertEquals(8, SpeedScore.ramGb(8 * GIB));
+        assertEquals(9, SpeedScore.ramGb(8 * GIB + 1));
+        assertEquals(6, SpeedScore.ramGb((long) (5.5 * GIB)));
+        assertEquals(1, SpeedScore.ramGb(1));
+        assertEquals(0, SpeedScore.ramGb(0));
+        assertEquals(0, SpeedScore.ramGb(-1));
+        assertEquals(16, SpeedScore.ramGb((long) (15.2 * GIB)));
+        assertEquals(8, SpeedScore.ramGb(8_000_000_000L));
     }
 
     @Test

@@ -45,13 +45,11 @@ final class SpeedScore {
     }
 
     /**
-     * Device RAM in GB: {@code advertised} bytes (MemoryInfo.advertisedMem,
-     * API 34+) when known, else {@code total} bytes, rounded up to whole
-     * GiB; 0 when neither is known.
+     * Device RAM in GB: {@code total} bytes (MemoryInfo.totalMem) rounded up
+     * to whole GiB; 0 when not known.
      */
-    static int ramGb(long advertised, long total) {
-        long bytes = advertised > 0 ? advertised : total;
-        return bytes > 0 ? (int) ((bytes - 1) / (1L << 30) + 1) : 0;
+    static int ramGb(long total) {
+        return total > 0 ? (int) ((total - 1) / (1L << 30) + 1) : 0;
     }
 
     /**

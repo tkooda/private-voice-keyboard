@@ -379,11 +379,7 @@ public class MainActivity extends AppCompatActivity {
             Log.w(TAG, "Cannot measure the speed score", e);
         }
         ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(ctx);
-        long advertised = memory != null
-                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-                ? memory.advertisedMem : 0;
-        return SpeedScore.link(
-                SpeedScore.ramGb(advertised, memory != null ? memory.totalMem : 0), score);
+        return SpeedScore.link(SpeedScore.ramGb(memory != null ? memory.totalMem : 0), score);
     }
 
     /** Shows the link again and opens the model site, unless this activity is gone. */
