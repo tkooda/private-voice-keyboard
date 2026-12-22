@@ -8,6 +8,7 @@
     ['gguf', 'tags', 'siblings', 'downloads', 'author'].map(function (e) { return '&expand%5B%5D=' + e; }).join('');
   var TTL = 6 * 60 * 60 * 1000;
   var PAGE = 20;
+  var SPEED = ['fastest', 'fast', 'slower'];
   var OFFICIAL = 'handy-computer';
   // Archs that do not turn speech into text (VAD, diarization, language ID, turn detection).
   var NON_ASR = /vad|diariz|lang.?id|sortformer|ecapa|silero|smart.?turn/i;
@@ -345,7 +346,7 @@
             if (self.source === 'community' && m.official) return false;
             if (self.kind === 'streaming' && !m.streaming) return false;
             if (self.kind === 'batch' && m.streaming) return false;
-            if (self.speed && m.rel !== self.speed) return false;
+            if (self.speed && !(m.rel && SPEED.indexOf(m.rel) <= SPEED.indexOf(self.speed))) return false;
             return words.every(function (w) { return m.search.indexOf(w) >= 0; });
           });
         },

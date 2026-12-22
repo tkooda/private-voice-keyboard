@@ -164,5 +164,7 @@ test('A card shows the relative speed pill, and the Speed filter matches it', as
   assert.equal(n(''), 1);
   assert.equal(n('fast'), 1);
   assert.equal(n('fastest'), 0);
-  assert.equal(n('slower'), 0);
+  m.rel = 'fastest';
+  assert.equal(n('fast'), 1);
+  assert.equal(n('fastest'), 1);
 });
