@@ -1,1 +1,3 @@
-- New app icon
+New in v0.0.3:
+
+- New app icon.
