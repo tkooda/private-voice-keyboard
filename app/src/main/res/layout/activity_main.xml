@@ -15,7 +15,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="@string/app_name">
+            app:contentInsetEnd="0dp">
 
             <ImageButton
                 android:id="@+id/btn_settings"
@@ -27,6 +27,19 @@
                 android:contentDescription="@string/section_settings"
                 android:src="@drawable/ic_settings"
                 app:tint="?attr/colorOnSurfaceVariant" />
+
+            <!-- The title, after Settings so it takes the width left; it
+                 shrinks in 1px steps only as far as the full app name needs. -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:autoSizeMaxTextSize="22sp"
+                android:autoSizeMinTextSize="14sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center_vertical"
+                android:maxLines="1"
+                android:text="@string/app_name"
+                android:textAppearance="?attr/textAppearanceTitleLarge" />
         </com.google.android.material.appbar.MaterialToolbar>
 
         <!-- Tagline, below the title -->
