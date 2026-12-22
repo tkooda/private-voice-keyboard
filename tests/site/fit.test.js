@@ -240,7 +240,8 @@ test('sizeText uses binary units, as the app', () => {
 });
 
 test('bannerText with and without device data', () => {
-  assert.equal(Fit.bannerText(8), 'Your device: 8 GB memory. Filters for your device are on.');
+  assert.equal(Fit.bannerText(8), 'Your device has 8 GB RAM.');
+  assert.equal(Fit.bannerText(16, 27), 'Your device has 16 GB RAM, and its CPU score (27) likely needs models that are "Fast" or better.');
   assert.equal(Fit.bannerText(0), '');
 });
 

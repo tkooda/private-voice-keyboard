@@ -184,9 +184,12 @@ var Fit = (function () {
   }
 
   // The message for a visit from the app; '' without device data.
-  function bannerText(ram) {
+  function bannerText(ram, bench) {
     if (!num(ram)) return '';
-    return 'Your device: ' + ram + ' GB memory. Filters for your device are on.';
+    var text = 'Your device has ' + ram + ' GB RAM';
+    if (!num(bench)) return text + '.';
+    return text + ', and its CPU score (' + bench + ') likely needs models that are "' +
+      speedLabel(speedPreset(bench)) + '" or better.';
   }
 
   function sizePill(cls) {

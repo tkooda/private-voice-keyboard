@@ -253,7 +253,7 @@
           // A visit from the app presets the filters for the device.
           self.ram = dev.ram;
           self.fits = dev.ram > 0;
-          self.banner = Fit.bannerText(dev.ram);
+          self.banner = Fit.bannerText(dev.ram, dev.bench);
           if (dev.bench > 0) self.speed = String(Fit.speedPreset(dev.bench));
           fetch('/recommended.json').then(function (r) { return r.json(); }).then(function (list) {
             self.recommended = list.map(function (r) {

@@ -147,7 +147,7 @@ test('A direct visit has no device message and no device presets', async () => {
 
 test('A visit from the app presets Fits my device and shows one device message', async () => {
   const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8&bench=42');
-  assert.equal(app.banner, 'Your device: 8 GB memory. Filters for your device are on.');
+  assert.equal(app.banner, 'Your device has 8 GB RAM, and its CPU score (42) likely needs models that are "Fast" or better.');
   assert.equal(app.fits, true);
   assert.equal(app.ram, 8);
   app.setFits({ target: { checked: false } });
@@ -175,7 +175,7 @@ test('With a device score, the Speed filter is preset and cards show no per-devi
   const cal = { archs: ['whisper'] };
   const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16&bench=27', cal);
   assert.equal(app.speed, '1');
-  assert.equal(app.banner, 'Your device: 16 GB memory. Filters for your device are on.');
+  assert.equal(app.banner, 'Your device has 16 GB RAM, and its CPU score (27) likely needs models that are "Fast" or better.');
   assert.equal(app.all[0].speedCls, undefined);
   assert.equal(app.all[0].speedPill, 'Very slow');
   const none = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16', cal);
