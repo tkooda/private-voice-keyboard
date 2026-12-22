@@ -56,9 +56,8 @@ Prefer voice input as its own keyboard? Enable the **Private Voice Keyboard** vi
 
 No model is bundled, and one APK serves all channels. To get a model:
 
-1. On the home screen, tap **Browse models**. This opens [the model list](https://privatevoicekeyboard.ionecho.com/models) in your browser.
-2. Download a `.gguf` file.
-3. In the app, tap **Import a model file** and pick the file. The app copies it into its private storage.
+1. In Setup step 1, tap **Download recommended model**, or **Download other models** for [the model list](https://privatevoicekeyboard.ionecho.com/models). The download runs in your browser.
+2. In Setup step 2, tap **Import downloaded model** and pick the `.gguf` file. The app copies it into its private storage. Later imports use **+ Import model** below **Your models**.
 
 The curated link list in the Models screen is a fallback. You can import any [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) GGUF model (for example a tiny English-only Parakeet, the multilingual Nemotron streaming model, or Whisper large-v3-turbo). An optional language hint (e.g. `en-US`, or `auto`) can be set for imported models. The app has no internet permission.
 

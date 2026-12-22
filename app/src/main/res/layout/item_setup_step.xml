@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The line of a step of the Setup card: a number or a check, the title,
-     and for step 5 the help icon or the Skipped link. MainActivity fills it. -->
+     and for step 6 the help icon or the Skipped link. MainActivity fills it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"

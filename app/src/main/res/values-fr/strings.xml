@@ -2,7 +2,9 @@
 <resources>
     <string name="tagline">Toujours 100% privé. Aucune donnée ne quitte jamais votre appareil.</string>
     <string name="setup_title">Configuration</string>
-    <string name="setup_model">Télécharger et importer un modèle vocal</string>
+    <string name="setup_model">T\u00e9l\u00e9charger un mod\u00e8le vocal</string>
+    <string name="setup_import">Importer le mod\u00e8le</string>
+    <string name="setup_import_button">Importer le mod\u00e8le t\u00e9l\u00e9charg\u00e9</string>
     <string name="setup_model_caption">Nemotron 3.5 streaming - 40 langues</string>
     <string name="setup_other_models">Télécharger d\'autres modèles</string>
     <string name="setup_checking_speed">Mesure de la vitesse...</string>

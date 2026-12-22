@@ -14,6 +14,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
@@ -68,13 +69,14 @@ public class MainActivity extends AppCompatActivity {
     private static final String TEST_CLIP_TEXT = "bench_clip.txt";
 
     /** The line, the details and the title of each Setup step, in step order. */
-    private static final int[] STEP_LINES = {R.id.step_model, R.id.step_mic,
+    private static final int[] STEP_LINES = {R.id.step_model, R.id.step_import, R.id.step_mic,
             R.id.step_keyboard_on, R.id.step_keyboard_pick, R.id.step_voice};
-    private static final int[] STEP_DETAILS = {R.id.step_model_details, R.id.step_mic_details,
-            R.id.step_keyboard_on_details, R.id.step_keyboard_pick_details,
+    private static final int[] STEP_DETAILS = {R.id.step_model_details, R.id.step_import_details,
+            R.id.step_mic_details, R.id.step_keyboard_on_details, R.id.step_keyboard_pick_details,
             R.id.step_voice_details};
-    private static final int[] STEP_TITLES = {R.string.setup_model, R.string.setup_mic,
-            R.string.setup_keyboard_on, R.string.setup_keyboard_pick, R.string.setup_voice};
+    private static final int[] STEP_TITLES = {R.string.setup_model, R.string.setup_import,
+            R.string.setup_mic, R.string.setup_keyboard_on, R.string.setup_keyboard_pick,
+            R.string.setup_voice};
     /** The lines of the model details whose label comes first: part 1, then the measured part. */
     private static final int[] LABELED_LINES = {R.id.line_model_added, R.id.line_model_type,
             R.id.line_model_params, R.id.line_model_languages, R.id.line_model_typed,
@@ -174,6 +176,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btn_setup_download).setOnClickListener(v ->
                 openUrl(ModelStore.RECOMMENDED_URL));
         findViewById(R.id.btn_setup_other_models).setOnClickListener(v -> openOtherModels());
+        findViewById(R.id.btn_setup_import).setOnClickListener(v -> pickModelFile());
         findViewById(R.id.btn_other_models).setOnClickListener(v -> openOtherModels());
         findViewById(R.id.btn_setup_mic).setOnClickListener(v -> {
             if (setup != null && setup.micBlocked) {
@@ -225,6 +228,10 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.setup_steps).setVisibility(
                 setup.card == SetupState.CARD_STEPS ? View.VISIBLE : View.GONE);
         findViewById(R.id.card_try_it).setVisibility(setup.tryIt ? View.VISIBLE : View.GONE);
+        int models = SetupState.showModels(ModelStore.hasAnyModel(this),
+                ModelJobs.phase() != ModelJobs.NONE) ? View.VISIBLE : View.GONE;
+        findViewById(R.id.card_models).setVisibility(models);
+        importButton.setVisibility(models);
         for (int i = 0; i < SetupState.STEPS; i++) {
             showStep(i, setup.step(i));
         }
@@ -273,7 +280,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(STEP_DETAILS[index]).setVisibility(current ? View.VISIBLE : View.GONE);
     }
 
-    /** Step 3: this keyboard is in the list of enabled keyboards. */
+    /** Step 4: this keyboard is in the list of enabled keyboards. */
     private boolean isKeyboardEnabled() {
         try {
             return RecognizeActivity.isKeyboard(this, getPackageName());
@@ -284,7 +291,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Step 4: this keyboard was the current one at least once since it was
+     * Step 5: this keyboard was the current one at least once since it was
      * enabled. Switching back to a typing keyboard keeps the step done;
      * disabling this keyboard resets it.
      */
@@ -297,7 +304,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Step 5: mic buttons in other apps use this app. Apps either fire
+     * Step 6: mic buttons in other apps use this app. Apps either fire
      * RECOGNIZE_SPEECH, which RecognizeActivity handles, or call the default
      * recognition service, which "Set up" lets the user choose; either one
      * being ours counts.
@@ -351,7 +358,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Step 5 "Set up": the Android voice input settings, else the default apps
+     * Step 6 "Set up": the Android voice input settings, else the default apps
      * settings, the closest screen, else the help.
      */
     private void openVoiceInputSettings() {
@@ -503,6 +510,7 @@ public class MainActivity extends AppCompatActivity {
         if (importRow) addImportRow();
         // One import at a time, also across a restart of this screen.
         importButton.setEnabled(!ModelJobs.importing());
+        findViewById(R.id.btn_setup_import).setEnabled(!ModelJobs.importing());
     }
 
     /** The row of the import: its name and its state; the trash dismisses an error. */
@@ -806,6 +814,8 @@ public class MainActivity extends AppCompatActivity {
     /** A change of the import or the model tests: the rows follow it. */
     void onModelJobsChanged() {
         refreshList();
+        // The import row shows the Your models card before the first model.
+        updateSetup();
     }
 
     /** An import ended with a new model: the first one becomes active. */
@@ -928,6 +938,9 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
+        // Start in Downloads; a provider that does not know the URI ignores it.
+        intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildRootUri(
+                "com.android.providers.downloads.documents", "downloads"));
         try {
             startActivityForResult(intent, REQ_PICK_MODEL);
         } catch (RuntimeException e) {

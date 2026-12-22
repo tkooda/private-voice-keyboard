@@ -6,7 +6,9 @@
 
     <!-- Setup card of the main screen -->
     <string name="setup_title">Setup</string>
-    <string name="setup_model">Download and import a speech model</string>
+    <string name="setup_model">Download a speech model</string>
+    <string name="setup_import">Import the model</string>
+    <string name="setup_import_button">Import downloaded model</string>
     <string name="setup_model_caption">Nemotron 3.5 streaming - 40 languages</string>
     <string name="setup_other_models">Download other models</string>
     <string name="setup_checking_speed">Checking speed...</string>

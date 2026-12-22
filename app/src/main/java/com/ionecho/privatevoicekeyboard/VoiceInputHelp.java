@@ -12,7 +12,7 @@ import java.util.ArrayList;
 
 /**
  * Voice input in other apps: the setup help and the "Try voice input" test,
- * shared by step 5 of the Setup card and Settings > Other apps.
+ * shared by step 6 of the Setup card and Settings > Other apps.
  */
 final class VoiceInputHelp {
     private static final String TAG = "VoiceInputHelp";
@@ -32,7 +32,7 @@ final class VoiceInputHelp {
      * One-tap self-test: fires the exact intent a keyboard's mic does. If ours is
      * the sole handler it launches straight away; if several apps handle it the
      * system shows a chooser, where the user can pick us and "Always", which sets
-     * the default and completes step 5 of the Setup card on return.
+     * the default and completes step 6 of the Setup card on return.
      */
     static void launchTest(Activity activity) {
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);

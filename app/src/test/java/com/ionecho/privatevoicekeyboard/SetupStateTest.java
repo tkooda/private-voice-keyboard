@@ -38,59 +38,59 @@ public class SetupStateTest {
     @Test
     public void nothingDone() {
         SetupState s = new SetupState(N, N, N, N, N, N, N, N);
-        assertEquals("CLLLL", steps(s));
+        assertEquals("CCLLLL", steps(s));
         assertEquals(SetupState.CARD_STEPS, s.card);
         assertFalse(s.micBlocked);
     }
 
     @Test
     public void stepsInOrder() {
-        assertEquals("DCLLL", steps(new SetupState(Y, N, N, N, N, N, N, N)));
-        assertEquals("DDCLL", steps(new SetupState(Y, Y, N, N, N, N, N, N)));
-        assertEquals("DDDCL", steps(new SetupState(Y, Y, N, Y, N, N, N, N)));
+        assertEquals("DDCLLL", steps(new SetupState(Y, N, N, N, N, N, N, N)));
+        assertEquals("DDDCLL", steps(new SetupState(Y, Y, N, N, N, N, N, N)));
+        assertEquals("DDDDCL", steps(new SetupState(Y, Y, N, Y, N, N, N, N)));
         SetupState s = new SetupState(Y, Y, N, Y, Y, N, N, N);
-        assertEquals("DDDDC", steps(s));
+        assertEquals("DDDDDC", steps(s));
         assertEquals(SetupState.CARD_STEPS, s.card);
     }
 
     @Test
     public void doneStepAfterTheCurrentOneStaysDone() {
         // Microphone allowed before any model was imported.
-        assertEquals("CDLLL", steps(new SetupState(N, Y, N, N, N, N, N, N)));
-        assertEquals("CDDDD", steps(new SetupState(N, Y, N, Y, Y, Y, N, N)));
+        assertEquals("CCDLLL", steps(new SetupState(N, Y, N, N, N, N, N, N)));
+        assertEquals("CCDDDD", steps(new SetupState(N, Y, N, Y, Y, Y, N, N)));
     }
 
     @Test
     public void allDoneCollapses() {
         SetupState s = new SetupState(Y, Y, N, Y, Y, Y, N, N);
-        assertEquals("DDDDD", steps(s));
+        assertEquals("DDDDDD", steps(s));
         assertEquals(SetupState.CARD_COMPLETE, s.card);
     }
 
     @Test
     public void skipCollapsesAndUnskipReopens() {
         SetupState skipped = new SetupState(Y, Y, N, Y, Y, N, Y, N);
-        assertEquals("DDDDS", steps(skipped));
+        assertEquals("DDDDDS", steps(skipped));
         assertEquals(SetupState.CARD_COMPLETE, skipped.card);
 
         SetupState unskipped = new SetupState(Y, Y, N, Y, Y, N, N, N);
-        assertEquals("DDDDC", steps(unskipped));
+        assertEquals("DDDDDC", steps(unskipped));
         assertEquals(SetupState.CARD_STEPS, unskipped.card);
     }
 
     @Test
     public void doneVoiceStepIsNotSkipped() {
         SetupState s = new SetupState(Y, Y, N, Y, Y, Y, Y, N);
-        assertEquals("DDDDD", steps(s));
+        assertEquals("DDDDDD", steps(s));
         assertEquals(SetupState.CARD_COMPLETE, s.card);
     }
 
     @Test
     public void skippedStepStaysSkippedWhileAnEarlierStepIsOpen() {
         SetupState s = new SetupState(Y, N, N, Y, Y, N, Y, N);
-        assertEquals("DCDDS", steps(s));
+        assertEquals("DDCDDS", steps(s));
         assertEquals(SetupState.CARD_STEPS, s.card);
-        assertEquals("DCLLS", steps(new SetupState(Y, N, N, N, N, N, Y, N)));
+        assertEquals("DDCLLS", steps(new SetupState(Y, N, N, N, N, N, Y, N)));
     }
 
     @Test
@@ -102,26 +102,26 @@ public class SetupStateTest {
     @Test
     public void hiddenCardStaysHiddenWhenOnlyTheOptionalStepRegresses() {
         SetupState s = new SetupState(Y, Y, N, Y, Y, N, N, Y);
-        assertEquals("DDDDC", steps(s));
+        assertEquals("DDDDDC", steps(s));
         assertEquals(SetupState.CARD_HIDDEN, s.card);
     }
 
     @Test
     public void hiddenCardShowsAgainWhenARequiredStepRegresses() {
         SetupState noModel = new SetupState(N, Y, N, Y, Y, Y, N, Y);
-        assertEquals("CDDDD", steps(noModel));
+        assertEquals("CCDDDD", steps(noModel));
         assertEquals(SetupState.CARD_STEPS, noModel.card);
 
         SetupState noMic = new SetupState(Y, N, N, Y, Y, Y, N, Y);
-        assertEquals("DCDDD", steps(noMic));
+        assertEquals("DDCDDD", steps(noMic));
         assertEquals(SetupState.CARD_STEPS, noMic.card);
 
         SetupState notEnabled = new SetupState(Y, Y, N, N, N, N, Y, Y);
-        assertEquals("DDCLS", steps(notEnabled));
+        assertEquals("DDDCLS", steps(notEnabled));
         assertEquals(SetupState.CARD_STEPS, notEnabled.card);
 
         SetupState notChosen = new SetupState(Y, Y, N, Y, N, Y, N, Y);
-        assertEquals("DDDCD", steps(notChosen));
+        assertEquals("DDDDCD", steps(notChosen));
         assertEquals(SetupState.CARD_STEPS, notChosen.card);
     }
 
@@ -133,26 +133,43 @@ public class SetupStateTest {
 
     @Test
     public void chosenKeyboardCountsOnlyWhileEnabled() {
-        // Chosen once, then disabled: steps 3 and 4 are open again.
+        // Chosen once, then disabled: steps 4 and 5 are open again.
         SetupState s = new SetupState(Y, Y, N, N, Y, Y, N, Y);
-        assertEquals("DDCLD", steps(s));
+        assertEquals("DDDCLD", steps(s));
         assertEquals(SetupState.CARD_STEPS, s.card);
     }
 
     @Test
     public void micBlocked() {
         SetupState s = new SetupState(Y, N, Y, N, N, N, N, N);
-        assertEquals("DCLLL", steps(s));
+        assertEquals("DDCLLL", steps(s));
         assertTrue(s.micBlocked);
-        // The step that is not current keeps the flag; only step 2 shows it.
+        // The step that is not current keeps the flag; only step 3 shows it.
         assertTrue(new SetupState(N, N, Y, N, N, N, N, N).micBlocked);
     }
 
     @Test
     public void grantedMicIsNeverBlocked() {
         SetupState s = new SetupState(Y, Y, Y, N, N, N, N, N);
-        assertEquals("DDCLL", steps(s));
+        assertEquals("DDDCLL", steps(s));
         assertFalse(s.micBlocked);
+    }
+
+    @Test
+    public void downloadAndImportAreCurrentTogetherUntilAModelExists() {
+        // Import is actionable at once, for a file downloaded before.
+        assertEquals("CCLLLL", steps(new SetupState(N, N, N, N, N, N, N, N)));
+        assertEquals("CCDLLL", steps(new SetupState(N, Y, N, N, N, N, N, N)));
+        // Any model completes both.
+        assertEquals("DDCLLL", steps(new SetupState(Y, N, N, N, N, N, N, N)));
+    }
+
+    @Test
+    public void modelsCardShowsOnceAModelExistsOrAnImportRuns() {
+        assertFalse(SetupState.showModels(N, N));
+        assertTrue(SetupState.showModels(N, Y));
+        assertTrue(SetupState.showModels(Y, N));
+        assertTrue(SetupState.showModels(Y, Y));
     }
 
     @Test

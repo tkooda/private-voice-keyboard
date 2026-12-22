@@ -2,7 +2,9 @@
 <resources>
     <string name="tagline">Всегда 100% приватно. Данные никогда не покидают ваше устройство.</string>
     <string name="setup_title">Настройка</string>
-    <string name="setup_model">Скачать и импортировать речевую модель</string>
+    <string name="setup_model">\u0421\u043a\u0430\u0447\u0430\u0442\u044c \u0440\u0435\u0447\u0435\u0432\u0443\u044e \u043c\u043e\u0434\u0435\u043b\u044c</string>
+    <string name="setup_import">\u0418\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043c\u043e\u0434\u0435\u043b\u044c</string>
+    <string name="setup_import_button">\u0418\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0441\u043a\u0430\u0447\u0430\u043d\u043d\u0443\u044e \u043c\u043e\u0434\u0435\u043b\u044c</string>
     <string name="setup_model_caption">Nemotron 3.5 streaming - 40 языков</string>
     <string name="setup_other_models">Скачать другие модели</string>
     <string name="setup_checking_speed">Проверка скорости...</string>
