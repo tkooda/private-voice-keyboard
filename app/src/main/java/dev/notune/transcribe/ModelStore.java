@@ -34,6 +34,8 @@ public final class ModelStore {
 
     /** Page that lists downloadable speech models; opened in the browser. */
     public static final String BROWSE_URL = "https://privatevoicekeyboard.ionecho.com/models";
+    /** Engine version sent to that page: transcribe-cpp in Cargo.toml, which must match. */
+    public static final String ENGINE_VERSION = "0.4.0";
 
     private ModelStore() {}
 
