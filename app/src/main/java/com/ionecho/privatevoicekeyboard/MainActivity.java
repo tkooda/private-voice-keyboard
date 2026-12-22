@@ -55,6 +55,9 @@ public class MainActivity extends AppCompatActivity {
     private static final int REQ_PICK_MODEL = 301;
     // Setup markers in filesDir.
     private static final String MIC_BLOCKED = "mic_blocked";
+    // Saved state key: micRationaleBefore must survive a recreation while
+    // the permission dialog shows.
+    private static final String MIC_RATIONALE_BEFORE = "mic_rationale_before";
     private static final String VOICE_SKIPPED = "setup_voice_skipped";
     private static final String SETUP_HIDDEN = "setup_hidden";
     private static final String KEYBOARD_CHOSEN = "setup_keyboard_chosen";
@@ -101,6 +104,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            micRationaleBefore = savedInstanceState.getBoolean(MIC_RATIONALE_BEFORE);
+        }
         setContentView(R.layout.activity_main);
 
         modelList = findViewById(R.id.model_list);
@@ -443,6 +449,12 @@ public class MainActivity extends AppCompatActivity {
 
     private void snackbar(String message) {
         Snackbar.make(findViewById(android.R.id.content), message, Snackbar.LENGTH_LONG).show();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(MIC_RATIONALE_BEFORE, micRationaleBefore);
     }
 
     private void checkAndRequestPermissions() {
