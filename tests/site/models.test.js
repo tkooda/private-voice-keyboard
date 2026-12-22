@@ -80,7 +80,7 @@ test('Files picks from its own tree when the tree lacks the file that Download g
 test('A card shows a size text, and Files only for a model with 2 or more files', async () => {
   const one = (await load(['a-Q4_K_M.gguf'], [])).all[0];
   assert.equal(one.showFiles, false);
-  assert.equal(one.sizeText, Fit.sizeText(Fit.estimateSize(6e8, 'a-Q4_K_M.gguf')));
+  assert.equal(one.sizeText, '~' + Fit.sizeText(Fit.estimateSize(6e8, 'a-Q4_K_M.gguf')));
   assert.ok(one.sizeText);
   const two = (await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [])).all[0];
   assert.equal(two.showFiles, true);
