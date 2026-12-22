@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="welcome_title">Entrada de voz</string>
-    <string name="welcome_subtitle">Totalmente offline, privado e rápido.</string>
 
     <string name="section_ime">Alternativa: teclado de voz</string>
 

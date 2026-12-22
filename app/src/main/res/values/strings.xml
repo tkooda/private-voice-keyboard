@@ -3,7 +3,7 @@
     <string name="app_name">IonEcho Private Voice Keyboard</string>
     <string name="app_name_launcher">Private Voice Keyboard</string>
     <string name="welcome_title">Voice Input</string>
-    <string name="welcome_subtitle">Fully offline, private, and fast.</string>
+    <string name="tagline">Always 100% private. No data ever leaves your device.</string>
 
     <!-- Setup card of the main screen -->
     <string name="setup_title">Setup</string>

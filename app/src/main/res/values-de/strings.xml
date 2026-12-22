@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="welcome_title">Spracheingabe</string>
-    <string name="welcome_subtitle">Vollständig offline, privat und schnell.</string>
 
     <string name="section_ime">Alternative: Sprach-Tastatur</string>
 
