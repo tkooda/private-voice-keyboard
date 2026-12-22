@@ -229,11 +229,9 @@
       if (m.rec && !m.files.length) m.showFiles = false;
       if (!m.rec) m.error = 'No .gguf file found in this repository.';
       // The exact size of the file behind Download replaces the estimate in
-      // the size pill and the download size filter; the order keeps the estimate.
-      if (file) {
-        m.sizeText = file.sizeText;
-        m.dlSize = file.size;
-      }
+      // the size pill only. The filters and the order keep the estimate, so
+      // that the card does not move or leave the list while it is open.
+      if (file) m.sizeText = file.sizeText;
       var cls = file ? Fit.sizeClass(Fit.memoryOf(file.size), ram) : '';
       if (cls) {
         m.sizeCls = cls;

@@ -130,7 +130,7 @@ test('Streaming only and Sort by change the list', async () => {
   assert.equal(app.filtered.length, 1);
 });
 
-test('The Download size filter uses the estimate, then the exact size', async () => {
+test('The Download size filter uses the estimate, also after the files load', async () => {
   const app = await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [entry('a-Q4_K_M.gguf', 900e6), entry('b-Q8_0.gguf', 700)]);
   const m = app.all[0];
   const est = Fit.estimateSize(6e8, 'a-Q4_K_M.gguf');
@@ -142,11 +142,28 @@ test('The Download size filter uses the estimate, then the exact size', async ()
   assert.equal(n('1073741824'), under(2 ** 30));
   assert.equal(n('2147483648'), under(2 ** 31));
   await openFiles(app, m);
-  assert.equal(m.dlSize, 900e6);
-  assert.equal(n('314572800'), 0);
-  assert.equal(n('1073741824'), 1);
+  assert.equal(m.dlSize, est);
+  assert.equal(n('314572800'), under(300 * 2 ** 20));
   m.dlSize = 0;
   assert.equal(n('2147483648'), 0);
+});
+
+test('Opening Other sizes keeps the card in its place and its files in the card', async () => {
+  // Two copies with the same parameters: the order then goes by download size.
+  const app = await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [entry('a-Q4_K_M.gguf', 900e6), entry('b-Q8_0.gguf', 700)], '', [], [],
+    [copy('zed/other', 1)]);
+  const ids = () => app.filtered.map((x) => x.id).join();
+  const before = ids();
+  assert.equal(before, 'acme/model,zed/other');
+  const m = app.all.find((x) => x.id === 'acme/model');
+  await openFiles(app, m);
+  assert.equal(m.sizeText, Fit.sizeText(900e6));
+  assert.equal(ids(), before);
+  assert.equal(app.all.length, 2);
+  assert.equal(m.files.map((f) => f.path).join(), 'b-Q8_0.gguf');
+  await openFiles(app, m); // a second tap loads nothing more
+  assert.equal(ids(), before);
+  assert.equal(m.files.length, 1);
 });
 
 test('A direct visit has no device message and no device presets', async () => {
