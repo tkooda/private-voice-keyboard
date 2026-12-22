@@ -47,6 +47,12 @@
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:exported="false" />
 
+        <!-- Settings screen, opened by the gear on the main screen -->
+        <activity
+            android:name=".SettingsActivity"
+            android:label="@string/section_settings"
+            android:exported="false" />
+
         <!-- Replace rules editor -->
         <activity
             android:name=".ReplaceRulesActivity"

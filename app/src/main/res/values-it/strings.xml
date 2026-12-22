@@ -15,25 +15,12 @@
 
     <string name="section_settings">Impostazioni</string>
     <string name="setting_auto_record">Avvia registrazione automaticamente</string>
-    <string name="setting_auto_record_desc">Inizia a registrare automaticamente all\'apertura della tastiera</string>
 
     <string name="setting_select_transcription">Seleziona trascrizione</string>
-    <string name="setting_select_transcription_desc">Evidenzia il testo trascritto così da poterlo eliminare con un solo tasto indietro</string>
 
-    <string name="setting_pause_audio">Metti in pausa l\'audio</string>
-    <string name="setting_pause_audio_desc">Metti in pausa l\'audio durante la registrazione</string>
 
     <string name="setting_auto_stop">Arresto automatico dopo il silenzio</string>
-    <string name="setting_auto_stop_desc">Chiudi la finestra di immissione vocale automaticamente ~2 secondi dopo la fine del parlato</string>
 
-    <string name="setting_smart_caps">Maiuscole intelligenti</string>
-    <string name="setting_smart_caps_desc">Rendi minuscola la prima parola di una dettatura a metà frase. \"I\" e le parole tutte maiuscole restano. Se disattivato, le maiuscole restano come riconosciute</string>
-    <string name="setting_strip_trailing">Rimuovi punteggiatura finale</string>
-    <string name="setting_strip_trailing_desc">Rimuovi questi caratteri dalla fine di ogni dettatura (i puntini di sospensione restano)</string>
-    <string name="setting_strip_chars_hint">Caratteri da rimuovere</string>
-    <string name="setting_replace_rules">Sostituisci parole</string>
-    <string name="setting_replace_rules_desc">Sostituisci parole pronunciate con altro testo, ad es. \"virgola\" con \",\"</string>
-    <string name="replace_rules_edit">Modifica sostituzioni</string>
     <string name="replace_rules_title">Sostituzioni</string>
     <string name="replace_rules_desc">Parole o frasi intere, senza distinzione tra maiuscole e minuscole. Lascia vuoto \"Sostituisci con\" per rimuovere le parole.</string>
     <string name="replace_rules_add">Aggiungi sostituzione</string>
@@ -47,8 +34,6 @@
     <string name="replace_rule_mode_always">Sostituisci sempre</string>
     <string name="replace_rule_mode_desc">Intelligente salta le parole dopo \"a\", \"the\", \"my\" e simili, o prima di \"of\" (\"a period of time\").</string>
     <string name="replace_rule_always_hint">(sempre)</string>
-    <string name="setting_extra_keys">Tasti extra</string>
-    <string name="setting_extra_keys_desc">Tasti accanto al pulsante di registrazione, ad es. punteggiatura</string>
     <string name="extra_keys_title">Tasti extra</string>
     <string name="extra_keys_desc">Fino a tre tasti per lato del pulsante di registrazione. I tasti impostati su \"Nessuno\" sono nascosti.</string>
     <string name="extra_key_left">Pulsante sinistro %1$d</string>
@@ -84,10 +69,6 @@
     <string name="models_no_browser">Nessun browser trovato per aprire il link.</string>
     <string name="models_delete">Elimina modello</string>
     <string name="models_delete_confirm">Eliminare %1$s dall\'archivio dell\'app?</string>
-    <string name="models_language_section">Lingua</string>
-    <string name="models_language_desc">La lingua passata al modello. «Automatico» lascia decidere al modello. Whisper e gli altri modelli a cui si può indicare la lingua la rispettano; i modelli Parakeet riconoscono sempre la lingua da soli e ignorano questa impostazione. Le lingue non supportate dal modello attivo vengono ignorate.</string>
-    <string name="models_language_auto">Automatico</string>
-    <string name="models_language_saved">Lingua salvata</string>
     <string name="models_translate">Traduci in inglese</string>
     <string name="models_translate_desc">Per i modelli che lo supportano (es. Whisper): il parlato in qualsiasi lingua diventa testo inglese. Gli altri modelli lo ignorano.</string>
     <string name="btn_models">Gestisci modelli vocali</string>

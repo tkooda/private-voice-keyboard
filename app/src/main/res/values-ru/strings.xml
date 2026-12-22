@@ -15,25 +15,12 @@
 
     <string name="section_settings">Настройки</string>
     <string name="setting_auto_record">Автозапуск записи</string>
-    <string name="setting_auto_record_desc">Автоматически начинать запись при открытии клавиатуры</string>
 
     <string name="setting_select_transcription">Выделять транскрипцию</string>
-    <string name="setting_select_transcription_desc">Выделять расшифрованный текст, чтобы его можно было удалить одним нажатием Backspace</string>
 
-    <string name="setting_pause_audio">Приостанавливать аудио</string>
-    <string name="setting_pause_audio_desc">Приостанавливать аудио во время записи</string>
 
     <string name="setting_auto_stop">Автостоп при тишине</string>
-    <string name="setting_auto_stop_desc">Автоматически закрывать окно голосового ввода примерно через 2 секунды после окончания речи</string>
 
-    <string name="setting_smart_caps">Умные заглавные</string>
-    <string name="setting_smart_caps_desc">Делать строчной первую букву диктовки в середине предложения. \"I\" и слова заглавными буквами сохраняются. Если выключено, регистр остаётся как распознан</string>
-    <string name="setting_strip_trailing">Удалять знаки в конце</string>
-    <string name="setting_strip_trailing_desc">Удалять эти символы в конце каждой диктовки (многоточие сохраняется)</string>
-    <string name="setting_strip_chars_hint">Удаляемые символы</string>
-    <string name="setting_replace_rules">Замена слов</string>
-    <string name="setting_replace_rules_desc">Заменять произнесённые слова другим текстом, например \"запятая\" на \",\"</string>
-    <string name="replace_rules_edit">Изменить замены</string>
     <string name="replace_rules_title">Замены</string>
     <string name="replace_rules_desc">Целые слова или фразы, без учёта регистра. Оставьте \"Заменить на\" пустым, чтобы удалять слова.</string>
     <string name="replace_rules_add">Добавить замену</string>
@@ -47,8 +34,6 @@
     <string name="replace_rule_mode_always">Всегда заменять</string>
     <string name="replace_rule_mode_desc">Умное пропускает слова после \"a\", \"the\", \"my\" и подобных или перед \"of\" (\"a period of time\").</string>
     <string name="replace_rule_always_hint">(всегда)</string>
-    <string name="setting_extra_keys">Доп. клавиши</string>
-    <string name="setting_extra_keys_desc">Клавиши рядом с кнопкой записи, например знаки препинания</string>
     <string name="extra_keys_title">Доп. клавиши</string>
     <string name="extra_keys_desc">До трёх клавиш с каждой стороны кнопки записи. Клавиши со значением \"Нет\" скрыты.</string>
     <string name="extra_key_left">Левая кнопка %1$d</string>
@@ -84,10 +69,6 @@
     <string name="models_no_browser">Не найден браузер для открытия ссылки.</string>
     <string name="models_delete">Удалить модель</string>
     <string name="models_delete_confirm">Удалить %1$s из хранилища приложения?</string>
-    <string name="models_language_section">Язык</string>
-    <string name="models_language_desc">Язык, передаваемый модели. «Автоматически» позволяет модели решать сама. Whisper и другие модели, которым можно задать язык, его учитывают; модели Parakeet всегда определяют язык сами и игнорируют эту настройку. Языки, не поддерживаемые активной моделью, игнорируются.</string>
-    <string name="models_language_auto">Автоматически</string>
-    <string name="models_language_saved">Язык сохранён</string>
     <string name="models_translate">Переводить на английский</string>
     <string name="models_translate_desc">Для моделей с поддержкой перевода (например, Whisper): речь на любом языке становится английским текстом. Остальные модели игнорируют эту настройку.</string>
     <string name="btn_models">Управление речевыми моделями</string>

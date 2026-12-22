@@ -95,6 +95,25 @@ public final class ModelStore {
         }
     }
 
+    /** Whether the marker file {@code name} exists in filesDir. */
+    public static boolean hasMarker(Context ctx, String name) {
+        return new File(ctx.getFilesDir(), name).exists();
+    }
+
+    /** Creates or deletes the marker file {@code name} in filesDir. */
+    public static void setMarker(Context ctx, String name, boolean present) {
+        File marker = new File(ctx.getFilesDir(), name);
+        if (!present) {
+            marker.delete();
+            return;
+        }
+        try {
+            marker.createNewFile();
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to create " + name + " file", e);
+        }
+    }
+
     /**
      * Keeps the selection pointing at a model that exists: a deleted model
      * falls back to the first imported model, or to none. Returns the (possibly updated)

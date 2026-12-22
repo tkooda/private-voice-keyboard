@@ -3,6 +3,7 @@ package dev.notune.transcribe;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.View;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -25,6 +26,11 @@ public class ReplaceRulesActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_replace_rules);
+        // Default ON: the marker file is the opt-out.
+        CompoundButton enable = findViewById(R.id.switch_replace_rules);
+        enable.setChecked(!ModelStore.hasMarker(this, TextRules.REPLACE_OFF));
+        enable.setOnCheckedChangeListener((button, on) ->
+                ModelStore.setMarker(this, TextRules.REPLACE_OFF, !on));
         list = findViewById(R.id.rule_list);
         rules = TextRules.loadRules(getFilesDir());
         findViewById(R.id.btn_add_rule).setOnClickListener(v -> showEditDialog(-1));

@@ -15,25 +15,12 @@
 
     <string name="section_settings">Einstellungen</string>
     <string name="setting_auto_record">Aufnahme automatisch starten</string>
-    <string name="setting_auto_record_desc">Aufnahme automatisch beginnen, wenn die Tastatur geöffnet wird</string>
 
     <string name="setting_select_transcription">Transkription markieren</string>
-    <string name="setting_select_transcription_desc">Transkribierten Text markieren, damit er mit einem einzigen Löschen entfernt werden kann</string>
 
-    <string name="setting_pause_audio">Audio pausieren</string>
-    <string name="setting_pause_audio_desc">Audio während der Aufnahme pausieren</string>
 
     <string name="setting_auto_stop">Auto-Stopp bei Stille</string>
-    <string name="setting_auto_stop_desc">Spracheingabe-Popup automatisch ~2 Sekunden nach dem Sprechende beenden</string>
 
-    <string name="setting_smart_caps">Intelligente Großschreibung</string>
-    <string name="setting_smart_caps_desc">Das erste Wort eines Diktats mitten im Satz kleinschreiben. \"I\" und Wörter in Großbuchstaben bleiben. Wenn aus, bleibt die Schreibung wie erkannt</string>
-    <string name="setting_strip_trailing">Satzzeichen am Ende entfernen</string>
-    <string name="setting_strip_trailing_desc">Diese Zeichen am Ende jedes Diktats entfernen (Auslassungspunkte bleiben)</string>
-    <string name="setting_strip_chars_hint">Zu entfernende Zeichen</string>
-    <string name="setting_replace_rules">Wörter ersetzen</string>
-    <string name="setting_replace_rules_desc">Gesprochene Wörter durch anderen Text ersetzen, z. B. \"Komma\" durch \",\"</string>
-    <string name="replace_rules_edit">Ersetzungen bearbeiten</string>
     <string name="replace_rules_title">Ersetzungen</string>
     <string name="replace_rules_desc">Ganze Wörter oder Wortgruppen, Groß-/Kleinschreibung egal. \"Ersetzen durch\" leer lassen, um die Wörter zu entfernen.</string>
     <string name="replace_rules_add">Ersetzung hinzufügen</string>
@@ -47,8 +34,6 @@
     <string name="replace_rule_mode_always">Immer ersetzen</string>
     <string name="replace_rule_mode_desc">Intelligent überspringt die Wörter nach \"a\", \"the\", \"my\" und ähnlichen oder vor \"of\" (\"a period of time\").</string>
     <string name="replace_rule_always_hint">(immer)</string>
-    <string name="setting_extra_keys">Zusatztasten</string>
-    <string name="setting_extra_keys_desc">Tasten neben der Aufnahmetaste, z. B. Satzzeichen</string>
     <string name="extra_keys_title">Zusatztasten</string>
     <string name="extra_keys_desc">Bis zu drei Tasten auf jeder Seite der Aufnahmetaste. Tasten auf \"Keine\" werden ausgeblendet.</string>
     <string name="extra_key_left">Linke Taste %1$d</string>
@@ -84,10 +69,6 @@
     <string name="models_no_browser">Kein Browser gefunden, um den Link zu öffnen.</string>
     <string name="models_delete">Modell löschen</string>
     <string name="models_delete_confirm">%1$s aus dem Speicher der App löschen?</string>
-    <string name="models_language_section">Sprache</string>
-    <string name="models_language_desc">Die an das Modell übergebene Sprache. „Automatisch“ lässt das Modell entscheiden. Whisper und andere Modelle, denen man die Sprache vorgeben kann, halten sich daran; Parakeet-Modelle erkennen die Sprache immer selbst und ignorieren diese Einstellung. Sprachen, die das aktive Modell nicht unterstützt, werden ignoriert.</string>
-    <string name="models_language_auto">Automatisch</string>
-    <string name="models_language_saved">Sprache gespeichert</string>
     <string name="models_translate">In Englisch übersetzen</string>
     <string name="models_translate_desc">Für Modelle, die es unterstützen (z. B. Whisper): Sprache in beliebiger Sprache wird zu englischem Text. Andere Modelle ignorieren dies.</string>
     <string name="btn_models">Sprachmodelle verwalten</string>

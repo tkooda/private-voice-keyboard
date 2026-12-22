@@ -9,14 +9,10 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.Button;
-import android.widget.CompoundButton;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -27,7 +23,6 @@ import androidx.core.widget.ImageViewCompat;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 
@@ -100,35 +95,13 @@ public class MainActivity extends AppCompatActivity {
         benchResultText = findViewById(R.id.text_bench_result);
         benchButton.setOnClickListener(v -> runBenchmark());
 
-        // Settings stored as marker files in filesDir (readable from the
-        // keyboard service and native code). Auto-start recording and pause
-        // audio default to ON; their marker files are the opt-outs.
-        bindMarkerSwitch(R.id.switch_auto_record, "auto_record_off", true);
-        bindMarkerSwitch(R.id.switch_select_transcription, "select_transcription", false);
-        bindMarkerSwitch(R.id.switch_pause_audio, "pause_audio_off", true);
-        bindMarkerSwitch(R.id.switch_auto_stop, "auto_stop", false);
-        // The text rules default to ON; their marker files are the opt-outs.
-        bindMarkerSwitch(R.id.switch_smart_caps, TextRules.SMART_CAPS_OFF, true);
-        bindMarkerSwitch(R.id.switch_strip_trailing, TextRules.STRIP_TRAILING_OFF, true);
-        EditText stripChars = findViewById(R.id.edit_strip_chars);
-        stripChars.setText(TextRules.readStripChars(getFilesDir()));
-        stripChars.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                TextRules.writeStripChars(getFilesDir(), s.toString());
+        findViewById(R.id.btn_settings).setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(this, SettingsActivity.class));
+            } catch (ActivityNotFoundException e) {
+                Log.w(TAG, "Cannot open the settings", e);
             }
         });
-        bindMarkerSwitch(R.id.switch_replace_rules, TextRules.REPLACE_OFF, true);
-        findViewById(R.id.btn_replace_rules).setOnClickListener(v ->
-                startActivity(new Intent(this, ReplaceRulesActivity.class)));
-        findViewById(R.id.row_extra_keys).setOnClickListener(v ->
-                startActivity(new Intent(this, ExtraKeysActivity.class)));
 
         // Initial check
         updateVoiceInputStatus();
@@ -261,28 +234,6 @@ public class MainActivity extends AppCompatActivity {
 
     private void snackbar(String message) {
         Snackbar.make(findViewById(android.R.id.content), message, Snackbar.LENGTH_LONG).show();
-    }
-
-    /**
-     * Binds a switch to a marker file in filesDir. With {@code inverted}, the
-     * file's presence means the switch is OFF (used for default-on settings).
-     */
-    private void bindMarkerSwitch(int switchId, String fileName, boolean inverted) {
-        CompoundButton sw = findViewById(switchId);
-        File marker = new File(getFilesDir(), fileName);
-        sw.setChecked(marker.exists() != inverted);
-        sw.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            boolean shouldExist = isChecked != inverted;
-            if (shouldExist) {
-                try {
-                    marker.createNewFile();
-                } catch (IOException e) {
-                    Log.e(TAG, "Failed to create " + fileName + " file", e);
-                }
-            } else {
-                marker.delete();
-            }
-        });
     }
 
     private void checkAndRequestPermissions() {

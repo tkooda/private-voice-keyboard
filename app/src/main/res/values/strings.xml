@@ -16,26 +16,53 @@
     <string name="status_error">Error</string>
     
     <string name="section_settings">Settings</string>
+    <string name="settings_dictation">Dictation</string>
+    <string name="settings_text">Text</string>
+    <string name="settings_keyboard">Keyboard</string>
+    <string name="settings_other_apps">Other apps</string>
+    <string name="setting_on">On</string>
+    <string name="setting_off">Off</string>
+    <string name="setting_language">Spoken language</string>
+    <string name="setting_language_desc">Language spoken</string>
+    <string name="setting_language_auto">Auto</string>
     <string name="setting_auto_record">Auto-start recording</string>
-    <string name="setting_auto_record_desc">Automatically begin recording when the keyboard opens</string>
+    <string name="setting_auto_record_desc">When the keyboard opens</string>
 
     <string name="setting_select_transcription">Select transcription</string>
-    <string name="setting_select_transcription_desc">Highlight transcribed text so it can be deleted with a single backspace</string>
+    <string name="setting_select_transcription_desc">Highlight text after dictation</string>
 
-    <string name="setting_pause_audio">Pause audio</string>
-    <string name="setting_pause_audio_desc">Pause audio while recording</string>
+    <string name="setting_pause_audio">Pause other audio</string>
+    <string name="setting_pause_audio_desc">While you dictate</string>
 
     <string name="setting_auto_stop">Auto-stop after silence</string>
-    <string name="setting_auto_stop_desc">End the voice input popup automatically ~2 seconds after you stop speaking</string>
+    <string name="setting_auto_stop_desc">Voice input in other apps</string>
 
-    <string name="setting_smart_caps">Smart capitals</string>
-    <string name="setting_smart_caps_desc">Lowercase the first word of a dictation in the middle of a sentence. \"I\" and all-caps words are kept. When off, capitals stay as recognized</string>
-    <string name="setting_strip_trailing">Remove trailing punctuation</string>
-    <string name="setting_strip_trailing_desc">Remove these characters from the end of each dictation (an ellipsis is kept)</string>
-    <string name="setting_strip_chars_hint">Characters to remove</string>
-    <string name="setting_replace_rules">Replace words</string>
-    <string name="setting_replace_rules_desc">Replace spoken words with other text, e.g. \"comma\" with \",\"</string>
-    <string name="replace_rules_edit">Edit replacements</string>
+    <string name="setting_first_letter">First letter capitalization</string>
+    <string name="setting_first_letter_desc">Of each dictation</string>
+    <string name="first_letter_unchanged">Unchanged</string>
+    <string name="first_letter_unchanged_desc">Keep the model\'s capitalization</string>
+    <string name="first_letter_smart">Smart</string>
+    <string name="first_letter_smart_desc">Lowercase mid-sentence</string>
+    <string name="first_letter_lower">Always lowercase first letter</string>
+    <string name="setting_strip_trailing">Delete trailing punctuation</string>
+    <string name="setting_strip_trailing_desc">Removed when you stop</string>
+    <string name="strip_remove_from_end">Remove from the end:</string>
+    <string name="strip_name_period">period</string>
+    <string name="strip_name_comma">comma</string>
+    <string name="strip_name_question">question mark</string>
+    <string name="strip_name_exclamation">exclamation</string>
+    <string name="strip_name_colon">colon</string>
+    <string name="strip_name_semicolon">semicolon</string>
+    <string name="strip_other">Other</string>
+    <string name="strip_other_hint">e.g. ...</string>
+    <string name="strip_none">None</string>
+    <string name="setting_replace_rules">Word replacements</string>
+    <string name="setting_replace_rules_desc">Replace words you say</string>
+    <string name="replace_rules_enable">Enable word replacements</string>
+    <plurals name="replace_rules_count">
+        <item quantity="one">%1$d rule</item>
+        <item quantity="other">%1$d rules</item>
+    </plurals>
     <string name="replace_rules_title">Replacements</string>
     <string name="replace_rules_desc">Whole words or phrases, in any case. Leave \"Replace with\" empty to remove the words.</string>
     <string name="replace_rules_add">Add replacement</string>
@@ -49,8 +76,12 @@
     <string name="replace_rule_mode_always">Always replace</string>
     <string name="replace_rule_mode_desc">Smart match skips the words after \"a\", \"the\", \"my\" and similar, or before \"of\" (\"a period of time\").</string>
     <string name="replace_rule_always_hint">(always)</string>
-    <string name="setting_extra_keys">Extra keys</string>
-    <string name="setting_extra_keys_desc">Keys beside the record button, e.g. punctuation</string>
+    <string name="setting_extra_keys">Extra keyboard keys</string>
+    <string name="setting_extra_keys_desc">Keys beside the mic button</string>
+    <plurals name="extra_keys_count">
+        <item quantity="one">%1$d key</item>
+        <item quantity="other">%1$d keys</item>
+    </plurals>
     <string name="extra_keys_title">Extra keys</string>
     <string name="extra_keys_desc">Up to three keys on each side of the record button. Keys set to None are hidden.</string>
     <string name="extra_key_left">Left Button %1$d</string>
@@ -90,10 +121,6 @@
     <string name="models_no_browser">No browser found to open the link.</string>
     <string name="models_delete">Delete model</string>
     <string name="models_delete_confirm">Delete %1$s from the app\'s storage?</string>
-    <string name="models_language_section">Language</string>
-    <string name="models_language_desc">The language passed to the model. “Automatic” lets the model decide. Whisper and other models that can be told the language follow it; Parakeet models always detect the language themselves and ignore this setting. Languages the active model doesn\'t support are ignored.</string>
-    <string name="models_language_auto">Automatic</string>
-    <string name="models_language_saved">Language saved</string>
     <string name="models_translate">Translate to English</string>
     <string name="models_translate_desc">For models that support it (e.g. Whisper): speech in any language becomes English text. Ignored by other models.</string>
     <string name="btn_models">Manage speech models</string>

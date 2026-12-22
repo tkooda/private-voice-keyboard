@@ -15,25 +15,12 @@
 
     <string name="section_settings">Configurações</string>
     <string name="setting_auto_record">Iniciar gravação automaticamente</string>
-    <string name="setting_auto_record_desc">Começar a gravar automaticamente quando o teclado abre</string>
 
     <string name="setting_select_transcription">Selecionar transcrição</string>
-    <string name="setting_select_transcription_desc">Destacar o texto transcrito para que possa ser apagado com um único retrocesso</string>
 
-    <string name="setting_pause_audio">Pausar áudio</string>
-    <string name="setting_pause_audio_desc">Pausar o áudio durante a gravação</string>
 
     <string name="setting_auto_stop">Parada automática após silêncio</string>
-    <string name="setting_auto_stop_desc">Fechar a janela de entrada de voz automaticamente ~2 segundos após você parar de falar</string>
 
-    <string name="setting_smart_caps">Maiúsculas inteligentes</string>
-    <string name="setting_smart_caps_desc">Deixar minúscula a primeira palavra de um ditado no meio de uma frase. \"I\" e palavras em maiúsculas são mantidas. Se desativado, as maiúsculas ficam como reconhecidas</string>
-    <string name="setting_strip_trailing">Remover pontuação final</string>
-    <string name="setting_strip_trailing_desc">Remover estes caracteres do fim de cada ditado (reticências são mantidas)</string>
-    <string name="setting_strip_chars_hint">Caracteres a remover</string>
-    <string name="setting_replace_rules">Substituir palavras</string>
-    <string name="setting_replace_rules_desc">Substituir palavras faladas por outro texto, p. ex. \"vírgula\" por \",\"</string>
-    <string name="replace_rules_edit">Editar substituições</string>
     <string name="replace_rules_title">Substituições</string>
     <string name="replace_rules_desc">Palavras ou frases inteiras, sem diferenciar maiúsculas. Deixe \"Substituir por\" vazio para remover as palavras.</string>
     <string name="replace_rules_add">Adicionar substituição</string>
@@ -47,8 +34,6 @@
     <string name="replace_rule_mode_always">Substituir sempre</string>
     <string name="replace_rule_mode_desc">Inteligente ignora as palavras depois de \"a\", \"the\", \"my\" e semelhantes, ou antes de \"of\" (\"a period of time\").</string>
     <string name="replace_rule_always_hint">(sempre)</string>
-    <string name="setting_extra_keys">Teclas extras</string>
-    <string name="setting_extra_keys_desc">Teclas ao lado do botão de gravar, ex.: pontuação</string>
     <string name="extra_keys_title">Teclas extras</string>
     <string name="extra_keys_desc">Até três teclas de cada lado do botão de gravar. Teclas em \"Nenhuma\" ficam ocultas.</string>
     <string name="extra_key_left">Botão esquerdo %1$d</string>
@@ -84,10 +69,6 @@
     <string name="models_no_browser">Nenhum navegador encontrado para abrir o link.</string>
     <string name="models_delete">Excluir modelo</string>
     <string name="models_delete_confirm">Excluir %1$s do armazenamento do app?</string>
-    <string name="models_language_section">Idioma</string>
-    <string name="models_language_desc">O idioma passado ao modelo. «Automático» deixa o modelo decidir. O Whisper e outros modelos aos quais se pode indicar o idioma o respeitam; os modelos Parakeet sempre detectam o idioma sozinhos e ignoram esta configuração. Idiomas não suportados pelo modelo ativo são ignorados.</string>
-    <string name="models_language_auto">Automático</string>
-    <string name="models_language_saved">Idioma salvo</string>
     <string name="models_translate">Traduzir para inglês</string>
     <string name="models_translate_desc">Para modelos compatíveis (p. ex. Whisper): a fala em qualquer idioma vira texto em inglês. Os demais modelos ignoram.</string>
     <string name="btn_models">Gerenciar modelos de voz</string>
