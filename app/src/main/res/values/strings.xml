@@ -131,8 +131,6 @@
     <string name="models_import_bad">Not a model file (.gguf)</string>
     <string name="models_no_browser">No browser found to open the link.</string>
     <string name="models_delete">Delete model</string>
-    <string name="models_translate">Translate to English</string>
-    <string name="models_translate_desc">For models that support it (e.g. Whisper): speech in any language becomes English text. Ignored by other models.</string>
     <!-- Your models card of the main screen -->
     <string name="models_yours">Your models</string>
     <string name="models_none">No models yet</string>
@@ -141,6 +139,10 @@
     <string name="model_added">Added:</string>
     <string name="model_type">Type:</string>
     <string name="model_parameters">Parameters:</string>
+    <string name="model_translation">Translation</string>
+    <string name="model_typed_language">Typed language:</string>
+    <string name="model_typed_language_title">Typed language</string>
+    <string name="model_typed_same">Same as spoken</string>
     <string name="models_delete_title">Delete %1$s?</string>
     <string name="models_delete_size">%1$s will be freed.</string>
     <string name="models_delete_ok">Delete</string>

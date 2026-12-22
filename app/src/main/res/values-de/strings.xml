@@ -34,8 +34,6 @@
     <string name="models_import_failed">Import fehlgeschlagen: Die Datei konnte nicht kopiert werden.</string>
     <string name="models_no_browser">Kein Browser gefunden, um den Link zu öffnen.</string>
     <string name="models_delete">Modell löschen</string>
-    <string name="models_translate">In Englisch übersetzen</string>
-    <string name="models_translate_desc">Für Modelle, die es unterstützen (z. B. Whisper): Sprache in beliebiger Sprache wird zu englischem Text. Andere Modelle ignorieren dies.</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Kein Sprachmodell installiert</string>
     <string name="no_model_short">Kein Sprachmodell installiert. Öffne Private Voice Keyboard, um eines hinzuzufügen.</string>

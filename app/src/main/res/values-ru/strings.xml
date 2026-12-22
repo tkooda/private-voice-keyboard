@@ -34,8 +34,6 @@
     <string name="models_import_failed">Сбой импорта: не удалось скопировать файл.</string>
     <string name="models_no_browser">Не найден браузер для открытия ссылки.</string>
     <string name="models_delete">Удалить модель</string>
-    <string name="models_translate">Переводить на английский</string>
-    <string name="models_translate_desc">Для моделей с поддержкой перевода (например, Whisper): речь на любом языке становится английским текстом. Остальные модели игнорируют эту настройку.</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Речевая модель не установлена</string>
     <string name="no_model_short">Речевая модель не установлена. Откройте Private Voice Keyboard, чтобы добавить её.</string>

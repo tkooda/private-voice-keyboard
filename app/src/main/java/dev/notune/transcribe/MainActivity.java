@@ -41,14 +41,13 @@ import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
     private static final int PERM_REQ_CODE = 101;
     private static final int REQ_PICK_MODEL = 301;
-    /** Translate to English: the engine translates while this value file is present. */
-    private static final String TRANSLATE_FILE = "model_translate";
     // Setup markers in filesDir.
     private static final String MIC_BLOCKED = "mic_blocked";
     private static final String VOICE_SKIPPED = "setup_voice_skipped";
@@ -69,8 +68,8 @@ public class MainActivity extends AppCompatActivity {
             R.string.setup_keyboard_on, R.string.setup_keyboard_pick, R.string.setup_voice};
     /** The lines of the model details whose label comes first: part 1, then the measured part. */
     private static final int[] LABELED_LINES = {R.id.line_model_added, R.id.line_model_type,
-            R.id.line_model_params, R.id.line_model_speed, R.id.line_model_accuracy,
-            R.id.line_model_memory};
+            R.id.line_model_params, R.id.line_model_typed, R.id.line_model_speed,
+            R.id.line_model_accuracy, R.id.line_model_memory};
 
     static {
         try {
@@ -440,6 +439,8 @@ public class MainActivity extends AppCompatActivity {
         View row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
         File file = new File(ModelStore.modelsDir(this), fileName);
         row.setTag(file);
+        // What the test of the model reported; null before its first test.
+        ModelInfo info = ModelInfo.read(ModelInfo.file(file));
         String size = ModelImport.sizeText(file.length());
         row.findViewById(R.id.model_divider).setVisibility(
                 modelList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
@@ -453,9 +454,9 @@ public class MainActivity extends AppCompatActivity {
                 confirmDelete(fileName, size));
         row.findViewById(R.id.model_header).setOnClickListener(v -> {
             if (!expanded.remove(fileName)) expanded.add(fileName);
-            showDetails(row, file, active);
+            showDetails(row, file, info);
         });
-        showDetails(row, file, active);
+        showDetails(row, file, info);
         showStatus(row);
         showOriginal(row, ModelJobs.original(fileName));
         modelList.addView(row);
@@ -496,9 +497,9 @@ public class MainActivity extends AppCompatActivity {
     /**
      * Shows or hides the details of a row, read from the file the first time
      * they show: the header off the main thread, as its vocabulary can take
-     * megabytes.
+     * megabytes. {@code result} is the test result of the model, or null.
      */
-    private void showDetails(View row, File file, boolean active) {
+    private void showDetails(View row, File file, ModelInfo result) {
         boolean open = expanded.contains(file.getName());
         row.findViewById(R.id.img_model_expand).setRotation(open ? -90 : 90);
         View details = row.findViewById(R.id.model_details);
@@ -522,7 +523,7 @@ public class MainActivity extends AppCompatActivity {
                         GgufInfo.parametersText(info.parameters));
             });
         }, "model-header").start();
-        if (active) showTranslateRow(row.findViewById(R.id.row_model_translate));
+        showTranslation(row, file.getName(), result);
     }
 
     /**
@@ -701,32 +702,46 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** Translate to English: an On/Off row in the details of the active model. */
-    private void showTranslateRow(View row) {
-        row.setVisibility(View.VISIBLE);
-        row.setPaddingRelative(0, 0, 0, 0);
-        ((TextView) row.findViewById(R.id.txt_setting_title)).setText(R.string.models_translate);
-        ((TextView) row.findViewById(R.id.txt_setting_desc)).setText(
-                R.string.models_translate_desc);
-        TextView value = row.findViewById(R.id.txt_setting_value);
-        value.setText(isTranslateOn() ? R.string.setting_on : R.string.setting_off);
-        row.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.models_translate)
-                .setSingleChoiceItems(new CharSequence[] {getString(R.string.setting_on),
-                        getString(R.string.setting_off)}, isTranslateOn() ? 0 : 1,
-                        (dialog, which) -> {
-                            dialog.dismiss();
-                            boolean on = which == 0;
-                            if (on == isTranslateOn()) return;
-                            ModelStore.writeConfig(this, TRANSLATE_FILE, on ? "1" : "");
-                            value.setText(on ? R.string.setting_on : R.string.setting_off);
-                            reloadModelNative(this);
-                        })
-                .show());
+    /**
+     * The Translation part of the details, for a model that can translate:
+     * its typed language, which a tap picks from "Same as spoken" and the
+     * targets of the model. The pick of the active model goes to the engine.
+     */
+    private void showTranslation(View row, String model, ModelInfo info) {
+        boolean translates = info != null && info.translate;
+        row.findViewById(R.id.txt_model_translation).setVisibility(
+                translates ? View.VISIBLE : View.GONE);
+        View line = row.findViewById(R.id.line_model_typed);
+        line.setVisibility(translates ? View.VISIBLE : View.GONE);
+        if (!translates) return;
+        Locale display = Locale.getDefault();
+        List<String> codes = Languages.choices(Languages.targets(info.translateTargets), display);
+        TextView value = row.findViewById(R.id.txt_model_typed);
+        value.setText(typedName(ModelStore.typedLanguage(this, model), display));
+        line.setOnClickListener(v -> {
+            CharSequence[] items = new CharSequence[codes.size()];
+            for (int i = 0; i < items.length; i++) items[i] = typedName(codes.get(i), display);
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.model_typed_language_title)
+                    .setSingleChoiceItems(items,
+                            codes.indexOf(ModelStore.typedLanguage(this, model)),
+                            (dialog, which) -> {
+                                dialog.dismiss();
+                                String code = codes.get(which);
+                                if (code.equals(ModelStore.typedLanguage(this, model))) return;
+                                value.setText(typedName(code, display));
+                                if (ModelStore.setTypedLanguage(this, model, code)) {
+                                    reloadModelNative(this);
+                                }
+                            })
+                    .show();
+        });
     }
 
-    private boolean isTranslateOn() {
-        return !ModelStore.readConfig(this, TRANSLATE_FILE).isEmpty();
+    /** "Same as spoken" for "", else the name of the language. */
+    private String typedName(String code, Locale display) {
+        return code.isEmpty() ? getString(R.string.model_typed_same)
+                : Languages.name(code, display);
     }
 
     private void selectModel(String fileNameOrNull) {
@@ -746,7 +761,7 @@ public class MainActivity extends AppCompatActivity {
                     if (!file.delete() && file.exists()) return;
                     // Its test result and its typed language.
                     ModelInfo.file(file).delete();
-                    new File(file.getPath() + ".translate").delete();
+                    new File(file.getPath() + ModelStore.TRANSLATE_SUFFIX).delete();
                     ModelJobs.modelDeleted(fileName);
                     if (fileName.equals(ModelStore.activeModel(this))) {
                         selectModel(null);

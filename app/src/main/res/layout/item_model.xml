@@ -173,15 +173,47 @@
                     android:layout_height="wrap_content"
                     android:textAppearance="?attr/textAppearanceBodyMedium"/>
             </TableRow>
-        </TableLayout>
 
-        <!-- Translate to English, on the active model only. -->
-        <include
-            android:id="@+id/row_model_translate"
-            layout="@layout/item_setting"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone"/>
+            <!-- Only for a model that can translate: its typed language,
+                 which a tap picks. -->
+            <TextView
+                android:id="@+id/txt_model_translation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:text="@string/model_translation"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:visibility="gone"/>
+
+            <TableRow
+                android:id="@+id/line_model_typed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="4dp"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingEnd="16dp"
+                    android:text="@string/model_typed_language"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                <TextView
+                    android:id="@+id/txt_model_typed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:drawableEnd="@drawable/ic_chevron_right"
+                    android:drawablePadding="4dp"
+                    android:gravity="center_vertical"
+                    app:drawableTint="?attr/colorOnSurfaceVariant"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"/>
+            </TableRow>
+        </TableLayout>
 
         <View
             android:layout_width="match_parent"

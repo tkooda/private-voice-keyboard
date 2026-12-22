@@ -20,6 +20,10 @@ import java.util.Locale;
 public final class ModelStore {
     private static final String TAG = "ModelStore";
     private static final String ACTIVE_MODEL_FILE = "active_model";
+    /** The typed language of the active model, which the engine reads. */
+    private static final String TRANSLATE_FILE = "model_translate";
+    /** The typed language of model "x.gguf" is in models/x.gguf.translate. */
+    static final String TRANSLATE_SUFFIX = ".translate";
 
     /** Engine status when there is nothing to load (NO_MODEL_STATUS in src/engine.rs). */
     public static final String NO_MODEL_STATUS = "Error: no speech model installed";
@@ -63,9 +67,45 @@ public final class ModelStore {
         return readConfig(ctx, ACTIVE_MODEL_FILE);
     }
 
-    /** Selects an imported model; null or "" clears the selection. */
+    /**
+     * Selects an imported model; null or "" clears the selection. The typed
+     * language of the model becomes the one of the engine.
+     */
     public static void setActiveModel(Context ctx, String fileName) {
         writeConfig(ctx, ACTIVE_MODEL_FILE, fileName);
+        writeConfig(ctx, TRANSLATE_FILE, fileName == null || fileName.isEmpty() ? ""
+                : readConfig(ctx, translateFile(fileName)));
+    }
+
+    /**
+     * The typed language of a model: the code of the language to translate
+     * to; "" = same as spoken. The active model without a value of its own
+     * has the one of the engine, which the former Translate to English
+     * switch may have set.
+     */
+    static String typedLanguage(Context ctx, String model) {
+        String file = translateFile(model);
+        if (!new File(ctx.getFilesDir(), file).exists() && model.equals(activeModel(ctx))) {
+            file = TRANSLATE_FILE;
+        }
+        return Languages.typedTarget(readConfig(ctx, file));
+    }
+
+    /**
+     * Sets the typed language of a model ("" = same as spoken); the one of
+     * the active model also goes to the engine. True when it is the active
+     * model.
+     */
+    static boolean setTypedLanguage(Context ctx, String model, String code) {
+        writeConfig(ctx, translateFile(model), code);
+        if (!model.equals(activeModel(ctx))) return false;
+        writeConfig(ctx, TRANSLATE_FILE, code);
+        return true;
+    }
+
+    /** The value file of the typed language of a model, in filesDir. */
+    private static String translateFile(String model) {
+        return "models/" + model + TRANSLATE_SUFFIX;
     }
 
     /** The trimmed content of the value file {@code name} in filesDir, or "" if there is none. */

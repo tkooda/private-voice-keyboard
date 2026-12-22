@@ -34,8 +34,6 @@
     <string name="models_import_failed">Échec de l\'importation : le fichier n\'a pas pu être copié.</string>
     <string name="models_no_browser">Aucun navigateur trouvé pour ouvrir le lien.</string>
     <string name="models_delete">Supprimer le modèle</string>
-    <string name="models_translate">Traduire en anglais</string>
-    <string name="models_translate_desc">Pour les modèles qui le prennent en charge (p. ex. Whisper) : la parole dans n\'importe quelle langue devient du texte anglais. Ignoré par les autres modèles.</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Aucun modèle vocal installé</string>
     <string name="no_model_short">Aucun modèle vocal installé. Ouvrez Private Voice Keyboard pour en ajouter un.</string>
