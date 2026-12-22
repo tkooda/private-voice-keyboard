@@ -21,6 +21,15 @@
     try { return langNames.of(code) || ''; } catch (e) { return ''; }
   }
 
+  // The language pill of a model from its language codes: "English only",
+  // up to three names ("English, Chinese, Japanese"), else "40 languages";
+  // '' for none.
+  function langPill(codes) {
+    var names = codes.map(langName).filter(Boolean);
+    if (names.length === 1 && codes.indexOf('en') >= 0) return 'English only';
+    return names.length > 3 ? names.length + ' languages' : names.join(', ');
+  }
+
   function cacheGet(key) {
     try {
       var v = JSON.parse(localStorage.getItem(key));
@@ -281,8 +290,8 @@
       paramsText: paramsText(m.params),
       nc: /(^|-)nc(-|$)/i.test(m.license),
       langNames: names,
-      langShort: names.length > 2 ? names.length + ' languages' : names.join(', '),
-      langText: names.length > 2 ? names.join(', ') : '',
+      langPill: langPill(m.langs),
+      langText: names.length > 3 ? names.join(', ') : '',
       search: (name + ' ' + m.id + ' ' + m.arch + ' ' + m.license + ' ' + m.langs.join(' ') + ' ' + names.join(' ')).toLowerCase(),
       moreText: versions ? 'More versions' : 'Details',
       unsupported: false,
@@ -396,7 +405,8 @@
                 speedCls: Fit.speedClass(Fit.speedLevel(Fit.benchNeeded(null, r.size, r.arch, r.streaming))),
                 streamPill: r.streaming ? 'Streaming' : '',
                 accPill: '',
-                accCls: ''
+                accCls: '',
+                langPill: ''
               });
             });
           }).catch(function () { /* list below still works */ });
@@ -457,6 +467,7 @@
               self.recommended.forEach(function (x) {
                 var m = raw.filter(function (y) { return y.id === x.repo; })[0];
                 if (!m) return;
+                x.langPill = langPill(m.langs);
                 var wer = m.wer;
                 setAccuracy(x, wer || Fit.estimateWer(m.params, Fit.quantOf(x.file), werRefs(raw, x.arch)), !wer);
               });

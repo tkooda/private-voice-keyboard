@@ -282,7 +282,7 @@ test('With a device score, the Model speed filter is preset and cards show no pe
 
 test('Recommended cards show Streaming, Speed and RAM pills; RAM amount when the device RAM is unknown', async () => {
   const list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'recommended.json'), 'utf8'));
-  assert.deepEqual(list.map((r) => r.name), ['Nemotron 3.5 Streaming 0.6B', 'SenseVoice Small', 'Parakeet TDT 110M']);
+  assert.deepEqual(list.map((r) => r.name), ['Nemotron 3.5 Streaming 0.6B', 'Granite Speech 5.0 470M', 'Parakeet TDT 110M']);
   const unknown = await load(['a-Q4_K_M.gguf'], [], '', [], list);
   const [n, s, p] = unknown.recommended;
   assert.equal(n.streamPill, 'Streaming');
@@ -412,6 +412,30 @@ test('Opening a card without a published WER shows the WER of its base model in 
   await tick();
   assert.equal(m.accPill, 'Accuracy: Very high');
   assert.equal(m.accLevel, level);
+});
+
+test('Language pill: English only, up to three names, else a count; Expand lists more than three', async () => {
+  const pill = async (langs) => {
+    const repo = { id: 'acme/x', tags: ['license:mit', 'ctc'].concat(langs), gguf: { architecture: 'whisper', total: 3e8 }, siblings: [{ rfilename: 'x-Q4_K_M.gguf' }], downloads: 1 };
+    const m = (await load(['a-Q4_K_M.gguf'], [], '', [], [], [repo])).all.filter((x) => x.id === 'acme/x')[0];
+    return [m.langPill, m.langText];
+  };
+  assert.deepEqual(await pill(['en']), ['English only', '']);
+  assert.deepEqual(await pill(['en', 'zh', 'ja']), ['English, Chinese, Japanese', '']);
+  assert.deepEqual(await pill(['en', 'zh', 'ja', 'ko']), ['4 languages', 'English, Chinese, Japanese, Korean']);
+  assert.deepEqual(await pill(['de']), ['German', '']);
+  assert.deepEqual(await pill([]), ['', '']);
+});
+
+test('Recommended cards get the language pill of their repository in the list', async () => {
+  const rec = [{ name: 'R', note: '', repo: 'acme/model', file: 'a-Q4_K_M.gguf', size: 4e8, arch: 'whisper', streaming: false }];
+  const app = await load(['a-Q4_K_M.gguf'], [], '', [], rec, [{ ...copy('zed/x', 1), tags: ['license:mit', 'en'] }]);
+  await tick();
+  assert.equal(app.recommended[0].langPill, '');
+  const repo = { id: 'acme/r', tags: ['en'], gguf: { architecture: 'whisper', total: 3e8 }, siblings: [{ rfilename: 'r-Q4_K_M.gguf' }], downloads: 1 };
+  const app2 = await load(['a-Q4_K_M.gguf'], [], '', [], [{ ...rec[0], repo: 'acme/r' }], [repo]);
+  await tick();
+  assert.equal(app2.recommended[0].langPill, 'English only');
 });
 
 test('Recommended cards get the accuracy of their repository in the list', async () => {

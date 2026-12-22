@@ -1,7 +1,7 @@
 [
   {
     "name": "Nemotron 3.5 Streaming 0.6B",
-    "note": "40 languages with punctuation. Shows text while you speak.",
+    "note": "With punctuation. Shows text while you speak.",
     "repo": "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf",
     "file": "nemotron-3.5-asr-streaming-0.6b-Q4_K_M.gguf",
     "size": 495831520,
@@ -10,18 +10,18 @@
     "streaming": true
   },
   {
-    "name": "SenseVoice Small",
-    "note": "Chinese, Cantonese, Japanese, Korean, English. Fast.",
-    "repo": "handy-computer/SenseVoiceSmall-gguf",
-    "file": "SenseVoiceSmall-Q8_0.gguf",
-    "size": 252684608,
-    "sha256": "6c759ee4c9748c9b3f7a5a60ca74f0f7e685fb9d45d1378fce7cfd62f59adf29",
-    "arch": "sensevoice",
+    "name": "Granite Speech 5.0 470M",
+    "note": "Most accurate English.",
+    "repo": "handy-computer/granite-speech-5.0-470m-turboctc-gguf",
+    "file": "granite-speech-5.0-470m-turboctc-Q4_K_M.gguf",
+    "size": 279114080,
+    "sha256": "3f30525381d72246b7f99e49b6cb66b249cf1b990c6c3d0e031a7765735f513e",
+    "arch": "granite_speech5_ctc",
     "streaming": false
   },
   {
     "name": "Parakeet TDT 110M",
-    "note": "English only. Smallest and fastest.",
+    "note": "Smallest and fastest.",
     "repo": "handy-computer/parakeet-tdt_ctc-110m-gguf",
     "file": "parakeet-tdt_ctc-110m-Q8_0.gguf",
     "size": 135373280,
