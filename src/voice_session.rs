@@ -157,8 +157,10 @@ pub fn start_recording(
     let session_active = Arc::new(AtomicBool::new(true));
     state.session_active = session_active.clone();
 
+    // Take the engine here, not in the worker: a held engine cannot be
+    // unloaded (a model test or switch) before the worker starts.
     let live_tx = if live_partials && engine::streaming_available() {
-        Some(spawn_live_worker(state))
+        engine::get_engine().map(|eng| spawn_live_worker(state, eng))
     } else {
         None
     };
@@ -342,7 +344,10 @@ pub fn cancel_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 /// Starts the live-dictation worker for one recording. It feeds the audio to
 /// a stream and reports the text so far whenever it changes. If streaming
 /// fails, the recording is transcribed in one pass once it ends instead.
-fn spawn_live_worker(state: &VoiceSessionState) -> crossbeam_channel::Sender<LiveMsg> {
+fn spawn_live_worker(
+    state: &VoiceSessionState,
+    eng: Arc<Mutex<engine::Engine>>,
+) -> crossbeam_channel::Sender<LiveMsg> {
     let (tx, rx) = crossbeam_channel::unbounded::<LiveMsg>();
     let jvm = state.jvm.clone();
     let target_ref = state.target_ref.clone();
@@ -352,9 +357,6 @@ fn spawn_live_worker(state: &VoiceSessionState) -> crossbeam_channel::Sender<Liv
             Err(_) => return,
         };
         let obj = target_ref.as_obj();
-        let Some(eng) = engine::get_engine() else {
-            return;
-        };
 
         // The whole recording once it ended, for the one-pass fallback.
         let mut all = None;
