@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.inputmethod.InputConnection;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import java.util.function.BooleanSupplier;
@@ -23,13 +24,18 @@ import com.google.android.material.color.MaterialColors;
  * InputConnection each of them hands over: live text from a streaming model,
  * kept as plain text when the user edits it, the final text, and the keys
  * that edit it (backspace, space and the extra keys, whose views it builds).
- * Used on the main thread only.
+ * Also the looks of the mic area that both show. Used on the main thread only.
  */
 final class Dictation {
 
     // Key repeat settings
     private static final long REPEAT_INITIAL_DELAY = 400; // ms before repeat starts
     private static final long REPEAT_INTERVAL = 50; // ms between repeats
+    // Looks of the mic button (tintMic)
+    static final int MIC_IDLE = 0;
+    static final int MIC_LISTENING = 1;
+    static final int MIC_BUSY = 2;
+    static final int MIC_BLOCKED = 3;
 
     private final Context context;
     private final Supplier<InputConnection> connection;
@@ -339,5 +345,47 @@ final class Dictation {
         return before.length() > 0
                 && !Character.isWhitespace(before.charAt(before.length() - 1))
                 && !ExtraKeys.noSpaceAfter(before) ? " " : "";
+    }
+
+    /**
+     * Shows a look of the round record button, its mic and level ring:
+     * idle = accent; listening = red, with a ring that turns brighter red
+     * while the voice is heard; busy (transcribing) = accent with the spinner
+     * in place of the mic; blocked or error = grey with a red slash on the mic.
+     */
+    static void tintMic(View recordCircle, ImageView micIcon, ProgressBar progressBar,
+            MicLevelView micLevelView, int look) {
+        if (recordCircle == null || micIcon == null) return;
+        Context ctx = recordCircle.getContext();
+        int circle = look == MIC_LISTENING ? ctx.getColor(R.color.record_red)
+                : MaterialColors.getColor(recordCircle, look == MIC_BLOCKED
+                        ? com.google.android.material.R.attr.colorSurfaceContainerHighest
+                        : com.google.android.material.R.attr.colorPrimary);
+        recordCircle.setBackgroundTintList(ColorStateList.valueOf(circle));
+        if (look == MIC_BLOCKED) {
+            // Drawn in its own colors: a grey mic and a red slash.
+            micIcon.setImageResource(R.drawable.ic_mic_off);
+            micIcon.clearColorFilter();
+        } else {
+            micIcon.setImageResource(R.drawable.ic_mic);
+            micIcon.setColorFilter(look == MIC_LISTENING ? ctx.getColor(R.color.white)
+                    : MaterialColors.getColor(micIcon, com.google.android.material.R.attr.colorOnPrimary));
+        }
+        micIcon.setVisibility(look == MIC_BUSY ? View.INVISIBLE : View.VISIBLE);
+        if (progressBar != null) {
+            progressBar.setVisibility(look == MIC_BUSY ? View.VISIBLE : View.GONE);
+        }
+        if (micLevelView != null) {
+            micLevelView.setColor(circle,
+                    look == MIC_LISTENING ? ctx.getColor(R.color.record_red_heard) : circle);
+        }
+    }
+
+    /** "Listening...", with the code of a Spoken language that is not Auto: "Listening (DE)...". */
+    static String listeningStatus(Context ctx) {
+        String code = Languages.statusCode(
+                ModelStore.readConfig(ctx, SettingsActivity.LANGUAGE_FILE));
+        return code.isEmpty() ? ctx.getString(R.string.ime_listening)
+                : ctx.getString(R.string.ime_listening_language, code);
     }
 }
