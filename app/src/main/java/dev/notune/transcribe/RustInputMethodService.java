@@ -55,6 +55,9 @@ public class RustInputMethodService extends InputMethodService {
     private boolean viewIsNight = false;
     private Handler mainHandler;
     private boolean isRecording = false;
+    // A stopped recording's text or error has not arrived yet. No new
+    // recording starts meanwhile, so a late result never ends a newer one.
+    private boolean awaitingResult = false;
     private boolean pendingSwitchBack = false;
     private String lastStatus = "Initializing...";
     private final AudioFocusPauser audioPauser = new AudioFocusPauser();
@@ -201,7 +204,7 @@ public class RustInputMethodService extends InputMethodService {
 
                 if (isRecording) {
                     finishCapture();
-                } else {
+                } else if (!awaitingResult) {
                     if (isPauseAudioEnabled()) {
                         audioPauser.request(this);
                         pauseAudioActive = true;
@@ -228,6 +231,7 @@ public class RustInputMethodService extends InputMethodService {
      * long) transcription runs.
      */
     private void finishCapture() {
+        awaitingResult = true;
         stopRecording();
         releaseAudioFocus();
         updateRecordButtonUI(false);
@@ -302,7 +306,7 @@ public class RustInputMethodService extends InputMethodService {
         }
         // Auto-start is default ON (its marker file is the opt-out) and, like
         // the mic tap, needs a model.
-        if (!new File(getFilesDir(), "auto_record_off").exists()
+        if (!awaitingResult && !new File(getFilesDir(), "auto_record_off").exists()
                 && ModelStore.hasAnyModel(this)) {
             if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                     == PackageManager.PERMISSION_GRANTED) {
@@ -440,6 +444,7 @@ public class RustInputMethodService extends InputMethodService {
         mainHandler.post(() -> {
             Log.d(TAG, "Status: " + status);
             lastStatus = status;
+            if (status.startsWith("Error") || "Canceled".equals(status)) awaitingResult = false;
             updateUiState();
             if (pendingSwitchBack && status.startsWith("Error")) {
                 pendingSwitchBack = false;
@@ -464,7 +469,8 @@ public class RustInputMethodService extends InputMethodService {
     private void updateUiState() {
         boolean isLoading = lastStatus.contains("Loading") || lastStatus.contains("Initializing");
         boolean isWaiting = lastStatus.contains("Waiting");
-        boolean isTranscribing = lastStatus.contains("Transcribing") || lastStatus.contains("Processing");
+        boolean isTranscribing = awaitingResult
+                || lastStatus.contains("Transcribing") || lastStatus.contains("Processing");
         boolean isError = lastStatus.startsWith("Error");
         boolean isReady = lastStatus.equals("Ready");
         boolean noModel = !isRecording && !ModelStore.hasAnyModel(this);
@@ -516,6 +522,8 @@ public class RustInputMethodService extends InputMethodService {
     // Called from Rust
     public void onTextTranscribed(String result) {
         mainHandler.post(() -> {
+            awaitingResult = false;
+            updateUiState();
             String committed = dictation.finalText(result);
             if (committed == null || committed.isEmpty()) {
                 updateRecordButtonUI(false);
