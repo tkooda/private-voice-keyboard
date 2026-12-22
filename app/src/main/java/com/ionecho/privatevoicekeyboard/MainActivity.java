@@ -224,6 +224,7 @@ public class MainActivity extends AppCompatActivity {
                 setup.card == SetupState.CARD_COMPLETE ? View.VISIBLE : View.GONE);
         findViewById(R.id.setup_steps).setVisibility(
                 setup.card == SetupState.CARD_STEPS ? View.VISIBLE : View.GONE);
+        findViewById(R.id.card_try_it).setVisibility(setup.tryIt ? View.VISIBLE : View.GONE);
         for (int i = 0; i < SetupState.STEPS; i++) {
             showStep(i, setup.step(i));
         }

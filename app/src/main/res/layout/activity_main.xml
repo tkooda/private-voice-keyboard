@@ -346,6 +346,7 @@
 
             <!-- Try it card: a plain text field to test the keyboard. -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_try_it"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"

@@ -28,6 +28,8 @@ final class SetupState {
     final int card;
     /** Step 2 shows "Microphone blocked.": the permission is missing and Android will not ask again. */
     final boolean micBlocked;
+    /** The Try it card shows: a model is ready (step 1) and the keyboard is enabled (step 3). */
+    final boolean tryIt;
 
     SetupState(boolean model, boolean micGranted, boolean micBlocked, boolean keyboardEnabled,
             boolean keyboardChosen, boolean voiceDefault, boolean voiceSkipped, boolean hidden) {
@@ -54,6 +56,7 @@ final class SetupState {
             card = hidden ? CARD_HIDDEN : CARD_COMPLETE;
         }
         this.micBlocked = micBlocked && !micGranted;
+        tryIt = model && keyboardEnabled;
     }
 
     /**

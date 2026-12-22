@@ -154,4 +154,14 @@ public class SetupStateTest {
         assertEquals("DDCLL", steps(s));
         assertFalse(s.micBlocked);
     }
+
+    @Test
+    public void tryItNeedsModelAndKeyboardEnabled() {
+        assertFalse(new SetupState(N, N, N, N, N, N, N, N).tryIt);
+        assertFalse(new SetupState(Y, Y, N, N, N, N, N, N).tryIt);
+        assertFalse(new SetupState(N, Y, N, Y, Y, Y, N, N).tryIt);
+        assertTrue(new SetupState(Y, N, N, Y, N, N, N, N).tryIt);
+        // Still shows when the Setup card is hidden.
+        assertTrue(new SetupState(Y, Y, N, Y, Y, Y, N, Y).tryIt);
+    }
 }
