@@ -30,7 +30,7 @@ import java.util.ArrayList;
  */
 public class VoiceRecognitionService extends RecognitionService {
 
-    private static final String TAG = "OfflineVoiceInput";
+    private static final String TAG = "PrivateVoiceKeyboard";
 
     static {
         try {

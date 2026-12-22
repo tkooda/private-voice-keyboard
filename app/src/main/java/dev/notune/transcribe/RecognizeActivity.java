@@ -39,7 +39,7 @@ import java.util.Collections;
 
 public class RecognizeActivity extends AppCompatActivity {
 
-    private static final String TAG = "OfflineVoiceInput";
+    private static final String TAG = "PrivateVoiceKeyboard";
     /** How long a keyboard gets to insert the result before it is copied. */
     private static final long CLIPBOARD_DELAY_MS = 1000;
     /** The panel sends the text as recognized: no text rules. */

@@ -25,7 +25,7 @@ import com.google.android.material.color.DynamicColors;
 
 public class RustInputMethodService extends InputMethodService {
     
-    private static final String TAG = "OfflineVoiceInput";
+    private static final String TAG = "PrivateVoiceKeyboard";
 
     static {
         try {

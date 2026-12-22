@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OfflineVoiceInput"
+rootProject.name = "PrivateVoiceKeyboard"
 include(":app")
