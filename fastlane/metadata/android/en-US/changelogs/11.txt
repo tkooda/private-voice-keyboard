@@ -1,0 +1,5 @@
+New in v0.0.11:
+
+- Re-test no longer makes the model list jump.
+- Re-test and Delete look like buttons.
+- The test status stays on one line.
