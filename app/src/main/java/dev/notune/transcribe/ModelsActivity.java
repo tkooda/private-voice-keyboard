@@ -8,14 +8,12 @@ import android.provider.OpenableColumns;
 import android.text.format.Formatter;
 import android.util.Log;
 import android.view.View;
-import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.RadioButton;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -118,8 +116,6 @@ public class ModelsActivity extends AppCompatActivity {
         findViewById(R.id.btn_download_recommended).setOnClickListener(v ->
                 openInBrowser(ModelStore.RECOMMENDED_URL));
 
-        setupThreadsSpinner();
-
         com.google.android.material.materialswitch.MaterialSwitch translateSwitch =
                 findViewById(R.id.switch_translate);
         translateSwitch.setChecked(!ModelStore.readConfig(this, "model_translate").isEmpty());
@@ -137,50 +133,6 @@ public class ModelsActivity extends AppCompatActivity {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
         startActivityForResult(intent, REQ_PICK_MODEL);
-    }
-
-    // --- Inference threads --------------------------------------------------
-
-    /**
-     * CPU thread count for inference, stored in {@code model_threads}. Empty =
-     * automatic (the engine derives it from the CPU topology). Offered values
-     * cover the realistic range on phones; the engine treats anything invalid
-     * as automatic.
-     */
-    private void setupThreadsSpinner() {
-        Spinner spinner = findViewById(R.id.spinner_threads);
-        String stored = ModelStore.readConfig(this, "model_threads");
-
-        List<String> values = new ArrayList<>(
-                Arrays.asList("", "1", "2", "3", "4", "5", "6", "8"));
-        if (!stored.isEmpty() && !values.contains(stored)) {
-            values.add(stored);
-        }
-
-        List<String> labels = new ArrayList<>(values.size());
-        for (String v : values) {
-            labels.add(v.isEmpty() ? getString(R.string.models_threads_auto) : v);
-        }
-
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_item, labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(adapter);
-        spinner.setSelection(Math.max(0, values.indexOf(stored)), false);
-        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String value = values.get(position);
-                if (value.equals(ModelStore.readConfig(ModelsActivity.this, "model_threads"))) return;
-                ModelStore.writeConfig(ModelsActivity.this, "model_threads", value);
-                setStatus(getString(R.string.models_loading));
-                reloadModelNative(ModelsActivity.this);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
     }
 
     // --- Model list -------------------------------------------------------

@@ -26,9 +26,6 @@ const MODEL_LANGUAGE_FILE: &str = "model_language";
 /// (e.g. Whisper) translate speech to English instead of transcribing it.
 /// Ignored by models without translation support.
 const MODEL_TRANSLATE_FILE: &str = "model_translate";
-/// Optional file in filesDir with the CPU thread count for inference.
-/// Absent/invalid/0 = default (all cores).
-const MODEL_THREADS_FILE: &str = "model_threads";
 
 /// Longest audio passed to the model in one run (60 s). Offline conformer
 /// models use full self-attention, whose cost grows quadratically with input
@@ -233,7 +230,6 @@ struct EngineConfig {
     model_stamp: Option<(u64, Option<SystemTime>)>,
     language: Option<String>,
     translate: bool,
-    threads: Option<i32>,
 }
 
 impl EngineConfig {
@@ -251,9 +247,6 @@ impl EngineConfig {
             language: read_config(&files_dir.join(MODEL_LANGUAGE_FILE))
                 .filter(|l| !l.eq_ignore_ascii_case("auto")),
             translate: files_dir.join(MODEL_TRANSLATE_FILE).exists(),
-            threads: read_config(&files_dir.join(MODEL_THREADS_FILE))
-                .and_then(|s| s.parse::<i32>().ok())
-                .filter(|&n| n > 0),
         }
     }
 }
@@ -572,8 +565,7 @@ pub fn ensure_loaded_from_thread(
 /// and any preempted worker stalls the pool at the next op barrier; past
 /// 4 threads the matmuls are memory-bound on phone-class SoCs anyway, and
 /// more threads mainly build up heat. If sysfs is unreadable, falls back
-/// to a conservative 4. The `model_threads` config file (user-settable in
-/// the Models screen) overrides the heuristic.
+/// to a conservative 4.
 pub(crate) fn performance_core_count() -> i32 {
     let mut freqs: Vec<u64> = Vec::new();
     for i in 0..64 {
@@ -661,7 +653,7 @@ fn do_load(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
     let config = EngineConfig::read(&files_dir);
     let language = config.language.clone();
     let translate = config.translate;
-    let threads = config.threads.unwrap_or_else(performance_core_count);
+    let threads = performance_core_count();
 
     let name = match config.active_model.clone() {
         Some(name) => name,

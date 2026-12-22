@@ -151,9 +151,6 @@
     <string name="models_translate">Translate to English</string>
     <string name="models_translate_desc">For models that support it (e.g. Whisper): speech in any language becomes English text. Ignored by other models.</string>
     <string name="btn_models">Manage speech models</string>
-    <string name="models_threads_section">CPU threads</string>
-    <string name="models_threads_desc">Threads used for transcription. “Automatic” picks a value based on this device\'s CPU. If transcription is slow, try different values; more threads is not always faster.</string>
-    <string name="models_threads_auto">Automatic</string>
     <!-- Speed and Accuracy lines of a model test (ModelTest) -->
     <string name="model_speed">%1$d words/s (%2$sx normal speech)</string>
     <string name="model_too_slow">Too slow</string>

@@ -58,9 +58,6 @@
     <string name="models_translate">Traducir al inglés</string>
     <string name="models_translate_desc">Para modelos compatibles (p. ej. Whisper): el habla en cualquier idioma se convierte en texto en inglés. Los demás modelos lo ignoran.</string>
     <string name="btn_models">Gestionar modelos de voz</string>
-    <string name="models_threads_section">Hilos de CPU</string>
-    <string name="models_threads_desc">Hilos usados para la transcripción. «Automático» elige un valor según la CPU de este dispositivo. Si la transcripción es lenta, prueba otros valores; más hilos no siempre es más rápido.</string>
-    <string name="models_threads_auto">Automático</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">No hay ningún modelo de voz instalado</string>
     <string name="btn_browse_models">Explorar modelos</string>

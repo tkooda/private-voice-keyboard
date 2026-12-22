@@ -58,9 +58,6 @@
     <string name="models_translate">Переводить на английский</string>
     <string name="models_translate_desc">Для моделей с поддержкой перевода (например, Whisper): речь на любом языке становится английским текстом. Остальные модели игнорируют эту настройку.</string>
     <string name="btn_models">Управление речевыми моделями</string>
-    <string name="models_threads_section">Потоки ЦП</string>
-    <string name="models_threads_desc">Потоки, используемые для распознавания. «Автоматически» подбирает значение под процессор этого устройства. Если распознавание медленное, попробуйте другие значения; больше потоков не всегда быстрее.</string>
-    <string name="models_threads_auto">Автоматически</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Речевая модель не установлена</string>
     <string name="btn_browse_models">Найти модели</string>
