@@ -1,0 +1,8 @@
+New in v0.0.4:
+
+- Dictated text now goes only to the app you dictated in.
+- No lost text when you switch keyboards during "Processing...".
+- The keyboard no longer stays on "Listening..." when the mic cannot open.
+- The app no longer waits forever when a model fails to load.
+- The "Try it" box starts empty each time.
+- Many smaller fixes; unused files removed.
