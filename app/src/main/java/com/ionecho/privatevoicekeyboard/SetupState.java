@@ -1,19 +1,20 @@
 package com.ionecho.privatevoicekeyboard;
 
 /**
- * The Setup card of the main screen: the state of each of its six steps and
+ * The Setup card of the main screen: the state of each of its five steps and
  * how the card shows. The steps are 1 download a speech model, 2 import it
- * (both done once any model exists), 3 microphone, 4 keyboard enabled,
- * 5 keyboard chosen (counts only while the keyboard is enabled) and 6 voice
- * input for other apps (optional, the only one that can be skipped).
+ * (both done once any model exists), 3 microphone, 4 keyboard enabled and
+ * 5 voice input for other apps (optional, the only one that can be skipped).
  */
 final class SetupState {
 
-    static final int STEPS = 6;
+    static final int STEPS = 5;
     /** The index of step 2, import the model. */
     static final int IMPORT = 1;
-    /** The index of step 6, voice input for other apps. */
-    static final int VOICE = 5;
+    /** The index of step 4, keyboard enabled. */
+    static final int KEYBOARD = 3;
+    /** The index of step 5, voice input for other apps. */
+    static final int VOICE = 4;
 
     /** A step is done, the current one (the first that is not done and not skipped), later, or skipped. */
     static final int DONE = 0;
@@ -35,9 +36,8 @@ final class SetupState {
     final boolean tryIt;
 
     SetupState(boolean model, boolean micGranted, boolean micBlocked, boolean keyboardEnabled,
-            boolean keyboardChosen, boolean voiceDefault, boolean voiceSkipped, boolean hidden) {
-        keyboardChosen = keyboardChosen && keyboardEnabled;
-        boolean[] done = {model, model, micGranted, keyboardEnabled, keyboardChosen, voiceDefault};
+            boolean voiceDefault, boolean voiceSkipped, boolean hidden) {
+        boolean[] done = {model, model, micGranted, keyboardEnabled, voiceDefault};
         boolean hasCurrent = false;
         for (int i = 0; i < STEPS; i++) {
             if (done[i]) {
@@ -52,8 +52,8 @@ final class SetupState {
                 steps[i] = LATER;
             }
         }
-        // "Hide" holds while steps 1-5 are done; step 6 is optional.
-        boolean required = model && micGranted && keyboardEnabled && keyboardChosen;
+        // "Hide" holds while steps 1-4 are done; step 5 is optional.
+        boolean required = model && micGranted && keyboardEnabled;
         if (!required || (!hidden && hasCurrent)) {
             card = CARD_STEPS;
         } else {

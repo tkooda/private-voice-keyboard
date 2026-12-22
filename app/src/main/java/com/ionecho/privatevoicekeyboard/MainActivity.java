@@ -23,7 +23,6 @@ import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -64,7 +63,6 @@ public class MainActivity extends AppCompatActivity {
     private static final String MIC_RATIONALE_BEFORE = "mic_rationale_before";
     private static final String VOICE_SKIPPED = "setup_voice_skipped";
     private static final String SETUP_HIDDEN = "setup_hidden";
-    private static final String KEYBOARD_CHOSEN = "setup_keyboard_chosen";
     /** The default speech recognition service, a Settings.Secure key Android does not publish. */
     private static final String VOICE_RECOGNITION_SERVICE = "voice_recognition_service";
     /** The test clip of the model test and its reference text (assets). */
@@ -73,13 +71,11 @@ public class MainActivity extends AppCompatActivity {
 
     /** The line, the details and the title of each Setup step, in step order. */
     private static final int[] STEP_LINES = {R.id.step_model, R.id.step_import, R.id.step_mic,
-            R.id.step_keyboard_on, R.id.step_keyboard_pick, R.id.step_voice};
+            R.id.step_keyboard_on, R.id.step_voice};
     private static final int[] STEP_DETAILS = {R.id.step_model_details, R.id.step_import_details,
-            R.id.step_mic_details, R.id.step_keyboard_on_details, R.id.step_keyboard_pick_details,
-            R.id.step_voice_details};
+            R.id.step_mic_details, R.id.step_keyboard_on_details, R.id.step_voice_details};
     private static final int[] STEP_TITLES = {R.string.setup_model, R.string.setup_import,
-            R.string.setup_mic, R.string.setup_keyboard_on, R.string.setup_keyboard_pick,
-            R.string.setup_voice};
+            R.string.setup_mic, R.string.setup_keyboard_on, R.string.setup_voice};
     /** The lines of the model details whose label comes first: part 1, then the measured part. */
     private static final int[] LABELED_LINES = {R.id.line_model_file, R.id.line_model_added,
             R.id.line_model_type, R.id.line_model_params, R.id.line_model_languages,
@@ -154,7 +150,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Re-check on return from the keyboard chooser, settings, or a test run.
+        // Re-check on return from settings or a test run.
         updateSetup();
         refreshList();
         // (Re)load the engine: on first start, and after models were added or
@@ -165,7 +161,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        // The keyboard picker is a dialog: closing it gives the focus back
+        // A dialog over this screen gives the focus back on close
         // without onResume.
         if (hasFocus) updateSetup();
     }
@@ -194,7 +190,6 @@ public class MainActivity extends AppCompatActivity {
         });
         findViewById(R.id.btn_setup_keyboard_on).setOnClickListener(v ->
                 openSettings(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
-        findViewById(R.id.btn_setup_keyboard_pick).setOnClickListener(v -> showKeyboardPicker());
         findViewById(R.id.btn_setup_voice).setOnClickListener(v -> openVoiceInputSettings());
         findViewById(R.id.btn_setup_skip).setOnClickListener(v ->
                 setSetupMarker(VOICE_SKIPPED, true));
@@ -221,10 +216,8 @@ public class MainActivity extends AppCompatActivity {
         if (micGranted && ModelStore.hasMarker(this, MIC_BLOCKED)) {
             ModelStore.setMarker(this, MIC_BLOCKED, false);
         }
-        boolean keyboardEnabled = isKeyboardEnabled();
         setup = new SetupState(ModelStore.hasAnyModel(this), micGranted,
-                ModelStore.hasMarker(this, MIC_BLOCKED), keyboardEnabled,
-                isKeyboardChosen(keyboardEnabled), isVoiceInputDefault(),
+                ModelStore.hasMarker(this, MIC_BLOCKED), isKeyboardEnabled(), isVoiceInputDefault(),
                 ModelStore.hasMarker(this, VOICE_SKIPPED), ModelStore.hasMarker(this, SETUP_HIDDEN));
 
         findViewById(R.id.card_setup).setVisibility(
@@ -242,6 +235,8 @@ public class MainActivity extends AppCompatActivity {
             showStep(i, setup.step(i));
         }
 
+        findViewById(R.id.step_keyboard_on_note).setVisibility(
+                setup.step(SetupState.KEYBOARD) == SetupState.DONE ? View.VISIBLE : View.GONE);
         View voiceLine = findViewById(R.id.step_voice);
         int voice = setup.step(SetupState.VOICE);
         findViewById(R.id.btn_other_models).setVisibility(
@@ -299,20 +294,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Step 5: this keyboard was the current one at least once since it was
-     * enabled. Switching back to a typing keyboard keeps the step done;
-     * disabling this keyboard resets it.
-     */
-    private boolean isKeyboardChosen(boolean enabled) {
-        boolean marked = ModelStore.hasMarker(this, KEYBOARD_CHOSEN);
-        boolean chosen = enabled && (marked
-                || isOurComponent(secureSetting(Settings.Secure.DEFAULT_INPUT_METHOD)));
-        if (chosen != marked) ModelStore.setMarker(this, KEYBOARD_CHOSEN, chosen);
-        return chosen;
-    }
-
-    /**
-     * Step 6: mic buttons in other apps use this app. Apps either fire
+     * Step 5: mic buttons in other apps use this app. Apps either fire
      * RECOGNIZE_SPEECH, which RecognizeActivity handles, or call the default
      * recognition service, which "Set up" lets the user choose; either one
      * being ours counts.
@@ -352,21 +334,8 @@ public class MainActivity extends AppCompatActivity {
         return name != null && getPackageName().equals(name.getPackageName());
     }
 
-    private void showKeyboardPicker() {
-        try {
-            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-            if (imm != null) {
-                imm.showInputMethodPicker();
-                return;
-            }
-        } catch (RuntimeException e) {
-            Log.w(TAG, "Cannot show the keyboard picker", e);
-        }
-        snackbar(getString(R.string.setup_not_available));
-    }
-
     /**
-     * Step 6 "Set up": the Android voice input settings, else the default apps
+     * Step 5 "Set up": the Android voice input settings, else the default apps
      * settings, the closest screen, else the help.
      */
     private void openVoiceInputSettings() {
