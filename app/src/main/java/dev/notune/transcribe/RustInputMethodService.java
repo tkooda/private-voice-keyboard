@@ -894,7 +894,10 @@ public class RustInputMethodService extends InputMethodService {
     }
     public void onAudioLevel(float level) {
         if (micLevelView != null) {
-            mainHandler.post(() -> micLevelView.setLevel(level));
+            mainHandler.post(() -> {
+                // A level posted just before a stop may run after it.
+                if (isRecording) micLevelView.setLevel(level);
+            });
         }
     }
 
