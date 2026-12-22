@@ -28,6 +28,11 @@ final class TextRules {
     static final String REPLACE_OFF = "replace_rules_off";
     static final String REPLACE_RULES = "replace_rules";
     static final String DEFAULT_STRIP_CHARS = ".";
+    // First-letter mode: a value file holding one of the modes below.
+    static final String FIRST_LETTER = "first_letter";
+    static final String FIRST_UNCHANGED = "unchanged";
+    static final String FIRST_SMART = "smart";
+    static final String FIRST_LOWER = "lower";
 
     static final class Rule {
         final String from;
@@ -58,19 +63,20 @@ final class TextRules {
             "a", "an", "the", "this", "that", "each", "every", "one", "no", "my", "your",
             "his", "her", "its", "our", "their", "some", "any");
 
-    private final boolean smartCaps;
+    private final String firstLetter;
     private final String stripChars;
     private final List<Rule> rules;
     private final Pattern pattern;
 
     /**
-     * @param smartCaps lowercase the model's capital at the start of a chunk
-     *     unless the chunk starts a sentence
+     * @param firstLetter FIRST_UNCHANGED; FIRST_SMART to lowercase the model's
+     *     capital at the start of a chunk unless the chunk starts a sentence;
+     *     FIRST_LOWER to lowercase it always
      * @param stripChars characters to remove from the end of a chunk ("" = off)
      * @param rules replace rules (empty = off)
      */
-    TextRules(boolean smartCaps, String stripChars, List<Rule> rules) {
-        this.smartCaps = smartCaps;
+    TextRules(String firstLetter, String stripChars, List<Rule> rules) {
+        this.firstLetter = firstLetter;
         this.stripChars = stripChars;
         this.rules = new ArrayList<>(rules);
         // Longest first, so "question mark" wins over "mark".
@@ -105,11 +111,10 @@ final class TextRules {
 
     /** Reads the settings from filesDir. */
     static TextRules load(File dir) {
-        boolean smartCaps = !new File(dir, SMART_CAPS_OFF).exists();
         String strip = new File(dir, STRIP_TRAILING_OFF).exists() ? "" : readStripChars(dir);
         List<Rule> rules = new File(dir, REPLACE_OFF).exists()
                 ? Collections.<Rule>emptyList() : loadRules(dir);
-        return new TextRules(smartCaps, strip, rules);
+        return new TextRules(readFirstLetter(dir), strip, rules);
     }
 
     /**
@@ -118,8 +123,11 @@ final class TextRules {
      * @param before the text before the cursor where the chunk goes
      */
     String apply(String text, CharSequence before) {
-        if (!smartCaps && stripChars.isEmpty() && pattern == null) return text;
-        if (smartCaps && !startsSentence(before)) {
+        if (FIRST_UNCHANGED.equals(firstLetter) && stripChars.isEmpty() && pattern == null) {
+            return text;
+        }
+        if (FIRST_LOWER.equals(firstLetter)
+                || (FIRST_SMART.equals(firstLetter) && !startsSentence(before))) {
             int i = 0;
             while (i < text.length() && !Character.isLetterOrDigit(text.charAt(i))) i++;
             text = lowerWordAt(text, i);
@@ -286,6 +294,17 @@ final class TextRules {
 
     static void writeStripChars(File dir, String chars) {
         writeFile(new File(dir, STRIP_CHARS), chars);
+    }
+
+    /**
+     * The first-letter mode. Without a valid saved mode: FIRST_SMART, or
+     * FIRST_UNCHANGED when the old marker of the smart capitals switch exists.
+     */
+    static String readFirstLetter(File dir) {
+        String s = readFile(new File(dir, FIRST_LETTER));
+        s = s == null ? "" : s.trim();
+        if (s.equals(FIRST_UNCHANGED) || s.equals(FIRST_SMART) || s.equals(FIRST_LOWER)) return s;
+        return new File(dir, SMART_CAPS_OFF).exists() ? FIRST_UNCHANGED : FIRST_SMART;
     }
 
     static List<Rule> defaultRules() {

@@ -1,7 +1,10 @@
 package dev.notune.transcribe;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
+import java.io.File;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -20,16 +23,21 @@ public class TextRulesTest {
     }
 
     private static TextRules caps(boolean smartCaps) {
-        return new TextRules(smartCaps, "", NONE);
+        return caps(smartCaps ? TextRules.FIRST_SMART : TextRules.FIRST_UNCHANGED);
+    }
+
+    private static TextRules caps(String firstLetter) {
+        return new TextRules(firstLetter, "", NONE);
     }
 
     private static TextRules replace(List<TextRules.Rule> rules) {
-        return new TextRules(false, "", rules);
+        return new TextRules(TextRules.FIRST_UNCHANGED, "", rules);
     }
 
     @Test
     public void allOffKeepsTextUnchanged() {
-        assertEquals(" Hello world. ", new TextRules(false, "", NONE).apply(" Hello world. ", "x"));
+        TextRules t = new TextRules(TextRules.FIRST_UNCHANGED, "", NONE);
+        assertEquals(" Hello world. ", t.apply(" Hello world. ", "x"));
     }
 
     @Test
@@ -66,7 +74,7 @@ public class TextRulesTest {
 
     @Test
     public void stripsTrailingPeriodButKeepsEllipsis() {
-        TextRules t = new TextRules(false, ".", NONE);
+        TextRules t = new TextRules(TextRules.FIRST_UNCHANGED, ".", NONE);
         assertEquals("Hello world", t.apply("Hello world.", ""));
         assertEquals("Hello world", t.apply("Hello world. ", ""));
         assertEquals("Wait...", t.apply("Wait...", ""));
@@ -76,7 +84,7 @@ public class TextRulesTest {
 
     @Test
     public void stripsConfiguredChars() {
-        TextRules t = new TextRules(false, ".?!", NONE);
+        TextRules t = new TextRules(TextRules.FIRST_UNCHANGED, ".?!", NONE);
         assertEquals("Really", t.apply("Really?", ""));
         assertEquals("Wow", t.apply("Wow!", ""));
     }
@@ -135,13 +143,13 @@ public class TextRulesTest {
 
     @Test
     public void pipelineOrder() {
-        TextRules t = new TextRules(true, ".", TextRules.defaultRules());
+        TextRules t = new TextRules(TextRules.FIRST_SMART, ".", TextRules.defaultRules());
         assertEquals("then, we go", t.apply("Then comma we go.", "and "));
     }
 
     @Test
     public void spokenPeriodSurvivesTrailingStrip() {
-        TextRules t = new TextRules(false, ".", TextRules.defaultRules());
+        TextRules t = new TextRules(TextRules.FIRST_UNCHANGED, ".", TextRules.defaultRules());
         assertEquals("I am done.", t.apply("I am done period", ""));
         assertEquals("I am done.", t.apply("I am done period.", ""));
         assertEquals("Well...", t.apply("Well... ", ""));
@@ -222,5 +230,60 @@ public class TextRulesTest {
         assertEquals("comma", old.from);
         assertEquals(",", old.to);
         assertEquals(false, old.always);
+    }
+
+    @Test
+    public void firstLetterUnchangedKeepsEveryCapital() {
+        TextRules t = caps(TextRules.FIRST_UNCHANGED);
+        assertEquals("How are you", t.apply("How are you", "Hello "));
+        assertEquals("How are you", t.apply("How are you", "Hi. "));
+        assertEquals("I think so", t.apply("I think so", "and "));
+        assertEquals("I'm here", t.apply("I'm here", "and "));
+        assertEquals("NASA said", t.apply("NASA said", "and "));
+        assertEquals("A dog", t.apply("A dog", "and "));
+    }
+
+    @Test
+    public void firstLetterSmartLowercasesOnlyMidSentence() {
+        TextRules t = caps(TextRules.FIRST_SMART);
+        assertEquals("how are you", t.apply("How are you", "Hello "));
+        assertEquals("How are you", t.apply("How are you", "Hi. "));
+        assertEquals("I think so", t.apply("I think so", "and "));
+        assertEquals("I'm here", t.apply("I'm here", "and "));
+        assertEquals("NASA said", t.apply("NASA said", "and "));
+        assertEquals("a dog", t.apply("A dog", "and "));
+    }
+
+    @Test
+    public void firstLetterLowerAlsoLowercasesSentenceStart() {
+        TextRules t = caps(TextRules.FIRST_LOWER);
+        assertEquals("how are you", t.apply("How are you", "Hello "));
+        assertEquals("how are you", t.apply("How are you", "Hi. "));
+        assertEquals("how are you", t.apply("How are you", null));
+        assertEquals("I think so", t.apply("I think so", ""));
+        assertEquals("I'm here", t.apply("I'm here", ""));
+        assertEquals("NASA said", t.apply("NASA said", ""));
+        assertEquals("a dog", t.apply("A dog", ""));
+    }
+
+    @Test
+    public void firstLetterFallsBackToOldMarker() throws Exception {
+        File dir = Files.createTempDirectory("rules").toFile();
+        File marker = new File(dir, TextRules.SMART_CAPS_OFF);
+        File mode = new File(dir, TextRules.FIRST_LETTER);
+        assertEquals(TextRules.FIRST_SMART, TextRules.readFirstLetter(dir));
+        assertEquals("how are you", TextRules.load(dir).apply("How are you", "Hello "));
+        assertTrue(marker.createNewFile());
+        assertEquals(TextRules.FIRST_UNCHANGED, TextRules.readFirstLetter(dir));
+        assertEquals("How are you", TextRules.load(dir).apply("How are you", "Hello "));
+        Files.write(mode.toPath(), " lower\n".getBytes("UTF-8"));
+        assertEquals(TextRules.FIRST_LOWER, TextRules.readFirstLetter(dir));
+        assertEquals("how are you", TextRules.load(dir).apply("How are you", ""));
+        Files.write(mode.toPath(), "bogus".getBytes("UTF-8"));
+        assertEquals(TextRules.FIRST_UNCHANGED, TextRules.readFirstLetter(dir));
+        marker.delete();
+        assertEquals(TextRules.FIRST_SMART, TextRules.readFirstLetter(dir));
+        mode.delete();
+        dir.delete();
     }
 }
