@@ -62,7 +62,17 @@ public final class ModelStore {
 
     /** The selected imported model, or "" if none is selected. */
     public static String activeModel(Context ctx) {
-        File f = new File(ctx.getFilesDir(), ACTIVE_MODEL_FILE);
+        return readConfig(ctx, ACTIVE_MODEL_FILE);
+    }
+
+    /** Selects an imported model; null or "" clears the selection. */
+    public static void setActiveModel(Context ctx, String fileName) {
+        writeConfig(ctx, ACTIVE_MODEL_FILE, fileName);
+    }
+
+    /** The trimmed content of the value file {@code name} in filesDir, or "" if there is none. */
+    public static String readConfig(Context ctx, String name) {
+        File f = new File(ctx.getFilesDir(), name);
         if (!f.exists()) return "";
         try {
             return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim();
@@ -71,17 +81,17 @@ public final class ModelStore {
         }
     }
 
-    /** Selects an imported model; null or "" clears the selection. */
-    public static void setActiveModel(Context ctx, String fileName) {
-        File f = new File(ctx.getFilesDir(), ACTIVE_MODEL_FILE);
-        if (fileName == null || fileName.isEmpty()) {
+    /** Writes the value file {@code name} in filesDir; null or "" deletes it. */
+    public static void writeConfig(Context ctx, String name, String value) {
+        File f = new File(ctx.getFilesDir(), name);
+        if (value == null || value.isEmpty()) {
             f.delete();
             return;
         }
         try {
-            Files.write(f.toPath(), fileName.getBytes(StandardCharsets.UTF_8));
+            Files.write(f.toPath(), value.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
-            Log.e(TAG, "Failed to write " + ACTIVE_MODEL_FILE, e);
+            Log.e(TAG, "Failed to write " + name, e);
         }
     }
 

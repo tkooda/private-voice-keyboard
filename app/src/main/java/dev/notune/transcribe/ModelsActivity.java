@@ -28,8 +28,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -131,9 +129,9 @@ public class ModelsActivity extends AppCompatActivity {
 
         com.google.android.material.materialswitch.MaterialSwitch translateSwitch =
                 findViewById(R.id.switch_translate);
-        translateSwitch.setChecked(!readConfig("model_translate").isEmpty());
+        translateSwitch.setChecked(!ModelStore.readConfig(this, "model_translate").isEmpty());
         translateSwitch.setOnCheckedChangeListener((btn, checked) -> {
-            writeConfig("model_translate", checked ? "1" : "");
+            ModelStore.writeConfig(this, "model_translate", checked ? "1" : "");
             setStatus(getString(R.string.models_loading));
             reloadModelNative(this);
         });
@@ -170,7 +168,7 @@ public class ModelsActivity extends AppCompatActivity {
     };
 
     private void setupLanguageSpinner() {
-        String stored = readConfig("model_language");
+        String stored = ModelStore.readConfig(this, "model_language");
 
         List<String> tags = new ArrayList<>(Arrays.asList(LANGUAGE_TAGS));
         // A value from an older version (free-text field) stays selectable.
@@ -194,8 +192,8 @@ public class ModelsActivity extends AppCompatActivity {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 String tag = tags.get(position);
-                if (tag.equals(readConfig("model_language"))) return;
-                writeConfig("model_language", tag);
+                if (tag.equals(ModelStore.readConfig(ModelsActivity.this, "model_language"))) return;
+                ModelStore.writeConfig(ModelsActivity.this, "model_language", tag);
                 snackbar(getString(R.string.models_language_saved));
                 setStatus(getString(R.string.models_loading));
                 reloadModelNative(ModelsActivity.this);
@@ -217,7 +215,7 @@ public class ModelsActivity extends AppCompatActivity {
      */
     private void setupThreadsSpinner() {
         Spinner spinner = findViewById(R.id.spinner_threads);
-        String stored = readConfig("model_threads");
+        String stored = ModelStore.readConfig(this, "model_threads");
 
         List<String> values = new ArrayList<>(
                 Arrays.asList("", "1", "2", "3", "4", "5", "6", "8"));
@@ -239,8 +237,8 @@ public class ModelsActivity extends AppCompatActivity {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 String value = values.get(position);
-                if (value.equals(readConfig("model_threads"))) return;
-                writeConfig("model_threads", value);
+                if (value.equals(ModelStore.readConfig(ModelsActivity.this, "model_threads"))) return;
+                ModelStore.writeConfig(ModelsActivity.this, "model_threads", value);
                 setStatus(getString(R.string.models_loading));
                 reloadModelNative(ModelsActivity.this);
             }
@@ -252,29 +250,6 @@ public class ModelsActivity extends AppCompatActivity {
     }
 
     // --- Model list -------------------------------------------------------
-
-    private String readConfig(String name) {
-        File f = new File(getFilesDir(), name);
-        if (!f.exists()) return "";
-        try {
-            return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim();
-        } catch (IOException e) {
-            return "";
-        }
-    }
-
-    private void writeConfig(String name, String value) {
-        File f = new File(getFilesDir(), name);
-        if (value == null || value.isEmpty()) {
-            f.delete();
-            return;
-        }
-        try (OutputStream os = new FileOutputStream(f)) {
-            os.write(value.getBytes(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            Log.e(TAG, "Failed to write " + name, e);
-        }
-    }
 
     private void refreshList() {
         modelList.removeAllViews();
