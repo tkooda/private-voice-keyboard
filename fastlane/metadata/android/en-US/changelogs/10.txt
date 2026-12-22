@@ -1,0 +1,5 @@
+New in v0.0.10:
+
+- Models show their real names, without ".gguf".
+- Speed details say how fast a model feels: live, or how long you wait.
+- Settings shows the app version.
