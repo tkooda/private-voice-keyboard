@@ -288,7 +288,6 @@
       streamPill: m.streaming ? 'Streaming' : '',
       familyText: familyText(m.arch),
       paramsText: paramsText(m.params),
-      nc: /(^|-)nc(-|$)/i.test(m.license),
       langNames: names,
       langPill: langPill(m.langs),
       langText: names.length > 3 ? names.join(', ') : '',
