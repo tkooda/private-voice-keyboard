@@ -137,6 +137,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         ModelJobs.detach(this);
+        // The Try it box starts empty at each use: clear it when the screen leaves view.
+        TextView tryIt = findViewById(android.R.id.content).findViewWithTag("try_it");
+        if (tryIt != null) tryIt.setText("");
         super.onStop();
     }
 
