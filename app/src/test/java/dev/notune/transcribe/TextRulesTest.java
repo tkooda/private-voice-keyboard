@@ -343,4 +343,26 @@ public class TextRulesTest {
         assertEquals("-, ...", summary("-", "... ..."));
         assertEquals("Colon, semicolon", summary(";:", ""));
     }
+
+    @Test
+    public void otherMarksKeepTheMarksWithoutABox() {
+        assertEquals("", TextRules.otherMarks(".", ""));
+        assertEquals("", TextRules.otherMarks(". ,;", "  "));
+        assertEquals("- )", TextRules.otherMarks(".-)", ""));
+        assertEquals("... :)", TextRules.otherMarks("", " ...  :) "));
+        assertEquals("- ...", TextRules.otherMarks("-.", "- ..."));
+        assertEquals(",", TextRules.otherMarks("", ","));
+        assertEquals("\uD83D\uDE00", TextRules.otherMarks("\uD83D\uDE00", ""));
+    }
+
+    @Test
+    public void otherMarksRemoveTheSameAsTheOldCharacters() {
+        // An old ".)" saved again from the dialog: "." checked, ")" in Other.
+        TextRules before = new TextRules(TextRules.FIRST_UNCHANGED, ".)", "", NONE);
+        TextRules after = new TextRules(TextRules.FIRST_UNCHANGED, ".",
+                TextRules.otherMarks(".)", ""), NONE);
+        for (String text : new String[] {"Hi.)", "Hi)", "Hi.", "Wait...", "Hi .) "}) {
+            assertEquals(before.apply(text, ""), after.apply(text, ""));
+        }
+    }
 }

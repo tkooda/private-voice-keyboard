@@ -70,6 +70,15 @@ final class ExtraKeys {
         TextRules.writeFile(new File(dir, FILE), sb.toString());
     }
 
+    /** How many slots hold a key. */
+    static int count(String[] keys) {
+        int n = 0;
+        for (String key : keys) {
+            if (!key.equals(NONE)) n++;
+        }
+        return n;
+    }
+
     /** Whether {@code key} sticks to the word before it, like ")". */
     static boolean closes(String key, CharSequence before) {
         if (key.equals("\"")) return quoteIsOpen(before);

@@ -360,17 +360,36 @@ final class TextRules {
             }
             shown.add(name);
         }
-        for (int i = 0; i < singles.length(); ) {
-            int c = singles.codePointAt(i);
-            i += Character.charCount(c);
-            if (!Character.isWhitespace(c) && NAMED_MARKS.indexOf(c) < 0) {
-                shown.add(new String(Character.toChars(c)));
-            }
-        }
+        addUnnamed(singles, shown);
         shown.addAll(longer);
         if (shown.isEmpty()) return none;
         if (shown.size() <= 2) return String.join(", ", shown);
         return shown.iterator().next() + " +" + (shown.size() - 1);
+    }
+
+    /**
+     * The text of the "Other" field of the trailing punctuation dialog: the
+     * saved marks without a check box, separated by spaces. The characters
+     * of {@code chars} without a name come first, then {@code other} as saved.
+     */
+    static String otherMarks(String chars, String other) {
+        Set<String> marks = new LinkedHashSet<>();
+        addUnnamed(chars, marks);
+        for (String mark : other.trim().split("\\s+")) {
+            if (!mark.isEmpty()) marks.add(mark);
+        }
+        return String.join(" ", marks);
+    }
+
+    /** Adds each character of {@code singles} that has no name, as typed. */
+    private static void addUnnamed(String singles, Set<String> out) {
+        for (int i = 0; i < singles.length(); ) {
+            int c = singles.codePointAt(i);
+            i += Character.charCount(c);
+            if (!Character.isWhitespace(c) && NAMED_MARKS.indexOf(c) < 0) {
+                out.add(new String(Character.toChars(c)));
+            }
+        }
     }
 
     /**

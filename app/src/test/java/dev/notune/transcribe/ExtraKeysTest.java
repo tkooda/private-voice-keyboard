@@ -100,4 +100,11 @@ public class ExtraKeysTest {
                         ExtraKeys.SPACE, ExtraKeys.NONE},
                 ExtraKeys.load(dir));
     }
+
+    @Test
+    public void countSkipsEmptySlots() {
+        assertEquals(5, ExtraKeys.count(ExtraKeys.defaults()));
+        assertEquals(1, ExtraKeys.count(new String[] {ExtraKeys.NONE, ExtraKeys.SPACE}));
+        assertEquals(0, ExtraKeys.count(new String[] {ExtraKeys.NONE, ExtraKeys.NONE}));
+    }
 }
