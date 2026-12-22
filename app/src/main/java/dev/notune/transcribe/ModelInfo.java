@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -154,16 +153,12 @@ final class ModelInfo {
         return streaming ? (double) doneMs / runMs : 0;
     }
 
-    /** Whether the model lists English among its languages, or lists none. */
+    /**
+     * Whether the model lists English among its languages, or lists none,
+     * matched as for the "No English" warning of its Languages line.
+     */
     boolean hasEnglish() {
-        if (languages.isEmpty()) return true;
-        for (String code : languages) {
-            String c = code.toLowerCase(Locale.ROOT);
-            if (c.equals("en") || c.equals("eng") || c.startsWith("en-") || c.startsWith("en_")) {
-                return true;
-            }
-        }
-        return false;
+        return !Languages.missing(languages, Languages.ENGLISH);
     }
 
     /**

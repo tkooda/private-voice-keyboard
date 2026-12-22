@@ -184,6 +184,9 @@ public class ModelInfoTest {
         assertTrue(ModelInfo.parse("languages=EN-us\naudio_ms=1\nrun_ms=1").hasEnglish());
         assertFalse(ModelInfo.parse("languages=de,ru\naudio_ms=1\nrun_ms=1").hasEnglish());
         assertFalse(ModelInfo.parse("languages=ena\naudio_ms=1\nrun_ms=1").hasEnglish());
+        // As the "No English" warning: the primary subtag of "eng" is not "en".
+        assertFalse(ModelInfo.parse("languages=eng\naudio_ms=1\nrun_ms=1").hasEnglish());
+        assertTrue(ModelInfo.parse("languages=en_GB\naudio_ms=1\nrun_ms=1").hasEnglish());
     }
 
     @Test
