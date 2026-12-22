@@ -166,7 +166,7 @@
     <!-- Measured part of a model's details, and its test -->
     <string name="model_speed_label">Speed:</string>
     <string name="model_accuracy_label">Accuracy:</string>
-    <string name="model_memory_label">Memory:</string>
+    <string name="model_memory_label">RAM:</string>
     <!-- A measured value after its rating word (ModelTest steps). -->
     <string name="model_rated">%1$s: %2$s</string>
     <!-- The 5 rating steps, best to worst; the speed and memory words are those of the website models page. -->

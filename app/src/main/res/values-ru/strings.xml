@@ -159,7 +159,7 @@
     <string name="model_accuracy_na">н/д (английский клип)</string>
     <string name="model_speed_label">Скорость:</string>
     <string name="model_accuracy_label">Точность:</string>
-    <string name="model_memory_label">Память:</string>
+    <string name="model_memory_label">RAM:</string>
     <string name="model_rated">%1$s: %2$s</string>
     <string-array name="rating_speed">
         <item>\u041e\u0447\u0435\u043d\u044c \u0431\u044b\u0441\u0442\u0440\u043e</item>

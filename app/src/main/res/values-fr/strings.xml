@@ -156,7 +156,7 @@
     <string name="model_accuracy_na">n/d (clip anglais)</string>
     <string name="model_speed_label">Vitesse :</string>
     <string name="model_accuracy_label">Précision :</string>
-    <string name="model_memory_label">Mémoire :</string>
+    <string name="model_memory_label">RAM :</string>
     <string name="model_rated">%1$s : %2$s</string>
     <string-array name="rating_speed">
         <item>Tr\u00e8s rapide</item>
