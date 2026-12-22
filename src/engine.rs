@@ -516,7 +516,7 @@ pub fn ensure_loaded_from_thread(
 /// more threads mainly build up heat. If sysfs is unreadable, falls back
 /// to a conservative 4. The `model_threads` config file (user-settable in
 /// the Models screen) overrides the heuristic.
-fn performance_core_count() -> i32 {
+pub(crate) fn performance_core_count() -> i32 {
     let mut freqs: Vec<u64> = Vec::new();
     for i in 0..64 {
         let path = format!("/sys/devices/system/cpu/cpu{i}/cpufreq/cpuinfo_max_freq");
@@ -552,7 +552,7 @@ fn performance_core_count() -> i32 {
 /// cores since ~2018. Without this check, an older CPU would crash with an
 /// illegal instruction mid-inference instead of showing an error.
 #[cfg(target_arch = "aarch64")]
-fn check_cpu_features() -> Result<(), String> {
+pub(crate) fn check_cpu_features() -> Result<(), String> {
     const HWCAP_ASIMHP: libc::c_ulong = 1 << 10; // FEAT_FP16 (asimdhp)
     const HWCAP_ASIMDDP: libc::c_ulong = 1 << 20; // FEAT_DotProd (asimddp)
     let hwcap = unsafe { libc::getauxval(libc::AT_HWCAP) };
@@ -567,7 +567,7 @@ fn check_cpu_features() -> Result<(), String> {
 }
 
 #[cfg(not(target_arch = "aarch64"))]
-fn check_cpu_features() -> Result<(), String> {
+pub(crate) fn check_cpu_features() -> Result<(), String> {
     Ok(())
 }
 

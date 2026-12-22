@@ -343,7 +343,25 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    // Called from Rust while a model test runs: the percent of the clip done,
+    // -1 when not known (batch model). The first call marks the start of the
+    // timed run.
+    public void onModelTestProgress(String modelPath, int percent) {
+        Log.d(TAG, "model test " + modelPath + ": " + percent + "%");
+    }
+
+    // Called from Rust once per testModelNative call: the info lines that
+    // ModelInfo.parse reads, or a non-empty error.
+    public void onModelTestResult(String modelPath, String info, String error) {
+        Log.i(TAG, "model test " + modelPath + ": "
+                + (error != null && !error.isEmpty() ? error : info));
+    }
+
     private native void initNative(MainActivity activity);
 
     private native void benchmarkNative(MainActivity activity, float[] samples, int length);
+
+    private native void testModelNative(String modelPath, float[] samples, int length);
+
+    private native void cancelModelTestNative();
 }
