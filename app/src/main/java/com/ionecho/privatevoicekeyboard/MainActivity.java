@@ -611,7 +611,6 @@ public class MainActivity extends AppCompatActivity {
         details.setVisibility(open ? View.VISIBLE : View.GONE);
         if (!open || details.getTag() != null) return;
         details.setTag(file);
-        alignLabels(row);
         showMeasured(row, file);
 
         long added = file.lastModified();
@@ -630,6 +629,7 @@ public class MainActivity extends AppCompatActivity {
         }, "model-header").start();
         showLanguages(row, file.getName(), result);
         showTranslation(row, file.getName(), result);
+        alignLabels(row);
     }
 
     /**
@@ -670,13 +670,17 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Gives every label of the details the width of the widest, so the values
-     * of the measured part start where the values of part 1 start.
+     * of the measured part start where the values of part 1 start. A hidden
+     * Typed language line does not count: only a model that can translate
+     * shows it, and its long label would narrow the values of the others.
      */
     private static void alignLabels(View row) {
         int unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
         int width = 0;
         for (int id : LABELED_LINES) {
-            View label = ((ViewGroup) row.findViewById(id)).getChildAt(0);
+            ViewGroup line = row.findViewById(id);
+            if (id == R.id.line_model_typed && line.getVisibility() == View.GONE) continue;
+            View label = line.getChildAt(0);
             label.measure(unspecified, unspecified);
             width = Math.max(width, label.getMeasuredWidth());
         }
