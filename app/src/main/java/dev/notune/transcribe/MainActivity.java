@@ -3,6 +3,7 @@ package dev.notune.transcribe;
 import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -10,6 +11,7 @@ import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.OpenableColumns;
@@ -37,6 +39,7 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
 import java.util.HashSet;
@@ -89,6 +92,8 @@ public class MainActivity extends AppCompatActivity {
     private static final Object IMPORT_ROW = new Object();
     /** The reference text of the test clip, once read. */
     private static String clipText;
+    /** True while the speed score runs for "Download other models". */
+    private boolean checkingSpeed;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -156,8 +161,7 @@ public class MainActivity extends AppCompatActivity {
         }
         findViewById(R.id.btn_setup_download).setOnClickListener(v ->
                 openUrl(ModelStore.RECOMMENDED_URL));
-        findViewById(R.id.btn_setup_other_models).setOnClickListener(v ->
-                openUrl(ModelStore.BROWSE_URL));
+        findViewById(R.id.btn_setup_other_models).setOnClickListener(v -> openOtherModels());
         findViewById(R.id.btn_setup_mic).setOnClickListener(v -> {
             if (setup != null && setup.micBlocked) {
                 openSettings(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -340,6 +344,56 @@ public class MainActivity extends AppCompatActivity {
         if (!tryStart(new Intent(Intent.ACTION_VIEW, Uri.parse(url)))) {
             snackbar(getString(R.string.models_no_browser));
         }
+    }
+
+    /**
+     * Step 1 "Download other models": measures the speed score on a worker
+     * thread (about 1 s, the link shows "Checking speed..." meanwhile), then
+     * opens the model site with the RAM and the score of this device.
+     */
+    private void openOtherModels() {
+        if (checkingSpeed) return;
+        checkingSpeed = true;
+        Button link = findViewById(R.id.btn_setup_other_models);
+        link.setText(R.string.setup_checking_speed);
+        link.setEnabled(false);
+        Context app = getApplicationContext();
+        // This activity may be gone by then: the worker does not keep it.
+        WeakReference<MainActivity> ref = new WeakReference<>(this);
+        new Thread(() -> {
+            String url = siteLink(app);
+            MainActivity activity = ref.get();
+            if (activity != null) activity.runOnUiThread(() -> activity.openSite(url));
+        }, "speed-score").start();
+    }
+
+    /** The model site link of this device; measures the speed score first and keeps the best. */
+    private static String siteLink(Context ctx) {
+        int score = 0;
+        try {
+            String fingerprint = Build.FINGERPRINT;
+            score = SpeedScore.best(SpeedScore.round(speedScoreNative()),
+                    ModelStore.readConfig(ctx, SpeedScore.FILE), fingerprint);
+            ModelStore.writeConfig(ctx, SpeedScore.FILE, SpeedScore.value(score, fingerprint));
+        } catch (RuntimeException | UnsatisfiedLinkError e) {
+            Log.w(TAG, "Cannot measure the speed score", e);
+        }
+        ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(ctx);
+        long advertised = memory != null
+                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                ? memory.advertisedMem : 0;
+        return SpeedScore.link(
+                SpeedScore.ramGb(advertised, memory != null ? memory.totalMem : 0), score);
+    }
+
+    /** Shows the link again and opens the model site, unless this activity is gone. */
+    private void openSite(String url) {
+        if (isFinishing() || isDestroyed()) return;
+        checkingSpeed = false;
+        Button link = findViewById(R.id.btn_setup_other_models);
+        link.setText(R.string.setup_other_models);
+        link.setEnabled(true);
+        openUrl(url);
     }
 
     /** Starts an activity; false if this device has none for the intent or refuses it. */
@@ -962,4 +1016,7 @@ public class MainActivity extends AppCompatActivity {
     private native void testModelNative(String modelPath, float[] samples, int length);
 
     native void cancelModelTestNative();
+
+    /** The device speed score (src/speed.rs), about 1 s: call it off the main thread. 0 or less = failed. */
+    private static native float speedScoreNative();
 }

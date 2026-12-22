@@ -10,6 +10,7 @@
     <string name="setup_model">Download and import a speech model</string>
     <string name="setup_model_caption">Nemotron 3.5 streaming - 40 languages</string>
     <string name="setup_other_models">Download other models</string>
+    <string name="setup_checking_speed">Checking speed...</string>
     <string name="setup_mic">Allow the microphone</string>
     <string name="setup_mic_desc">Audio stays on your device.</string>
     <string name="setup_allow">Allow</string>
