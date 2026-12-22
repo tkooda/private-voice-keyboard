@@ -160,12 +160,6 @@ button.small { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
 
 .meta { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: center; margin: 0.3rem 0; }
 
-code.sha {
-  font-size: 0.75rem;
-  overflow-wrap: anywhere;
-  user-select: all;
-}
-
 .filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));

@@ -14,7 +14,7 @@ const SOURCE = fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'js', 'm
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const reply = (data) => Promise.resolve({ ok: true, status: 200, headers: { get: () => '' }, json: () => Promise.resolve(data) });
-const entry = (name, size) => ({ type: 'file', path: name, size, lfs: { oid: 'sha-' + name } });
+const entry = (name, size) => ({ type: 'file', path: name, size, lfs: { oid: 'x' } });
 
 // The models component with one repository: names = its .gguf files in
 // repository order, tree = what the file tree call of the API returns.
@@ -60,7 +60,6 @@ test('Other sizes lists the other files, not the file behind Download, each with
   assert.equal(m.file, 'a-Q4_K_M.gguf');
   await openFiles(app, m);
   assert.equal(m.rec.path, 'a-Q4_K_M.gguf');
-  assert.equal(m.rec.sha256, 'sha-a-Q4_K_M.gguf');
   assert.equal(m.files.map((f) => f.path).join(), 'd-Q2_K.gguf,b-Q4_K_M.gguf,c-Q8_0.gguf');
   assert.equal(m.mainText, 'Balanced - Q4_K_M - ' + Fit.sizeText(900));
   assert.equal(m.files[0].text, 'Smallest, fastest - Q2_K - ' + Fit.sizeText(300));

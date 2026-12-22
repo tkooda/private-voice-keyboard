@@ -28,7 +28,7 @@
     <li><strong>Download</strong> a model file below.</li>
     <li>Open <strong>Private Voice Keyboard</strong> &gt; <strong>Your models</strong> &gt; <strong>+ Import model</strong> and pick the downloaded .gguf file.</li>
   </ol>
-  <p class="small muted">Optional: compare the SHA-256 of the downloaded file with the value shown here. Files and model cards are hosted on <a href="https://huggingface.co/handy-computer">Hugging Face</a>. Check each model's license before use.</p>
+  <p class="small muted">Files and model cards are hosted on <a href="https://huggingface.co/handy-computer">Hugging Face</a>. Check each model's license before use.</p>
 
   <noscript><p class="notice">This page needs JavaScript to list the models. You can also browse the models at <a href="https://huggingface.co/handy-computer">huggingface.co/handy-computer</a>.</p></noscript>
 
@@ -42,10 +42,6 @@
         <span x-text="r.choiceText"></span>
         <a :href="r.pageUrl" x-text="r.file"></a>
         <span class="pill" :class="r.sizeCls" x-show="r.sizePill" x-text="r.sizePill"></span>
-      </div>
-      <div class="meta small">
-        <span>SHA-256:</span> <code class="sha" x-text="r.sha256"></code>
-        <button type="button" class="small secondary" :data-sha="r.sha256" @click="copy">Copy</button>
       </div>
     </div>
   </template>
@@ -144,10 +140,6 @@
               <a :href="f.url">Download</a>
               <span x-text="f.text"></span>
               <span x-text="f.path"></span>
-            </div>
-            <div class="meta small">
-              <span>SHA-256:</span> <code class="sha" x-text="f.sha256"></code>
-              <button type="button" class="small secondary" :data-sha="f.sha256" @click="copy">Copy</button>
             </div>
           </div>
         </template>

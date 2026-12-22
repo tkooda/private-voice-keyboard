@@ -179,7 +179,7 @@
       var files = r.data.filter(function (e) {
         return e.type === 'file' && /\.gguf$/i.test(e.path) && e.lfs;
       }).map(function (e) {
-        return { path: e.path, size: e.size, sha256: e.lfs.oid };
+        return { path: e.path, size: e.size };
       });
       cacheSet(key, files);
       return files;
@@ -188,14 +188,14 @@
     m.error = '';
     p.then(function (files) {
       files = files.filter(function (f) {
-        return !!f && typeof f.path === 'string' && Number.isFinite(f.size) && typeof f.sha256 === 'string';
+        return !!f && typeof f.path === 'string' && Number.isFinite(f.size);
       });
       files.sort(function (a, b) { return a.size - b.size; });
       m.files = files.map(function (f) {
         return Object.assign({}, f, { text: '', sizeText: Fit.sizeText(f.size), url: fileUrl(m.id, f.path) });
       });
-      // The featured file is the file behind Download, so that its size and
-      // SHA-256 are those of the download; the tree sorted by size picks one
+      // The featured file is the file behind Download, so that its size is
+      // that of the download; the tree sorted by size picks one
       // only when it lacks that file.
       var file = m.files.filter(function (f) { return f.path === m.file; })[0];
       m.rec = file || pickFile(m.files);
@@ -371,19 +371,6 @@
         opened: function (e) {
           var m = this.m;
           if (e.target.open && !m.rec && !m.loading) loadFiles(m, this.ram);
-        },
-
-        copy: function (e) {
-          var btn = e.currentTarget;
-          var done = function (text) {
-            btn.textContent = text;
-            setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
-          };
-          try {
-            navigator.clipboard.writeText(btn.dataset.sha).then(function () { done('Copied'); }, function () { done('Copy failed'); });
-          } catch (err) {
-            done('Copy failed');
-          }
         }
       };
     });
