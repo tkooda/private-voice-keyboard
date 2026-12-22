@@ -167,7 +167,7 @@
     <string name="model_accuracy_label">Accuracy:</string>
     <string name="model_memory_label">Memory:</string>
     <string name="model_retest">Re-test</string>
-    <string name="model_testing">Testing model...</string>
+    <string name="model_testing">Testing model speed + accuracy...</string>
     <string name="model_test_no_memory">Not enough memory to test</string>
     <string name="model_cant_load">Can\'t load this model</string>
     <!-- No model available (F-Droid builds start without one) -->
