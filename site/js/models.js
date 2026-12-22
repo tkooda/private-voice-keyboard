@@ -296,7 +296,6 @@
             var archs = r[1];
             // With a speed score, speed is rated per model on this device.
             self.calibrated = dev.bench > 0;
-            if (self.calibrated) self.banner = Fit.bannerText(dev.ram, 'score ' + dev.bench);
             var items = r[0].filter(function (m) {
               return valid(m) && m.ggufs.length > 0 && !NON_ASR.test(m.arch || m.id);
             }).map(decorate);
@@ -313,7 +312,6 @@
               m.mainText = choiceText(m.file, size, m.sizeText, est);
               var need = Fit.benchNeeded(m.params, size, m.arch, m.streaming);
               m.speedCls = Fit.speedClass(need, dev.bench);
-              m.needText = dev.bench ? '' : Fit.needText(need);
               // Without a calibrated class, the pill shows the relative speed.
               m.rel = Fit.relSpeed(m.params, size, m.streaming);
               m.speedPill = Fit.speedPill(m.speedCls) || Fit.relSpeedPill(m.rel);

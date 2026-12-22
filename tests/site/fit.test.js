@@ -229,12 +229,6 @@ test('benchNeeded limits as the app colors Speed, with a 10% window', () => {
   assert.equal(Fit.speedClass(null, 40), '');
 });
 
-test('needText shows the score for Speed OK, rounded up', () => {
-  assert.equal(Fit.needText(Fit.benchNeeded(1.2e9, 0, 'parakeet', false)), 'Needs speed score 111+');
-  assert.equal(Fit.needText({ ok: 20, likely: 7 }), 'Needs speed score 20+');
-  assert.equal(Fit.needText(null), '');
-});
-
 test('sizeText uses binary units, as the app', () => {
   assert.equal(Fit.sizeText(495831520), '473 MB');
   assert.equal(Fit.sizeText(MIB), '1 MB');

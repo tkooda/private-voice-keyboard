@@ -125,12 +125,6 @@ var Fit = (function () {
     return bench >= need.ok ? 'ok' : bench >= need.likely ? 'likely' : 'too';
   }
 
-  // The card note for a visit without a score: "Needs speed score 20+", the
-  // score for 'ok'; '' without a needed score.
-  function needText(need) {
-    return need ? 'Needs speed score ' + Math.ceil(need.ok) + '+' : '';
-  }
-
   // Relative speed without device data, from the model size alone. The size
   // is the estimated file size, else the parameter count at Q4_K_M bits; a
   // streaming model counts as STREAMING_FACTOR of its size.
@@ -207,7 +201,6 @@ var Fit = (function () {
     sizeClass: sizeClass,
     benchNeeded: benchNeeded,
     speedClass: speedClass,
-    needText: needText,
     relSpeed: relSpeed,
     relSpeedPill: relSpeedPill,
     rank: rank,
