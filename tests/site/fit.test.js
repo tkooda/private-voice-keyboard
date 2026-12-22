@@ -51,7 +51,7 @@ test('recommend: the first three models of the pool that cover the language; Eng
   assert.deepEqual(names('en'), trio);
   assert.deepEqual(names(''), trio);
   const englishOnly = pool.filter((r) => r.languages.join() === 'en').map((r) => r.name);
-  for (const lang of ['zh', 'ja', 'ko', 'yue', 'ru', 'de', 'es', 'hi', 'th']) {
+  for (const lang of ['zh', 'ja', 'ko', 'yue', 'ru', 'de', 'es', 'fr', 'it', 'pt', 'nl', 'pl', 'uk', 'hi', 'ar', 'tr', 'vi', 'th']) {
     const got = Fit.recommend(pool, lang);
     assert.ok(got.length <= 3, lang);
     for (const r of got) {
@@ -61,6 +61,14 @@ test('recommend: the first three models of the pool that cover the language; Eng
   }
   assert.ok(names('zh').includes('SenseVoice Small'));
   assert.ok(names('ru').includes('GigaAM v4'));
+  // Non-commercial models are recommended too.
+  assert.equal(Fit.recommend(pool, 'en')[1].repo, 'handy-computer/granite-speech-5.0-470m-turboctc-nc-gguf');
+  assert.deepEqual(names('de'), ['Nemotron Unified 0.6B', 'GigaAM Multilingual v2', 'Canary 180M Flash']);
+  assert.deepEqual(names('ja'), ['Nemotron 3.5 Streaming 0.6B', 'SenseVoice Small', 'Moonshine Base Japanese']);
+  assert.ok(Fit.recommend(pool, 'de')[0].streaming);
+  // "for" limits a model to some of its languages.
+  assert.ok(!names('ko').includes('SenseVoice Small'));
+  for (const r of pool) for (const l of r.for) assert.ok(r.languages.includes(l), r.name + ': ' + l);
   assert.deepEqual(names('th'), []);
   assert.deepEqual(Fit.recommend(null, 'en'), []);
 });

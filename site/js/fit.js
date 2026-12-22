@@ -61,11 +61,14 @@ var Fit = (function () {
   }
 
   // The recommended models for a language ('' = unknown, taken as English):
-  // the first three of the pool (in file order) whose languages include it.
+  // the first three of the pool (in file order) recommended for it (in "for",
+  // else in languages) whose languages include it.
   function recommend(pool, lang) {
     var l = lang || 'en';
     return (Array.isArray(pool) ? pool : []).filter(function (r) {
-      return !!r && Array.isArray(r.languages) && r.languages.indexOf(l) >= 0;
+      var picks = r && Array.isArray(r.for) ? r.for : r && r.languages;
+      return !!r && Array.isArray(r.languages) && r.languages.indexOf(l) >= 0 &&
+        Array.isArray(picks) && picks.indexOf(l) >= 0;
     }).slice(0, 3);
   }
 
