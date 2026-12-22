@@ -217,6 +217,7 @@ test('A card shows the speed class pill, and the Model speed filter is at-least'
   const m = app.all[0];
   assert.equal(m.speedLevel, 4);
   assert.equal(m.speedPill, 'Speed: Very slow');
+  assert.equal(m.speedCls, 'too');
   assert.equal(app.speed, '');
   const n = (v) => { app.setSpeed({ target: { value: v } }); return app.filtered.length; };
   assert.equal(n(''), 1);
@@ -234,7 +235,7 @@ test('With a device score, the Model speed filter is preset and cards show no pe
   const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16&bench=27', cal);
   assert.equal(app.speed, '1');
   assert.equal(app.banner, 'Your device has 16 GB RAM, and its CPU score (27) likely needs models that are "Fast" or better.');
-  assert.equal(app.all[0].speedCls, undefined);
+  assert.equal(app.all[0].speedCls, 'too');
   assert.equal(app.all[0].speedPill, 'Speed: Very slow');
   const none = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16', cal);
   assert.equal(none.speed, '');
@@ -249,6 +250,7 @@ test('Recommended cards show Streaming, Speed and RAM pills; RAM amount when the
   assert.equal(s.streamPill, '');
   assert.match(n.sizePill, /^RAM: ~\d+ MB$/);
   assert.equal(p.speedPill, 'Speed: Very fast');
+  assert.equal(p.speedCls, 'vsmall');
   assert.match(n.speedPill, /^Speed: /);
   const known = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8', [], list);
   assert.match(known.recommended[2].sizePill, /^RAM: Very small \(0\.\d GB\)$/);

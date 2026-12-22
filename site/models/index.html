@@ -42,8 +42,8 @@
         <span x-text="r.choiceText"></span>
         <a :href="r.pageUrl" x-text="r.file"></a>
         <span class="pills">
-          <span class="pill neutral" x-show="r.streamPill" x-text="r.streamPill"></span>
-          <span class="pill neutral" x-show="r.speedPill" x-text="r.speedPill"></span>
+          <span class="pill vsmall" x-show="r.streamPill" x-text="r.streamPill"></span>
+          <span class="pill" :class="r.speedCls" x-show="r.speedPill" x-text="r.speedPill"></span>
           <span class="pill" :class="r.sizeCls" x-show="r.sizePill" x-text="r.sizePill"></span>
         </span>
       </div>
@@ -136,8 +136,8 @@
       <p class="small muted" x-show="m.langText" x-text="m.langText"></p>
       <div class="meta small">
         <span class="pills">
-          <span class="pill neutral" x-show="m.streaming" x-text="m.streamPill"></span>
-          <span class="pill neutral" x-show="m.speedPill" x-text="m.speedPill"></span>
+          <span class="pill vsmall" x-show="m.streaming" x-text="m.streamPill"></span>
+          <span class="pill" :class="m.speedCls" x-show="m.speedPill" x-text="m.speedPill"></span>
           <span class="pill" :class="m.sizeCls" x-show="m.sizePill" x-text="m.sizePill"></span>
         </span>
         <span class="actions">

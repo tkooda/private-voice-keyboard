@@ -245,6 +245,11 @@ var Fit = (function () {
     return label ? 'Speed: ' + label : '';
   }
 
+  // The pill class (same 5-step ramp as the RAM pill) of a speed level: Very fast = vsmall, Very slow = too.
+  function speedClass(level) {
+    return CLASSES[level] || '';
+  }
+
   return {
     parseHash: parseHash,
     engineName: engineName,
@@ -258,6 +263,7 @@ var Fit = (function () {
     speedLevel: speedLevel,
     speedLabel: speedLabel,
     speedPill: speedPill,
+    speedClass: speedClass,
     speedPreset: speedPreset,
     levelFilter: levelFilter,
     comparator: comparator,

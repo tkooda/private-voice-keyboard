@@ -267,6 +267,7 @@ test('pill texts', () => {
   assert.equal(Fit.sizePill('', 0.9 * GIB), 'RAM: ~922 MB');
   assert.equal(Fit.sizePill('', 0), '');
   assert.deepEqual([0, 4, -1].map(Fit.speedPill), ['Speed: Very fast', 'Speed: Very slow', '']);
+  assert.deepEqual([0, 1, 2, 3, 4, -1].map(Fit.speedClass), ['vsmall', 'small', 'medium', 'large', 'too', '']);
   assert.equal(Fit.sizePill('constructor'), '');
 });
 

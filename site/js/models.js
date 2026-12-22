@@ -267,6 +267,7 @@
                 sizeCls: cls,
                 sizePill: Fit.sizePill(cls, Fit.memoryOf(r.size)),
                 speedPill: Fit.speedPill(Fit.speedLevel(Fit.benchNeeded(null, r.size, r.arch, r.streaming))),
+                speedCls: Fit.speedClass(Fit.speedLevel(Fit.benchNeeded(null, r.size, r.arch, r.streaming))),
                 streamPill: r.streaming ? 'Streaming' : ''
               });
             });
@@ -315,6 +316,7 @@
               m.speedNeed = need ? need.ok : 0;
               m.memBytes = Fit.memoryOf(size);
               m.speedPill = Fit.speedPill(m.speedLevel);
+              m.speedCls = Fit.speedClass(m.speedLevel);
             });
             var counts = {};
             items.forEach(function (m) {
