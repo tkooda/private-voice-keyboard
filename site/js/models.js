@@ -204,7 +204,7 @@
           }
 
           var cached = cacheGet('pvk-models');
-          var list = cached ? Promise.resolve(cached) : fetchAll(LIST_URL, []).then(function (items) {
+          var list = Array.isArray(cached) ? Promise.resolve(cached) : fetchAll(LIST_URL, []).then(function (items) {
             cacheSet('pvk-models', items);
             return items;
           });
@@ -225,6 +225,8 @@
             }).sort(function (a, b) { return a.label.localeCompare(b.label); });
             self.all = items;
           }, function (e) {
+            self.error = e.message;
+          }).catch(function (e) {
             self.error = e.message;
           }).then(function () {
             self.loading = false;
