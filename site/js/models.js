@@ -1,0 +1,288 @@
+// Model list for the models page. All requests go from the browser to the
+// Hugging Face API; results are cached in localStorage for 6 hours.
+'use strict';
+
+(function () {
+  var HF = 'https://huggingface.co';
+  var LIST_URL = HF + '/api/models?filter=transcribe.cpp&pipeline_tag=automatic-speech-recognition&limit=100' +
+    ['gguf', 'tags', 'siblings', 'downloads', 'author'].map(function (e) { return '&expand%5B%5D=' + e; }).join('');
+  var TTL = 6 * 60 * 60 * 1000;
+  var PAGE = 50;
+  var OFFICIAL = 'handy-computer';
+  // Archs that do not turn speech into text (VAD, diarization, language ID, turn detection).
+  var NON_ASR = /vad|diariz|lang.?id|sortformer|ecapa|silero|smart.?turn/i;
+  var STREAMING_ARCHS = ['moonshine_streaming', 'voxtral_realtime'];
+
+  var langNames = null;
+  try { langNames = new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' }); } catch (e) { /* old browser */ }
+
+  function langName(code) {
+    if (!langNames) return /^[a-z]{2}$/.test(code) ? code : '';
+    try { return langNames.of(code) || ''; } catch (e) { return ''; }
+  }
+
+  function cacheGet(key) {
+    try {
+      var v = JSON.parse(localStorage.getItem(key));
+      if (v && Date.now() - v.t < TTL) return v.d;
+    } catch (e) { /* storage blocked or bad data */ }
+    return null;
+  }
+
+  function cacheSet(key, d) {
+    try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d: d })); } catch (e) { /* full or blocked */ }
+  }
+
+  function fetchJson(url) {
+    return fetch(url, { credentials: 'omit' }).then(function (res) {
+      if (res.status === 429) throw new Error('Hugging Face is limiting requests from your network right now. Wait a few minutes, then reload this page.');
+      if (!res.ok) throw new Error('Hugging Face returned an error (HTTP ' + res.status + '). Try again later.');
+      return res.json().then(function (data) { return { data: data, link: res.headers.get('Link') || '' }; });
+    }, function () {
+      throw new Error('Could not reach huggingface.co. Check your connection, or try again later.');
+    });
+  }
+
+  function nextLink(link) {
+    var m = /<([^>]+)>;\s*rel="next"/.exec(link);
+    return m && m[1].indexOf(HF + '/') === 0 ? m[1] : null;
+  }
+
+  function fetchAll(url, acc) {
+    return fetchJson(url).then(function (r) {
+      acc = acc.concat(r.data.map(slim));
+      var next = nextLink(r.link);
+      return next ? fetchAll(next, acc) : acc;
+    });
+  }
+
+  // Keep only what the page needs, so the cache stays small.
+  function slim(m) {
+    var tags = m.tags || [];
+    var license = '';
+    var langs = [];
+    tags.forEach(function (t) {
+      if (t.indexOf('license:') === 0) license = t.slice(8);
+      else if (/^[a-z]{2,3}$/.test(t)) langs.push(t);
+    });
+    var arch = (m.gguf && m.gguf.architecture) || '';
+    return {
+      id: m.id,
+      author: m.author || m.id.split('/')[0],
+      arch: arch,
+      params: (m.gguf && m.gguf.total) || 0,
+      license: license,
+      langs: langs,
+      streaming: tags.indexOf('streaming') >= 0 || STREAMING_ARCHS.indexOf(arch) >= 0,
+      ggufs: (m.siblings || []).filter(function (s) { return /\.gguf$/i.test(s.rfilename); }).length,
+      downloads: m.downloads || 0
+    };
+  }
+
+  function sizeText(bytes) {
+    if (bytes >= 1e9) return (bytes / 1e9).toFixed(2) + ' GB';
+    return Math.round(bytes / 1e6) + ' MB';
+  }
+
+  function paramsText(n) {
+    if (!n) return '';
+    if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B params';
+    return Math.round(n / 1e6) + 'M params';
+  }
+
+  function repoPath(id) {
+    return id.split('/').map(encodeURIComponent).join('/');
+  }
+
+  function fileUrl(id, path) {
+    return HF + '/' + repoPath(id) + '/resolve/main/' + repoPath(path) + '?download=true';
+  }
+
+  // One recommended file: Q4_K_M, else Q8_0, else the smallest.
+  function pickFile(files) {
+    var byName = function (re) { return files.filter(function (f) { return re.test(f.path); })[0]; };
+    return byName(/q4_k_m/i) || byName(/q8_0/i) || files[0] || null;
+  }
+
+  function decorate(m) {
+    var names = m.langs.map(langName).filter(Boolean);
+    return Object.assign({}, m, {
+      pageUrl: HF + '/' + repoPath(m.id),
+      official: m.author === OFFICIAL,
+      sourceText: m.author === OFFICIAL ? 'Official' : 'Community',
+      typeText: m.streaming ? 'Streaming' : 'Batch',
+      archText: m.arch,
+      paramsText: paramsText(m.params),
+      licenseText: m.license ? 'License: ' + m.license : 'License: unknown',
+      nc: /(^|-)nc(-|$)/i.test(m.license),
+      langNames: names,
+      langText: names.length > 8 ? names.slice(0, 8).join(', ') + ' and ' + (names.length - 8) + ' more' : names.join(', '),
+      search: (m.id + ' ' + m.arch + ' ' + m.license + ' ' + m.langs.join(' ') + ' ' + names.join(' ')).toLowerCase(),
+      unsupported: false,
+      loading: false,
+      error: '',
+      files: [],
+      rec: null,
+      hasMore: false
+    });
+  }
+
+  function loadFiles(m) {
+    var key = 'pvk-tree-' + m.id;
+    var cached = cacheGet(key);
+    var p = cached ? Promise.resolve(cached) : fetchJson(HF + '/api/models/' + repoPath(m.id) + '/tree/main?recursive=true').then(function (r) {
+      var files = r.data.filter(function (e) {
+        return e.type === 'file' && /\.gguf$/i.test(e.path) && e.lfs;
+      }).map(function (e) {
+        return { path: e.path, size: e.size, sha256: e.lfs.oid };
+      });
+      cacheSet(key, files);
+      return files;
+    });
+    m.loading = true;
+    m.error = '';
+    p.then(function (files) {
+      files.sort(function (a, b) { return a.size - b.size; });
+      m.files = files.map(function (f) {
+        return Object.assign({}, f, { sizeText: sizeText(f.size), url: fileUrl(m.id, f.path) });
+      });
+      m.rec = pickFile(m.files);
+      m.hasMore = m.files.length > 1;
+      if (!m.rec) m.error = 'No .gguf file found in this repository.';
+    }, function (e) {
+      m.error = e.message;
+    }).then(function () {
+      m.loading = false;
+    });
+  }
+
+  document.addEventListener('alpine:init', function () {
+    window.Alpine.data('models', function () {
+      return {
+        all: [],
+        recommended: [],
+        languages: [],
+        compat: null,
+        engineNote: '',
+        loading: true,
+        error: '',
+        q: '',
+        lang: '',
+        size: 0,
+        source: '',
+        kind: '',
+        showAll: false,
+        limit: PAGE,
+
+        init: function () {
+          var self = this;
+          var engine = new URLSearchParams(location.search).get('engine') || '';
+          fetch('/recommended.json').then(function (r) { return r.json(); }).then(function (list) {
+            self.recommended = list.map(function (r) {
+              return Object.assign({}, r, {
+                url: fileUrl(r.repo, r.file),
+                pageUrl: HF + '/' + repoPath(r.repo),
+                sizeText: sizeText(r.size)
+              });
+            });
+          }).catch(function () { /* list below still works */ });
+
+          var compat = Promise.resolve(null);
+          if (/^[a-z0-9][a-z0-9.-]{0,63}$/.test(engine)) {
+            compat = fetch('/compat/' + engine + '.json').then(function (r) {
+              if (!r.ok) throw new Error();
+              return r.json();
+            }).then(function (c) {
+              self.compat = c.archs;
+              return c.archs;
+            }).catch(function () {
+              self.engineNote = 'Unknown app version "' + engine + '". Showing all models; some may not load.';
+              return null;
+            });
+          } else if (engine) {
+            self.engineNote = 'Unknown app version. Showing all models; some may not load.';
+          }
+
+          var cached = cacheGet('pvk-models');
+          var list = cached ? Promise.resolve(cached) : fetchAll(LIST_URL, []).then(function (items) {
+            cacheSet('pvk-models', items);
+            return items;
+          });
+
+          Promise.all([list, compat]).then(function (r) {
+            var archs = r[1];
+            var items = r[0].filter(function (m) {
+              return m.ggufs > 0 && !NON_ASR.test(m.arch || m.id);
+            }).map(decorate);
+            items.forEach(function (m) { m.unsupported = !!archs && archs.indexOf(m.arch) < 0; });
+            items.sort(function (a, b) { return b.downloads - a.downloads; });
+            var counts = {};
+            items.forEach(function (m) {
+              m.langs.forEach(function (c) { if (langName(c)) counts[c] = (counts[c] || 0) + 1; });
+            });
+            self.languages = Object.keys(counts).map(function (c) {
+              return { code: c, label: langName(c) + ' (' + counts[c] + ')' };
+            }).sort(function (a, b) { return a.label.localeCompare(b.label); });
+            self.all = items;
+          }, function (e) {
+            self.error = e.message;
+          }).then(function () {
+            self.loading = false;
+          });
+        },
+
+        get filtered() {
+          var self = this;
+          var words = this.q.toLowerCase().split(/\s+/).filter(Boolean);
+          return this.all.filter(function (m) {
+            if (m.unsupported && !self.showAll) return false;
+            if (self.lang && m.langs.indexOf(self.lang) < 0) return false;
+            if (self.size && !(m.params && m.params < self.size)) return false;
+            if (self.source === 'official' && !m.official) return false;
+            if (self.source === 'community' && m.official) return false;
+            if (self.kind === 'streaming' && !m.streaming) return false;
+            if (self.kind === 'batch' && m.streaming) return false;
+            return words.every(function (w) { return m.search.indexOf(w) >= 0; });
+          });
+        },
+
+        get shown() { return this.filtered.slice(0, this.limit); },
+        get hasMore() { return this.filtered.length > this.limit; },
+
+        get countText() {
+          if (this.loading || this.error) return '';
+          var n = this.filtered.length;
+          var hidden = this.showAll ? 0 : this.all.filter(function (m) { return m.unsupported; }).length;
+          return n + (n === 1 ? ' model' : ' models') +
+            (hidden ? '. ' + hidden + ' more are hidden because your app version cannot load them.' : '.');
+        },
+
+        setQ: function (e) { this.q = e.target.value; this.limit = PAGE; },
+        setLang: function (e) { this.lang = e.target.value; this.limit = PAGE; },
+        setSize: function (e) { this.size = Number(e.target.value) || 0; this.limit = PAGE; },
+        setSource: function (e) { this.source = e.target.value; this.limit = PAGE; },
+        setKind: function (e) { this.kind = e.target.value; this.limit = PAGE; },
+        setShowAll: function (e) { this.showAll = e.target.checked; this.limit = PAGE; },
+        more: function () { this.limit += PAGE; },
+
+        opened: function (e) {
+          var m = this.m;
+          if (e.target.open && !m.rec && !m.loading) loadFiles(m);
+        },
+
+        copy: function (e) {
+          var btn = e.currentTarget;
+          var done = function (text) {
+            btn.textContent = text;
+            setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+          };
+          try {
+            navigator.clipboard.writeText(btn.dataset.sha).then(function () { done('Copied'); }, function () { done('Copy failed'); });
+          } catch (err) {
+            done('Copy failed');
+          }
+        }
+      };
+    });
+  });
+})();

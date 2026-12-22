@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://huggingface.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>IonEcho Private Voice Keyboard</title>
+<meta name="description" content="An offline voice keyboard for Android. Speech is turned into text on your phone. No internet permission, no account, open source.">
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/">Private Voice Keyboard</a>
+  <nav><a href="/">Home</a><a href="/models/">Models</a><a href="https://github.com/tkooda/private-voice-keyboard">Source</a></nav>
+</header>
+<main>
+  <h1>IonEcho Private Voice Keyboard</h1>
+  <p class="lead">A voice keyboard for Android that works offline. Your speech is turned into text on your phone. Nothing is sent anywhere.</p>
+
+  <ul>
+    <li><strong>No internet permission.</strong> The app can only use the microphone. Audio cannot leave your phone.</li>
+    <li><strong>No account, no ads, no tracking.</strong></li>
+    <li><strong>Works in any app.</strong> Use the built-in voice keyboard, or tap the microphone on the keyboard you already use.</li>
+    <li><strong>Live text</strong> while you speak with a streaming model.</li>
+    <li><strong>Open source</strong> under the MIT license.</li>
+  </ul>
+
+  <h2>Install</h2>
+  <p>Android 8.0 or newer.</p>
+  <div class="buttons">
+    <a class="button" href="https://play.google.com/store/apps/details?id=com.ionecho.privatevoicekeyboard">Google Play</a>
+    <span class="button disabled" aria-disabled="true">F-Droid (coming soon)</span>
+    <a class="button secondary" href="obtainium://add/https://github.com/tkooda/private-voice-keyboard">Add to Obtainium</a>
+    <a class="button secondary" href="https://github.com/tkooda/private-voice-keyboard/releases/latest">Download APK</a>
+  </div>
+  <p class="small muted">Obtainium: if the button does not open the app, add this URL in Obtainium by hand: <code>https://github.com/tkooda/private-voice-keyboard</code></p>
+
+  <h2>Get a speech model</h2>
+  <p>The app does not include a speech model, and it cannot download one because it has no internet permission. Download a model file in your browser, then import it in the app.</p>
+  <div class="buttons"><a class="button" href="/models/">Browse speech models</a></div>
+
+  <h2>Source code</h2>
+  <p>Source code, releases and issues are on <a href="https://github.com/tkooda/private-voice-keyboard">GitHub</a>.</p>
+  <p>This app is a fork of <a href="https://github.com/notune/android_transcribe_app">Offline Voice Input</a> by notune (MIT license). Many thanks to the upstream author. Speech recognition runs on <a href="https://github.com/handy-computer/transcribe.cpp">transcribe.cpp</a>.</p>
+
+  <h2>Privacy</h2>
+  <p>This website sets no cookies and has no analytics. The <a href="/models/">models page</a> sends requests from your browser directly to huggingface.co to list the models, and the downloads come from huggingface.co. The models page keeps a copy of the model list in your browser storage for 6 hours.</p>
+</main>
+<footer>
+  <p>IonEcho Private Voice Keyboard. MIT license. Not affiliated with Hugging Face.</p>
+</footer>
+</body>
+</html>

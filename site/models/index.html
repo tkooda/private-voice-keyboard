@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://huggingface.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Speech models - IonEcho Private Voice Keyboard</title>
+<meta name="description" content="Speech models for IonEcho Private Voice Keyboard, with direct download links.">
+<link rel="stylesheet" href="/css/site.css">
+<script src="/js/models.js" defer></script>
+<!-- Alpine.js 3.14.9, CSP build (@alpinejs/csp), self-hosted -->
+<script src="/js/alpine.min.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">Private Voice Keyboard</a>
+  <nav><a href="/">Home</a><a href="/models/">Models</a><a href="https://github.com/tkooda/private-voice-keyboard">Source</a></nav>
+</header>
+<main x-data="models">
+  <h1>Speech models</h1>
+  <p>The app needs one speech model file (.gguf). The app has no internet permission, so you download the model in your browser.</p>
+  <ol class="steps">
+    <li><strong>Download</strong> a model file below.</li>
+    <li>Open <strong>Private Voice Keyboard</strong> &gt; <strong>Manage speech models</strong> &gt; <strong>Import model file (.gguf)</strong> and pick the downloaded .gguf file.</li>
+  </ol>
+  <p class="small muted">Optional: compare the SHA-256 of the downloaded file with the value shown here. Files and model cards are hosted on <a href="https://huggingface.co/handy-computer">Hugging Face</a>. Check each model's license before use.</p>
+
+  <noscript><p class="notice">This page needs JavaScript to list the models. You can also browse the models at <a href="https://huggingface.co/handy-computer">huggingface.co/handy-computer</a>.</p></noscript>
+
+  <h2>Recommended</h2>
+  <template x-for="r in recommended" :key="r.repo">
+    <div class="card">
+      <h3 x-text="r.name"></h3>
+      <p class="muted small" x-text="r.note"></p>
+      <div class="meta small">
+        <a :href="r.url" class="button">Download</a>
+        <span x-text="r.sizeText"></span>
+        <a :href="r.pageUrl" x-text="r.file"></a>
+      </div>
+      <div class="meta small">
+        <span>SHA-256:</span> <code class="sha" x-text="r.sha256"></code>
+        <button type="button" class="small secondary" :data-sha="r.sha256" @click="copy">Copy</button>
+      </div>
+    </div>
+  </template>
+
+  <h2>All models</h2>
+  <p class="notice" x-show="engineNote" x-text="engineNote" x-cloak></p>
+
+  <div class="filters">
+    <label>Search
+      <input type="search" placeholder="Name, type, language" @input="setQ">
+    </label>
+    <label>Language
+      <select @change="setLang">
+        <option value="">Any</option>
+        <template x-for="l in languages" :key="l.code">
+          <option :value="l.code" x-text="l.label"></option>
+        </template>
+      </select>
+    </label>
+    <label>Size
+      <select @change="setSize">
+        <option value="">Any</option>
+        <option value="300000000">Under 300M parameters</option>
+        <option value="1000000000">Under 1B parameters</option>
+        <option value="3000000000">Under 3B parameters</option>
+      </select>
+    </label>
+    <label>Source
+      <select @change="setSource">
+        <option value="">Any</option>
+        <option value="official">Official (handy-computer)</option>
+        <option value="community">Community</option>
+      </select>
+    </label>
+    <label>Type
+      <select @change="setKind">
+        <option value="">Any</option>
+        <option value="streaming">Streaming (live text)</option>
+        <option value="batch">Batch</option>
+      </select>
+    </label>
+    <label class="check" x-show="compat" x-cloak>
+      <input type="checkbox" @change="setShowAll"> Show models your app cannot load
+    </label>
+  </div>
+
+  <p x-show="loading">Loading the model list from Hugging Face...</p>
+  <div class="notice" x-show="error" x-cloak>
+    <p x-text="error"></p>
+    <p>You can also browse the models at <a href="https://huggingface.co/handy-computer">huggingface.co/handy-computer</a>.</p>
+  </div>
+  <p class="muted small" x-show="countText" x-text="countText" x-cloak></p>
+
+  <template x-for="m in shown" :key="m.id">
+    <div class="card">
+      <h3><a :href="m.pageUrl" x-text="m.id"></a></h3>
+      <div class="meta small">
+        <span class="badge" x-text="m.sourceText"></span>
+        <span class="badge" x-text="m.typeText"></span>
+        <span class="badge" x-show="m.archText" x-text="m.archText"></span>
+        <span class="badge" x-show="m.paramsText" x-text="m.paramsText"></span>
+        <span class="badge" x-text="m.licenseText"></span>
+        <span class="badge nc" x-show="m.nc">Non-commercial</span>
+        <span class="badge nc" x-show="m.unsupported">Not supported by your app</span>
+      </div>
+      <p class="small muted" x-show="m.langText" x-text="m.langText"></p>
+      <details @toggle="opened">
+        <summary>Download</summary>
+        <p class="small" x-show="m.loading">Loading files...</p>
+        <p class="small notice" x-show="m.error" x-text="m.error"></p>
+        <template x-if="m.rec">
+          <div>
+            <div class="file">
+              <div class="meta small">
+                <a :href="m.rec.url" class="button">Download</a>
+                <span x-text="m.rec.sizeText"></span>
+                <span x-text="m.rec.path"></span>
+              </div>
+              <div class="meta small">
+                <span>SHA-256:</span> <code class="sha" x-text="m.rec.sha256"></code>
+                <button type="button" class="small secondary" :data-sha="m.rec.sha256" @click="copy">Copy</button>
+              </div>
+            </div>
+            <details x-show="m.hasMore">
+              <summary class="small">Show all versions</summary>
+              <template x-for="f in m.files" :key="f.path">
+                <div class="file">
+                  <div class="meta small">
+                    <a :href="f.url">Download</a>
+                    <span x-text="f.sizeText"></span>
+                    <span x-text="f.path"></span>
+                  </div>
+                  <div class="meta small">
+                    <span>SHA-256:</span> <code class="sha" x-text="f.sha256"></code>
+                    <button type="button" class="small secondary" :data-sha="f.sha256" @click="copy">Copy</button>
+                  </div>
+                </div>
+              </template>
+            </details>
+          </div>
+        </template>
+      </details>
+    </div>
+  </template>
+
+  <div class="buttons" x-show="hasMore" x-cloak>
+    <button type="button" class="secondary" @click="more">Show more</button>
+  </div>
+</main>
+<footer>
+  <p>Model list from the Hugging Face API, cached in your browser for 6 hours. This site sets no cookies and has no analytics. Not affiliated with Hugging Face.</p>
+</footer>
+</body>
+</html>

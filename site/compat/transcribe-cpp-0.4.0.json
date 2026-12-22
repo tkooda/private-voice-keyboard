@@ -1,0 +1,23 @@
+{
+  "engine": "transcribe-cpp-0.4.0",
+  "archs": [
+    "canary",
+    "canary_qwen",
+    "cohere_asr",
+    "funasr_nano",
+    "gigaam",
+    "granite_speech",
+    "granite_speech5_ctc",
+    "granite_speech_nar",
+    "medasr",
+    "moonshine",
+    "moonshine_streaming",
+    "moss",
+    "parakeet",
+    "qwen3_asr",
+    "sensevoice",
+    "voxtral",
+    "voxtral_realtime",
+    "whisper"
+  ]
+}
