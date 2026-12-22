@@ -139,7 +139,7 @@ static ONE_RUN: Mutex<()> = Mutex::new(());
 /// Measures the speed score of this device in about 1 s (call it off the
 /// main thread): giga multiply-adds per second, or -1 when it failed.
 #[no_mangle]
-pub unsafe extern "system" fn Java_dev_notune_transcribe_MainActivity_speedScoreNative(
+pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_MainActivity_speedScoreNative(
     _env: JNIEnv,
     _class: JClass,
 ) -> jfloat {

@@ -1,0 +1,127 @@
+package com.ionecho.privatevoicekeyboard;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import java.util.Locale;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+public class ModelImportTest {
+
+    private static final long MB = 1048576;
+    private static final long GB = 1073741824;
+
+    private Locale locale;
+
+    @Before
+    public void setUp() {
+        locale = Locale.getDefault();
+        Locale.setDefault(Locale.US);
+    }
+
+    @After
+    public void tearDown() {
+        Locale.setDefault(locale);
+    }
+
+    @Test
+    public void fileNameKeepsAGgufName() {
+        assertEquals("model.gguf", ModelImport.fileName("model.gguf"));
+        assertEquals("Model-Q4_K_M.GGUF", ModelImport.fileName("Model-Q4_K_M.GGUF"));
+        assertEquals("my model (1).gguf", ModelImport.fileName("my model (1).gguf"));
+        assertEquals(".hidden.gguf", ModelImport.fileName(".hidden.gguf"));
+    }
+
+    @Test
+    public void fileNameKeepsTheLastPathSegment() {
+        assertEquals("x.gguf", ModelImport.fileName("../x.gguf"));
+        assertEquals("x.gguf", ModelImport.fileName("../../files/x.gguf"));
+        assertEquals("b.gguf", ModelImport.fileName("/sdcard/Download/b.gguf"));
+    }
+
+    @Test
+    public void fileNameRejectsWhatIsNotASafeGgufName() {
+        assertNull(ModelImport.fileName(null));
+        assertNull(ModelImport.fileName(""));
+        assertNull(ModelImport.fileName("notes.txt"));
+        assertNull(ModelImport.fileName("model.gguf.part"));
+        assertNull(ModelImport.fileName("dir/"));
+        // Empty stem.
+        assertNull(ModelImport.fileName(".gguf"));
+        assertNull(ModelImport.fileName("dir/.GGUF"));
+        // Backslash, "..", control characters.
+        assertNull(ModelImport.fileName("..\\x.gguf"));
+        assertNull(ModelImport.fileName("a\\b.gguf"));
+        assertNull(ModelImport.fileName("x..gguf"));
+        assertNull(ModelImport.fileName("a..b.gguf"));
+        assertNull(ModelImport.fileName("a\nb.gguf"));
+        assertNull(ModelImport.fileName("a\u0000b.gguf"));
+        assertNull(ModelImport.fileName("a\u007fb.gguf"));
+        assertNull(ModelImport.fileName("a\u0085b.gguf"));
+    }
+
+    @Test
+    public void spaceNeededKeepsAMargin() {
+        assertEquals(495831520L + 64 * MB, ModelImport.spaceNeeded(495831520L));
+    }
+
+    @Test
+    public void copyPercent() {
+        assertEquals(0, ModelImport.copyPercent(0, 200));
+        assertEquals(49, ModelImport.copyPercent(99, 200));
+        assertEquals(100, ModelImport.copyPercent(200, 200));
+        // A provider that reported too small a size.
+        assertEquals(100, ModelImport.copyPercent(300, 200));
+        // Size not known.
+        assertEquals(-1, ModelImport.copyPercent(100, -1));
+        assertEquals(-1, ModelImport.copyPercent(100, 0));
+        assertEquals(50, ModelImport.copyPercent(1L << 40, 1L << 41));
+    }
+
+    @Test
+    public void copyCompleteNeedsTheWholeFile() {
+        assertTrue(ModelImport.copyComplete(200, 200));
+        assertTrue(ModelImport.copyComplete(300, 200));
+        assertFalse(ModelImport.copyComplete(199, 200));
+        // An empty stream is no model, whatever the size.
+        assertFalse(ModelImport.copyComplete(0, 0));
+        assertFalse(ModelImport.copyComplete(0, -1));
+        // Size not known: any bytes.
+        assertTrue(ModelImport.copyComplete(1, -1));
+    }
+
+    @Test
+    public void sizeTextUsesBinaryMegabytes() {
+        // The recommended model: 472.86 MB, not the 496 MB of decimal units.
+        assertEquals("473 MB", ModelImport.sizeText(495831520L));
+        assertEquals("0 MB", ModelImport.sizeText(0));
+        assertEquals("0 MB", ModelImport.sizeText(MB / 2 - 1));
+        assertEquals("1 MB", ModelImport.sizeText(MB / 2));
+        assertEquals("1 MB", ModelImport.sizeText(MB));
+        assertEquals("610 MB", ModelImport.sizeText(624640L * 1024));
+        assertEquals("1023 MB", ModelImport.sizeText(1023 * MB));
+    }
+
+    @Test
+    public void sizeTextUsesGigabytesFrom1024Megabytes() {
+        // 1023.5 MB rounds to 1024 MB: shown as 1 GB, never as "1024 MB".
+        assertEquals("1 GB", ModelImport.sizeText(1023 * MB + MB / 2));
+        assertEquals("1 GB", ModelImport.sizeText(GB));
+        assertEquals("1.2 GB", ModelImport.sizeText(GB + GB / 5));
+        assertEquals("1.5 GB", ModelImport.sizeText(GB + GB / 2));
+        assertEquals("2 GB", ModelImport.sizeText(2 * GB - MB));
+        assertEquals("15.2 GB", ModelImport.sizeText(15 * GB + GB / 5));
+    }
+
+    @Test
+    public void sizeTextUsesTheDecimalSeparatorOfTheLocale() {
+        Locale.setDefault(Locale.GERMANY);
+        assertEquals("1,2 GB", ModelImport.sizeText(GB + GB / 5));
+        assertEquals("473 MB", ModelImport.sizeText(495831520L));
+    }
+}

@@ -32,7 +32,7 @@
             android:layout_width="match_parent"
             android:layout_height="190dp">
 
-            <dev.notune.transcribe.MicLevelView
+            <com.ionecho.privatevoicekeyboard.MicLevelView
                 android:id="@+id/ime_mic_level"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"/>

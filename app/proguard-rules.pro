@@ -1,7 +1,7 @@
 # The Rust code (src/*.rs) calls these methods back by name over JNI, which
 # R8 can't see: they must be neither removed, renamed nor changed in
 # signature. (Native methods and their classes are kept by the default rules.)
--keepclassmembers class dev.notune.transcribe.** {
+-keepclassmembers class com.ionecho.privatevoicekeyboard.** {
     void onStatusUpdate(java.lang.String);
     void onAudioLevel(float);
     void onAutoStop();

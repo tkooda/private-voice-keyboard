@@ -117,7 +117,7 @@ export STORE_PASS=yourpassword
 +-- app/
 |   +-- src/main/
 |       +-- AndroidManifest.xml
-|       +-- java/dev/notune/transcribe/   # Android Java code
+|       +-- java/com/ionecho/privatevoicekeyboard/   # Android Java code
 |       +-- res/                          # Resources (layouts, drawables, etc.)
 |       +-- assets/                       # Benchmark audio
 |       +-- jniLibs/                      # Native .so files (built by cargo-ndk)

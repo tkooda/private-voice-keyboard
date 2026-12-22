@@ -8,7 +8,7 @@ val targetAbis = (project.findProperty("targetAbis") as String? ?: "arm64-v8a")
     .split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
 android {
-    namespace = "dev.notune.transcribe"
+    namespace = "com.ionecho.privatevoicekeyboard"
     compileSdk = 36
 
     defaultConfig {

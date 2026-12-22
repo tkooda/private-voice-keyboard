@@ -36,7 +36,7 @@ static CANCEL: Lazy<CancelToken> = Lazy::new(CancelToken::new);
 /// `samples` (16 kHz mono) on its own thread. One test at a time: a call
 /// while a test runs gets an error result at once.
 #[no_mangle]
-pub unsafe extern "system" fn Java_dev_notune_transcribe_MainActivity_testModelNative(
+pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_MainActivity_testModelNative(
     mut env: JNIEnv,
     activity: JObject,
     model_path: JString,
@@ -94,7 +94,7 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_MainActivity_testModelN
 /// Asks the running model test to stop; it then reports what it measured so
 /// far, with stopped=1.
 #[no_mangle]
-pub unsafe extern "system" fn Java_dev_notune_transcribe_MainActivity_cancelModelTestNative(
+pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_MainActivity_cancelModelTestNative(
     _env: JNIEnv,
     _activity: JObject,
 ) {

@@ -1,0 +1,204 @@
+package com.ionecho.privatevoicekeyboard;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.Collections;
+
+import org.junit.Test;
+
+public class ModelInfoTest {
+
+    private static final String FULL = "arch=nemotron\n"
+            + "variant=streaming\n"
+            + "streaming=1\n"
+            + "lang_detect=0\n"
+            + "translate=1\n"
+            + "languages=en,de\n"
+            + "translate_targets=en\n"
+            + "audio_ms=10850\n"
+            + "done_ms=10850\n"
+            + "run_ms=2800\n"
+            + "mem_kb=624000\n"
+            + "stopped=0\n"
+            + "text=In 1913, when Anthony Patch was 25 = x\n";
+
+    /** A test result; {@code done} = -1 means the whole clip. */
+    private static ModelInfo run(boolean streaming, long runMs, long done, boolean stopped,
+            long memKb, String text) {
+        return ModelInfo.parse("streaming=" + (streaming ? 1 : 0) + "\naudio_ms=10850\ndone_ms="
+                + (done < 0 ? 10850 : done) + "\nrun_ms=" + runMs + "\nmem_kb=" + memKb
+                + "\nstopped=" + (stopped ? 1 : 0) + "\ntext=" + text);
+    }
+
+    @Test
+    public void parsesEveryKey() {
+        ModelInfo info = ModelInfo.parse(FULL);
+        assertNotNull(info);
+        assertEquals("nemotron", info.arch);
+        assertEquals("streaming", info.variant);
+        assertTrue(info.streaming);
+        assertFalse(info.langDetect);
+        assertTrue(info.translate);
+        assertEquals(Arrays.asList("en", "de"), info.languages);
+        assertEquals(Collections.singletonList("en"), info.translateTargets);
+        assertEquals(10850, info.audioMs);
+        assertEquals(10850, info.doneMs);
+        assertEquals(2800, info.runMs);
+        assertEquals(624000, info.memKb);
+        assertFalse(info.stopped);
+        assertEquals("In 1913, when Anthony Patch was 25 = x", info.text);
+    }
+
+    @Test
+    public void formatReadsBack() {
+        assertEquals(FULL, ModelInfo.parse(FULL).format());
+        String minimal = ModelInfo.parse("run_ms=5\naudio_ms=7").format();
+        assertEquals("arch=\nvariant=\nstreaming=0\nlang_detect=0\ntranslate=0\nlanguages=\n"
+                + "translate_targets=\naudio_ms=7\ndone_ms=0\nrun_ms=5\nmem_kb=0\nstopped=0\ntext=\n",
+                minimal);
+        assertEquals(minimal, ModelInfo.parse(minimal).format());
+    }
+
+    @Test
+    public void toleratesOddLines() {
+        ModelInfo info = ModelInfo.parse("\r\n junk line \r\n=no key\r\nnew_key=1\r\n"
+                + " run_ms = 2000 \r\naudio_ms=10850\r\nrun_ms=3000\r\n"
+                + "languages= en,, de ,\r\nmem_kb=lots\r\ndone_ms=-4\r\nstreaming=yes");
+        assertNotNull(info);
+        assertEquals(3000, info.runMs); // the last one wins
+        assertEquals(Arrays.asList("en", "de"), info.languages);
+        assertEquals(0, info.memKb);
+        assertEquals(0, info.doneMs);
+        assertFalse(info.streaming);
+        assertEquals("", info.text);
+    }
+
+    @Test
+    public void noInfo() {
+        for (String s : new String[] {null, "", "\n\n", "garbage", "\u0000\u00ff\ufffd",
+                "audio_ms=10850", "run_ms=2800", "audio_ms=10850\nrun_ms=0",
+                "audio_ms=10850\nrun_ms=-5", "audio_ms=10850\nrun_ms=abc",
+                "audio_ms=10850\nrun_ms=99999999999999999999", "audio_ms=0\nrun_ms=2800"}) {
+            assertNull(String.valueOf(s), ModelInfo.parse(s));
+        }
+    }
+
+    @Test
+    public void readsAndWritesTheFile() throws Exception {
+        File dir = Files.createTempDirectory("info").toFile();
+        File model = new File(dir, "m-Q4_K_M.gguf");
+        File file = ModelInfo.file(model);
+        assertEquals(new File(dir, "m-Q4_K_M.gguf.info"), file);
+        assertNull(ModelInfo.read(file));
+
+        ModelInfo.parse(FULL).write(file);
+        assertEquals(FULL, ModelInfo.read(file).format());
+
+        Files.write(file.toPath(), new byte[] {0, -1, 10, 61, 13, -128});
+        assertNull(ModelInfo.read(file));
+
+        // A file larger than any we write is not read.
+        byte[] large = new byte[(1 << 20) + 1];
+        Arrays.fill(large, (byte) ' ');
+        byte[] start = FULL.getBytes(StandardCharsets.UTF_8);
+        System.arraycopy(start, 0, large, 0, start.length);
+        Files.write(file.toPath(), large);
+        assertNull(ModelInfo.read(file));
+
+        assertNull(ModelInfo.read(dir));
+        assertNull(ModelInfo.read(null));
+    }
+
+    @Test
+    public void mergeKeepsTheFastestRunAndTheHighestMemory() {
+        ModelInfo slow = run(true, 4000, -1, false, 700000, "slow");
+        ModelInfo fast = run(true, 2000, -1, false, 600000, "fast");
+        ModelInfo merged = ModelInfo.merge(slow, fast);
+        assertEquals(2000, merged.runMs);
+        assertEquals("fast", merged.text);
+        assertEquals(700000, merged.memKb);
+        merged = ModelInfo.merge(fast, slow);
+        assertEquals(2000, merged.runMs);
+        assertEquals("fast", merged.text);
+        assertEquals(700000, merged.memKb);
+    }
+
+    @Test
+    public void mergeTakesTheModelDetailsOfTheLatestTest() {
+        ModelInfo old = ModelInfo.parse("arch=old\nlanguages=de\naudio_ms=10850\nrun_ms=1000");
+        ModelInfo latest = ModelInfo.parse("arch=new\nlanguages=en\naudio_ms=10850\nrun_ms=3000");
+        ModelInfo merged = ModelInfo.merge(old, latest);
+        assertEquals("new", merged.arch);
+        assertEquals(Collections.singletonList("en"), merged.languages);
+        assertEquals(1000, merged.runMs);
+    }
+
+    @Test
+    public void stoppedTestNeverReplacesACompleteResult() {
+        ModelInfo complete = run(true, 9000, -1, false, 500000, "done");
+        ModelInfo stopped = run(true, 10000, 9000, true, 800000, "part");
+        ModelInfo merged = ModelInfo.merge(complete, stopped);
+        assertFalse(merged.stopped);
+        assertEquals(9000, merged.runMs);
+        assertEquals("done", merged.text);
+        assertEquals(800000, merged.memKb);
+        // A complete result replaces a stopped one.
+        merged = ModelInfo.merge(stopped, complete);
+        assertFalse(merged.stopped);
+        assertEquals("done", merged.text);
+    }
+
+    @Test
+    public void betweenStoppedTestsTheBetterSpeedSoFarStays() {
+        ModelInfo better = run(true, 10000, 3000, true, 1, "a");
+        ModelInfo worse = run(true, 10000, 2000, true, 1, "b");
+        assertEquals("a", ModelInfo.merge(better, worse).text);
+        assertEquals("a", ModelInfo.merge(worse, better).text);
+        // Batch runs measure no speed; the latest stays.
+        ModelInfo batch1 = run(false, 10000, 0, true, 1, "1");
+        ModelInfo batch2 = run(false, 10500, 0, true, 1, "2");
+        assertEquals("2", ModelInfo.merge(batch1, batch2).text);
+    }
+
+    @Test
+    public void mergeWithoutOneSide() {
+        ModelInfo info = ModelInfo.parse(FULL);
+        assertSame(info, ModelInfo.merge(null, info));
+        assertSame(info, ModelInfo.merge(info, null));
+        assertNull(ModelInfo.merge(null, null));
+    }
+
+    @Test
+    public void english() {
+        assertTrue(ModelInfo.parse("audio_ms=1\nrun_ms=1").hasEnglish());
+        assertTrue(ModelInfo.parse("languages=de,en\naudio_ms=1\nrun_ms=1").hasEnglish());
+        assertTrue(ModelInfo.parse("languages=EN-us\naudio_ms=1\nrun_ms=1").hasEnglish());
+        assertFalse(ModelInfo.parse("languages=de,ru\naudio_ms=1\nrun_ms=1").hasEnglish());
+        assertFalse(ModelInfo.parse("languages=ena\naudio_ms=1\nrun_ms=1").hasEnglish());
+        // As the "No English" warning: the primary subtag of "eng" is not "en".
+        assertFalse(ModelInfo.parse("languages=eng\naudio_ms=1\nrun_ms=1").hasEnglish());
+        assertTrue(ModelInfo.parse("languages=en_GB\naudio_ms=1\nrun_ms=1").hasEnglish());
+    }
+
+    @Test
+    public void wordsPerSecond() {
+        // 28 words in 2.8 s.
+        assertEquals(10, run(true, 2800, -1, false, 1, "").wordsPerSecond(28));
+        assertEquals(3, run(false, 10850, -1, false, 1, "").wordsPerSecond(28));
+        // Stopped after 10 s with half the clip done: 14 words in 10 s.
+        assertEquals(1, run(true, 10000, 5425, true, 1, "").wordsPerSecond(28));
+        // Stopped with too little done, nothing done, or as a batch run: no speed.
+        assertEquals(-1, run(true, 10000, 1000, true, 1, "").wordsPerSecond(28));
+        assertEquals(-1, run(true, 10000, 0, true, 1, "").wordsPerSecond(28));
+        assertEquals(-1, run(false, 10000, 10850, true, 1, "").wordsPerSecond(28));
+    }
+}
