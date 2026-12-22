@@ -6,7 +6,6 @@ import android.view.View;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.ProgressBar;
@@ -15,13 +14,9 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.util.Log;
-import android.util.TypedValue;
-import android.text.TextUtils;
-import android.view.Gravity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.view.MotionEvent;
 import android.view.inputmethod.EditorInfo;
 import android.content.res.ColorStateList;
 import android.view.ContextThemeWrapper;
@@ -64,16 +59,11 @@ public class RustInputMethodService extends InputMethodService {
     private boolean isRecording = false;
     private boolean pendingSwitchBack = false;
     private String lastStatus = "Initializing...";
-    // Key repeat settings
-    private static final long REPEAT_INITIAL_DELAY = 400; // ms before repeat starts
-    private static final long REPEAT_INTERVAL = 50; // ms between repeats
     // Looks of the mic button (tintRecordButton)
     private static final int MIC_IDLE = 0;
     private static final int MIC_LISTENING = 1;
     private static final int MIC_BUSY = 2;
     private static final int MIC_BLOCKED = 3;
-    private Runnable backspaceRepeatRunnable;
-    private Runnable spaceRepeatRunnable;
     private final AudioFocusPauser audioPauser = new AudioFocusPauser();
     private boolean pauseAudioActive = false;
     // Whether an editor is currently focused/started for input. Tracked via
@@ -94,19 +84,10 @@ public class RustInputMethodService extends InputMethodService {
     // process audio. Flushed from onStartInputView once a field is focused
     // again so the text is never lost.
     private String pendingCommitText = null;
-    // Live dictation: partial text from a streaming model is shown as
-    // composing text until the final text replaces it. composingPrefix is
-    // the separator decided before the partial text hid the previous char.
-    private boolean composingActive = false;
-    private String composingPrefix = "";
-    // Text before the cursor when the live text started, for TextRules.
-    private CharSequence composingBefore = "";
-    // An edit or cursor move by the user during live dictation keeps the
-    // shown text as plain text. frozenText is that part of the live text;
-    // later partials and the final text only add what comes after it.
-    private String frozenText = "";
-    private String liveShown = "";
     private TextRules textRules;
+    // Live dictation text and the keys that edit it, in the editor's connection.
+    private final Dictation dictation = new Dictation(this, this::getCurrentInputConnection,
+            () -> inputActive, this::rules);
 
     @Override
     public void onCreate() {
@@ -162,7 +143,7 @@ public class RustInputMethodService extends InputMethodService {
             switchKeyboardButton = view.findViewById(R.id.ime_switch_keyboard);
             keysLeft = view.findViewById(R.id.ime_keys_left);
             keysRight = view.findViewById(R.id.ime_keys_right);
-            showExtraKeys();
+            dictation.showExtraKeys(keysLeft, keysRight);
 
             switchKeyboardButton.setOnClickListener(v -> {
                 if (isRecording) {
@@ -173,59 +154,11 @@ public class RustInputMethodService extends InputMethodService {
                 }
             });
 
-            // Key repeat runnable for backspace
-            backspaceRepeatRunnable = new Runnable() {
-                @Override
-                public void run() {
-                    deleteBackward();
-                    mainHandler.postDelayed(this, REPEAT_INTERVAL);
-                }
-            };
-
-            // Key repeat runnable for space
-            spaceRepeatRunnable = new Runnable() {
-                @Override
-                public void run() {
-                    insertSpace();
-                    mainHandler.postDelayed(this, REPEAT_INTERVAL);
-                }
-            };
-
-            // Touch drives the key repeat; the click listeners serve
-            // activation without touch (TalkBack, Switch Access, Voice Access),
-            // which calls performClick and never sends touch events.
-            backspaceButton.setOnTouchListener((v, event) -> {
-                switch (event.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                        deleteBackward();
-                        mainHandler.postDelayed(backspaceRepeatRunnable, REPEAT_INITIAL_DELAY);
-                        return true;
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
-                        mainHandler.removeCallbacks(backspaceRepeatRunnable);
-                        return true;
-                }
-                return false;
-            });
-            backspaceButton.setOnClickListener(v -> deleteBackward());
-
-            spaceButton.setOnTouchListener((v, event) -> {
-                switch (event.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                        insertSpace();
-                        mainHandler.postDelayed(spaceRepeatRunnable, REPEAT_INITIAL_DELAY);
-                        return true;
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
-                        mainHandler.removeCallbacks(spaceRepeatRunnable);
-                        return true;
-                }
-                return false;
-            });
-            spaceButton.setOnClickListener(v -> insertSpace());
+            Dictation.repeatKey(backspaceButton, mainHandler, dictation::deleteBackward);
+            Dictation.repeatKey(spaceButton, mainHandler, dictation::insertSpace);
 
             enterButton.setOnClickListener(v -> {
-                keepLive();
+                dictation.keepLive();
                 InputConnection ic = getCurrentInputConnection();
                 if (ic != null) {
                     android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
@@ -293,127 +226,6 @@ public class RustInputMethodService extends InputMethodService {
             errorView.setText("Error loading keyboard: " + e.getMessage());
             return errorView;
         }
-    }
-
-    private void deleteBackward() {
-        keepLive();
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null) {
-            ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
-            ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
-        }
-    }
-
-    private void insertSpace() {
-        keepLive();
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null) {
-            ic.commitText(" ", 1);
-        }
-    }
-
-    /** Fills the key columns beside the record button from the settings. */
-    private void showExtraKeys() {
-        if (keysLeft == null || keysRight == null) return;
-        String[] keys = ExtraKeys.load(getFilesDir());
-        for (int side = 0; side < 2; side++) {
-            LinearLayout column = side == 0 ? keysLeft : keysRight;
-            column.removeAllViews();
-            for (int i = side * 3; i < side * 3 + 3; i++) {
-                if (!keys[i].isEmpty()) column.addView(extraKeyView(column, keys[i]));
-            }
-            column.setVisibility(column.getChildCount() > 0 ? View.VISIBLE : View.GONE);
-        }
-    }
-
-    private View extraKeyView(LinearLayout column, String key) {
-        Context ctx = column.getContext();
-        int color = MaterialColors.getColor(ctx,
-                com.google.android.material.R.attr.colorOnSurfaceVariant, 0);
-        View view;
-        int icon = key.equals(ExtraKeys.SPACE) ? R.drawable.ic_space
-                : key.equals(ExtraKeys.NEWLINE) ? R.drawable.ic_enter
-                : key.equals(ExtraKeys.BACKSPACE) ? R.drawable.ic_backspace : 0;
-        if (icon != 0) {
-            ImageView image = new ImageView(ctx);
-            image.setImageResource(icon);
-            image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            image.setImageTintList(ColorStateList.valueOf(color));
-            image.setContentDescription(getString(key.equals(ExtraKeys.SPACE) ? R.string.ime_space
-                    : key.equals(ExtraKeys.NEWLINE) ? R.string.extra_key_newline
-                    : R.string.ime_backspace));
-            view = image;
-        } else {
-            TextView text = new TextView(ctx);
-            if (key.equals(ExtraKeys.DELETE_WORD)) {
-                text.setText("\u232B\u232B");
-                text.setContentDescription(getString(R.string.extra_key_delete_word));
-            } else {
-                text.setText(ExtraKeys.textOf(key));
-            }
-            text.setTextColor(color);
-            text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-            text.setGravity(Gravity.CENTER);
-            text.setSingleLine(true);
-            text.setEllipsize(TextUtils.TruncateAt.END);
-            text.setMaxWidth(dp(88));
-            text.setPadding(dp(6), 0, dp(6), 0);
-            view = text;
-        }
-        view.setBackgroundResource(R.drawable.bg_ime_key);
-        view.setMinimumWidth(dp(56));
-        view.setClickable(true);
-        view.setFocusable(true);
-        view.setOnClickListener(v -> onExtraKey(key));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
-        lp.setMargins(0, dp(4), 0, dp(4));
-        if (column == keysLeft) lp.setMarginEnd(dp(8)); else lp.setMarginStart(dp(8));
-        view.setLayoutParams(lp);
-        return view;
-    }
-
-    private int dp(int value) {
-        return Math.round(TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics()));
-    }
-
-    /**
-     * Types an extra key. Like the other keys, it first keeps the live text
-     * as it is, so later partials only add what comes after it.
-     */
-    private void onExtraKey(String key) {
-        switch (key) {
-            case ExtraKeys.SPACE:
-                insertSpace();
-                return;
-            case ExtraKeys.BACKSPACE:
-                deleteBackward();
-                return;
-        }
-        keepLive();
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        if (key.equals(ExtraKeys.NEWLINE)) {
-            // A plain line break, never the editor's action (Send, Go, ...).
-            ic.commitText("\n", 1);
-            return;
-        }
-        CharSequence before = textBefore(ic);
-        if (key.equals(ExtraKeys.DELETE_WORD)) {
-            CharSequence selected = ic.getSelectedText(0);
-            if (selected != null && selected.length() > 0) {
-                ic.commitText("", 1);
-                return;
-            }
-            int n = ExtraKeys.deleteWordLength(before);
-            if (n > 0) ic.deleteSurroundingText(n, 0);
-            return;
-        }
-        String text = ExtraKeys.textOf(key);
-        int remove = ExtraKeys.spacesToRemove(text, before);
-        if (remove > 0) ic.deleteSurroundingText(remove, 0);
-        ic.commitText(ExtraKeys.textToCommit(text, before), 1);
     }
 
     /**
@@ -532,7 +344,7 @@ public class RustInputMethodService extends InputMethodService {
         super.onStartInput(attribute, restarting);
         // A restart (e.g. a chat app clearing its field on send) drops the
         // live text without onFinishInput.
-        keepLive();
+        dictation.keepLive();
         inputActive = isTextEditor(attribute);
     }
 
@@ -554,7 +366,7 @@ public class RustInputMethodService extends InputMethodService {
         inputActive = true;
         // Pick up changes made in the app's settings.
         textRules = TextRules.load(getFilesDir());
-        showExtraKeys();
+        dictation.showExtraKeys(keysLeft, keysRight);
         // Rebuild the keyboard if the system dark mode changed while this
         // (long-lived) keyboard service stayed alive.
         if (inputView != null
@@ -580,13 +392,13 @@ public class RustInputMethodService extends InputMethodService {
         // the user editing the field or the editor ending the live text itself
         // (e.g. a chat app sent and cleared it).
         if (candidatesEnd == -1 || newSelStart != candidatesEnd || newSelEnd != candidatesEnd) {
-            keepLive();
+            dictation.keepLive();
         }
     }
 
     @Override
     public void onFinishInput() {
-        keepLive();
+        dictation.keepLive();
         super.onFinishInput();
         inputActive = false;
     }
@@ -667,9 +479,9 @@ public class RustInputMethodService extends InputMethodService {
             }
             if (status != null && status.startsWith("Error")) {
                 releaseAudioFocus();
-                clearComposing();
+                dictation.clearComposing();
             }
-            if ("Canceled".equals(status)) clearComposing();
+            if ("Canceled".equals(status)) dictation.clearComposing();
         });
     }
 
@@ -728,72 +540,18 @@ public class RustInputMethodService extends InputMethodService {
         mainHandler.post(() -> {
             // A partial posted just before a stop or cancel may run after it.
             if (!isRecording) return;
-            InputConnection ic = getCurrentInputConnection();
-            if (!inputActive || ic == null) return;
-            if (!composingActive) composingBefore = textBefore(ic);
-            String applied = rules().apply(afterFrozen(partial), composingBefore);
-            String text = ExtraKeys.dropRepeated(applied, composingBefore);
-            if (!composingActive) {
-                if (text.isEmpty()) {
-                    // Punctuation the user already typed with a key: count
-                    // it as inserted, so a later chunk doesn't bring it back.
-                    if (!applied.isEmpty() && partial.length() > frozenText.length()) {
-                        frozenText = partial;
-                    }
-                    return;
-                }
-                composingPrefix = separatorBefore(ic);
-                composingActive = true;
-            }
-            liveShown = partial;
-            ic.setComposingText(prefixFor(composingPrefix, text) + text, 1);
+            dictation.showPartial(partial);
         });
-    }
-
-    /** The part of the live text after frozenText. */
-    private String afterFrozen(String text) {
-        return text.substring(Math.min(frozenText.length(), text.length())).trim();
-    }
-
-    /** Counts all live text shown so far as inserted, wherever it went. */
-    private void keepLive() {
-        if (!composingActive) return;
-        composingActive = false;
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null) ic.finishComposingText();
-        frozenText = liveShown;
-    }
-
-    /** Removes live partial text that won't be committed (cancel, error). */
-    private void clearComposing() {
-        frozenText = "";
-        if (!composingActive) return;
-        composingActive = false;
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null) {
-            ic.commitText("", 1);
-        }
     }
 
     // Called from Rust
     public void onTextTranscribed(String result) {
         mainHandler.post(() -> {
-            // After a freeze, only what follows the frozen text is new.
-            String text = result == null || frozenText.isEmpty() ? result : afterFrozen(result.trim());
-            frozenText = "";
-            boolean recognized = text != null && !text.trim().isEmpty();
-            if (text != null) {
-                InputConnection ic = getCurrentInputConnection();
-                CharSequence before = composingActive ? composingBefore
-                        : inputActive && ic != null ? textBefore(ic) : "";
-                text = ExtraKeys.dropRepeated(rules().apply(text, before), before);
-            }
-            if (text == null || text.trim().isEmpty()) {
-                // Nothing recognized — don't insert a stray space.
-                clearComposing();
+            String committed = dictation.finalText(result);
+            if (committed == null || committed.isEmpty()) {
                 updateRecordButtonUI(false);
                 if (statusView != null) statusView.setText(
-                        recognized ? R.string.ime_tap_to_record : R.string.voice_no_speech);
+                        committed != null ? R.string.ime_tap_to_record : R.string.voice_no_speech);
                 tintRecordButton(MIC_IDLE);
                 releaseAudioFocus();
                 if (pendingSwitchBack) {
@@ -802,7 +560,6 @@ public class RustInputMethodService extends InputMethodService {
                 }
                 return;
             }
-            String committed = text + " ";
             InputConnection ic = getCurrentInputConnection();
             if (inputActive && ic != null) {
                 commitTranscribedText(ic, committed);
@@ -827,22 +584,7 @@ public class RustInputMethodService extends InputMethodService {
     // Commits transcribed text into the active input connection, optionally
     // selecting it afterwards (select_transcription setting).
     private void commitTranscribedText(InputConnection ic, String committed) {
-        // Keep the dictation apart from a word right before the cursor
-        // ("hello wor" + "Weather" must not become "hello worWeather").
-        // While composing, the char before the cursor is our partial text.
-        if (prefixFor(" ", committed).isEmpty()) {
-            // Spoken punctuation after a pause: drop the space the previous
-            // dictation ended with ("hello ," must become "hello,").
-            if (composingActive) ic.setComposingText("", 1);
-            CharSequence before = ic.getTextBeforeCursor(1, 0);
-            if (before != null && before.length() == 1 && before.charAt(0) == ' ') {
-                ic.deleteSurroundingText(1, 0);
-            }
-        }
-        committed = prefixFor(composingActive ? composingPrefix : separatorBefore(ic), committed)
-                + committed;
-        composingActive = false;
-        ic.commitText(committed, 1);
+        committed = dictation.commit(ic, committed);
 
         if (!pendingSwitchBack && new File(getFilesDir(), "select_transcription").exists()) {
             android.view.inputmethod.ExtractedText et = ic.getExtractedText(
@@ -860,25 +602,6 @@ public class RustInputMethodService extends InputMethodService {
     private TextRules rules() {
         if (textRules == null) textRules = TextRules.load(getFilesDir());
         return textRules;
-    }
-
-    private static CharSequence textBefore(InputConnection ic) {
-        CharSequence before = ic.getTextBeforeCursor(256, 0);
-        return before == null ? "" : before;
-    }
-
-    /** No space before spoken punctuation (",", "?", ...) that starts the text. */
-    private static String prefixFor(String separator, String text) {
-        return !text.isEmpty() && TextRules.MODEL_PUNCTUATION.indexOf(text.charAt(0)) >= 0
-                ? "" : separator;
-    }
-
-    private static String separatorBefore(InputConnection ic) {
-        CharSequence before = textBefore(ic);
-        // No space right after "(" or an opening quote.
-        return before.length() > 0
-                && !Character.isWhitespace(before.charAt(before.length() - 1))
-                && !ExtraKeys.noSpaceAfter(before) ? " " : "";
     }
 
     // Commits text that finished transcribing while no field was focused. Called
