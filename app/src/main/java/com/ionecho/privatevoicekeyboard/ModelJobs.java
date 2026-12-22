@@ -62,6 +62,8 @@ final class ModelJobs {
     private static String name = "";
     /** The copy, until it becomes the model; null when there is none. */
     private static File part;
+    /** The GGUF header of the copy, read by its checks; null before them. */
+    private static GgufInfo header;
     /** The percent of the copy; -1 when the size is not known. */
     private static int percent = -1;
     /** The error string of a failed import, and the size it names (0 = none). */
@@ -259,7 +261,8 @@ final class ModelJobs {
             throws IOException {
         try (InputStream in = resolver.openInputStream(uri)) {
             if (in == null) return R.string.models_import_failed;
-            if (GgufInfo.read(in) == null) return R.string.models_import_bad;
+            header = GgufInfo.read(in);
+            if (header == null) return R.string.models_import_bad;
         }
         if (size > 0 && copy.getParentFile().getUsableSpace() < ModelImport.spaceNeeded(size)) {
             return R.string.models_import_no_space;
@@ -344,7 +347,8 @@ final class ModelJobs {
             fail(R.string.models_import_failed, 0);
             return;
         }
-        // A model imported under the name of an older one gets its own result.
+        // A model imported under the name of an older one gets its own name and result.
+        ModelName.of(header, name).write(model);
         File info = ModelInfo.file(model);
         if (result != null) {
             result.write(info);

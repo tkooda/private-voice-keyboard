@@ -127,6 +127,7 @@
     <string name="models_active">Activo</string>
     <string name="models_use">Usar</string>
     <string name="models_streaming">Streaming</string>
+    <string name="model_file">Archivo:</string>
     <string name="model_added">Añadido:</string>
     <string name="model_type">Tipo:</string>
     <string name="model_parameters">Parámetros:</string>

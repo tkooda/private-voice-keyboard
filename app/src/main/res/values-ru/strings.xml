@@ -129,6 +129,7 @@
     <string name="models_active">Активна</string>
     <string name="models_use">Выбрать</string>
     <string name="models_streaming">Потоковая</string>
+    <string name="model_file">\u0424\u0430\u0439\u043b:</string>
     <string name="model_added">Добавлена:</string>
     <string name="model_type">Тип:</string>
     <string name="model_parameters">Параметры:</string>

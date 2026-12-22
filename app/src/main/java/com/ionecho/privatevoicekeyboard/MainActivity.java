@@ -43,6 +43,7 @@ import java.io.InputStreamReader;
 import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -78,9 +79,10 @@ public class MainActivity extends AppCompatActivity {
             R.string.setup_mic, R.string.setup_keyboard_on, R.string.setup_keyboard_pick,
             R.string.setup_voice};
     /** The lines of the model details whose label comes first: part 1, then the measured part. */
-    private static final int[] LABELED_LINES = {R.id.line_model_added, R.id.line_model_type,
-            R.id.line_model_params, R.id.line_model_languages, R.id.line_model_typed,
-            R.id.line_model_speed, R.id.line_model_accuracy, R.id.line_model_memory};
+    private static final int[] LABELED_LINES = {R.id.line_model_file, R.id.line_model_added,
+            R.id.line_model_type, R.id.line_model_params, R.id.line_model_languages,
+            R.id.line_model_typed, R.id.line_model_speed, R.id.line_model_accuracy,
+            R.id.line_model_memory};
 
     static {
         try {
@@ -96,6 +98,8 @@ public class MainActivity extends AppCompatActivity {
     private Button importButton;
     /** The file names of the models whose details are shown. */
     private final Set<String> expanded = new HashSet<>();
+    /** Whether a thread reads the names of models imported before names were kept. */
+    private boolean naming;
     /** The tag of the import row; a model row has its model file. */
     private static final Object IMPORT_ROW = new Object();
     /** The reference text of the test clip, once read. */
@@ -506,13 +510,51 @@ public class MainActivity extends AppCompatActivity {
         boolean importRow = ModelJobs.phase() != ModelJobs.NONE;
         findViewById(R.id.text_no_models).setVisibility(
                 names.isEmpty() && !importRow ? View.VISIBLE : View.GONE);
-        for (String name : names) {
-            addModelRow(name, name.equals(active));
+        List<String> rowNames = rowNames(names);
+        for (int i = 0; i < names.size(); i++) {
+            addModelRow(names.get(i), rowNames.get(i), names.get(i).equals(active));
         }
         if (importRow) addImportRow();
         // One import at a time, also across a restart of this screen.
         importButton.setEnabled(!ModelJobs.importing());
         findViewById(R.id.btn_setup_import).setEnabled(!ModelJobs.importing());
+    }
+
+    /**
+     * The row names of models. A model imported before names were kept gets
+     * its name from its header off the main thread, then the list shows it.
+     */
+    private List<String> rowNames(List<String> fileNames) {
+        File dir = ModelStore.modelsDir(this);
+        List<ModelName> names = new ArrayList<>();
+        List<File> unnamed = new ArrayList<>();
+        for (String fileName : fileNames) {
+            File file = new File(dir, fileName);
+            ModelName name = ModelName.read(file);
+            if (name == null) {
+                unnamed.add(file);
+                name = new ModelName(ModelName.base(fileName), "");
+            }
+            names.add(name);
+        }
+        if (!unnamed.isEmpty() && !naming) {
+            naming = true;
+            new Thread(() -> {
+                boolean named = false;
+                for (File file : unnamed) {
+                    if (!file.isFile()) continue; // deleted meanwhile
+                    ModelName.of(GgufInfo.read(file), file.getName()).write(file);
+                    named |= ModelName.read(file) != null;
+                }
+                // A failed write shows the file names, without a loop of retries.
+                boolean refresh = named;
+                runOnUiThread(() -> {
+                    naming = false;
+                    if (refresh && !isDestroyed()) refreshList();
+                });
+            }, "model-names").start();
+        }
+        return ModelName.rowNames(fileNames, names);
     }
 
     /** The row of the import: its name and its state; the trash dismisses an error. */
@@ -521,7 +563,8 @@ public class MainActivity extends AppCompatActivity {
         row.setTag(IMPORT_ROW);
         row.findViewById(R.id.model_divider).setVisibility(
                 modelList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
-        ((TextView) row.findViewById(R.id.txt_model_name)).setText(ModelJobs.importName());
+        ((TextView) row.findViewById(R.id.txt_model_name)).setText(
+                ModelName.base(ModelJobs.importName()));
         for (int id : new int[] {R.id.model_use_slot, R.id.img_model_expand}) {
             row.findViewById(id).setVisibility(View.GONE);
         }
@@ -537,7 +580,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** Adds the row of an imported model; a tap on it shows or hides the details. */
-    private void addModelRow(String fileName, boolean active) {
+    private void addModelRow(String fileName, String name, boolean active) {
         View row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
         File file = new File(ModelStore.modelsDir(this), fileName);
         row.setTag(file);
@@ -546,7 +589,7 @@ public class MainActivity extends AppCompatActivity {
         String size = ModelImport.sizeText(file.length());
         row.findViewById(R.id.model_divider).setVisibility(
                 modelList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
-        ((TextView) row.findViewById(R.id.txt_model_name)).setText(fileName);
+        ((TextView) row.findViewById(R.id.txt_model_name)).setText(name);
         ((TextView) row.findViewById(R.id.txt_model_size)).setText(size);
         // Invisible, not gone: the slot keeps the width of the wider one.
         row.findViewById(R.id.txt_model_active).setVisibility(
@@ -557,7 +600,7 @@ public class MainActivity extends AppCompatActivity {
         use.setVisibility(active ? View.INVISIBLE : View.VISIBLE);
         use.setOnClickListener(v -> selectModel(fileName));
         row.findViewById(R.id.btn_model_delete).setOnClickListener(v ->
-                confirmDelete(fileName, size));
+                confirmDelete(fileName, name, size));
         row.findViewById(R.id.model_header).setOnClickListener(v -> {
             if (!expanded.remove(fileName)) expanded.add(fileName);
             showDetails(row, file, info);
@@ -618,6 +661,7 @@ public class MainActivity extends AppCompatActivity {
         showMeasured(row, file);
 
         long added = file.lastModified();
+        setLine(row, R.id.line_model_file, R.id.txt_model_file, file.getName());
         setLine(row, R.id.line_model_added, R.id.txt_model_added, added <= 0 ? ""
                 : DateUtils.formatDateTime(this, added, DateUtils.FORMAT_SHOW_DATE
                         | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_MONTH));
@@ -883,7 +927,9 @@ public class MainActivity extends AppCompatActivity {
 
     /** An import ended with a new model: the first one becomes active. */
     void onModelImported(String name) {
-        snackbar(getString(R.string.models_import_done, name));
+        ModelName shown = ModelName.read(new File(ModelStore.modelsDir(this), name));
+        snackbar(getString(R.string.models_import_done,
+                shown != null ? shown.name : ModelName.base(name)));
         String before = ModelStore.activeModel(this);
         refreshList();
         updateSetup();
@@ -953,16 +999,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** The trash of a row: deletes the model file and its side files. */
-    private void confirmDelete(String fileName, String size) {
+    private void confirmDelete(String fileName, String name, String size) {
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.models_delete_title, fileName))
+                .setTitle(getString(R.string.models_delete_title, name))
                 .setMessage(getString(R.string.models_delete_size, size))
                 .setPositiveButton(R.string.models_delete_ok, (d, w) -> {
                     File file = new File(ModelStore.modelsDir(this), fileName);
                     // A model that can't be deleted stays as it is.
                     if (!file.delete() && file.exists()) return;
-                    // Its test result and its typed language.
+                    // Its test result, its name and its typed language.
                     ModelInfo.file(file).delete();
+                    ModelName.file(file).delete();
                     new File(file.getPath() + ModelStore.TRANSLATE_SUFFIX).delete();
                     ModelJobs.modelDeleted(fileName);
                     if (fileName.equals(ModelStore.activeModel(this))) {
