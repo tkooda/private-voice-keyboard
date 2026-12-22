@@ -55,6 +55,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String MIC_BLOCKED = "mic_blocked";
     private static final String VOICE_SKIPPED = "setup_voice_skipped";
     private static final String SETUP_HIDDEN = "setup_hidden";
+    private static final String KEYBOARD_CHOSEN = "setup_keyboard_chosen";
     /** The default speech recognition service, a Settings.Secure key Android does not publish. */
     private static final String VOICE_RECOGNITION_SERVICE = "voice_recognition_service";
     /** The test clip of the model test and its reference text (assets). */
@@ -200,9 +201,10 @@ public class MainActivity extends AppCompatActivity {
         if (micGranted && ModelStore.hasMarker(this, MIC_BLOCKED)) {
             ModelStore.setMarker(this, MIC_BLOCKED, false);
         }
+        boolean keyboardEnabled = isKeyboardEnabled();
         setup = new SetupState(ModelStore.hasAnyModel(this), micGranted,
-                ModelStore.hasMarker(this, MIC_BLOCKED), isKeyboardEnabled(),
-                isKeyboardChosen(), isVoiceInputDefault(),
+                ModelStore.hasMarker(this, MIC_BLOCKED), keyboardEnabled,
+                isKeyboardChosen(keyboardEnabled), isVoiceInputDefault(),
                 ModelStore.hasMarker(this, VOICE_SKIPPED), ModelStore.hasMarker(this, SETUP_HIDDEN));
 
         findViewById(R.id.card_setup).setVisibility(
@@ -269,9 +271,17 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** Step 4: this keyboard is the current one. */
-    private boolean isKeyboardChosen() {
-        return isOurComponent(secureSetting(Settings.Secure.DEFAULT_INPUT_METHOD));
+    /**
+     * Step 4: this keyboard was the current one at least once since it was
+     * enabled. Switching back to a typing keyboard keeps the step done;
+     * disabling this keyboard resets it.
+     */
+    private boolean isKeyboardChosen(boolean enabled) {
+        boolean marked = ModelStore.hasMarker(this, KEYBOARD_CHOSEN);
+        boolean chosen = enabled && (marked
+                || isOurComponent(secureSetting(Settings.Secure.DEFAULT_INPUT_METHOD)));
+        if (chosen != marked) ModelStore.setMarker(this, KEYBOARD_CHOSEN, chosen);
+        return chosen;
     }
 
     /**

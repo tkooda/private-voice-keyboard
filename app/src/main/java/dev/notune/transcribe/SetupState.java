@@ -3,8 +3,8 @@ package dev.notune.transcribe;
 /**
  * The Setup card of the main screen: the state of each of its five steps and
  * how the card shows. The steps are 1 speech model, 2 microphone, 3 keyboard
- * enabled, 4 keyboard chosen and 5 voice input for other apps (optional, the
- * only one that can be skipped).
+ * enabled, 4 keyboard chosen (counts only while the keyboard is enabled) and
+ * 5 voice input for other apps (optional, the only one that can be skipped).
  */
 final class SetupState {
 
@@ -31,6 +31,7 @@ final class SetupState {
 
     SetupState(boolean model, boolean micGranted, boolean micBlocked, boolean keyboardEnabled,
             boolean keyboardChosen, boolean voiceDefault, boolean voiceSkipped, boolean hidden) {
+        keyboardChosen = keyboardChosen && keyboardEnabled;
         boolean[] done = {model, micGranted, keyboardEnabled, keyboardChosen, voiceDefault};
         boolean hasCurrent = false;
         for (int i = 0; i < STEPS; i++) {

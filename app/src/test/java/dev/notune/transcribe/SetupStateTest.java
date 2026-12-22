@@ -45,8 +45,6 @@ public class SetupStateTest {
     public void doneStepAfterTheCurrentOneStaysDone() {
         // Microphone allowed before any model was imported.
         assertEquals("CDLLL", steps(new SetupState(N, Y, N, N, N, N, N, N)));
-        // A chosen keyboard that is not in the enabled list.
-        assertEquals("DDCDL", steps(new SetupState(Y, Y, N, N, Y, N, N, N)));
         assertEquals("CDDDD", steps(new SetupState(N, Y, N, Y, Y, Y, N, N)));
     }
 
@@ -119,6 +117,14 @@ public class SetupStateTest {
     public void hiddenCardHidesAgainOnceTheRegressedStepIsDone() {
         assertEquals(SetupState.CARD_STEPS, new SetupState(Y, N, N, Y, Y, Y, N, Y).card);
         assertEquals(SetupState.CARD_HIDDEN, new SetupState(Y, Y, N, Y, Y, Y, N, Y).card);
+    }
+
+    @Test
+    public void chosenKeyboardCountsOnlyWhileEnabled() {
+        // Chosen once, then disabled: steps 3 and 4 are open again.
+        SetupState s = new SetupState(Y, Y, N, N, Y, Y, N, Y);
+        assertEquals("DDCLD", steps(s));
+        assertEquals(SetupState.CARD_STEPS, s.card);
     }
 
     @Test
