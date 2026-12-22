@@ -64,6 +64,7 @@ dependencies = [
  "log",
  "once_cell",
  "transcribe-cpp",
+ "transcribe-cpp-sys",
 ]
 
 [[package]]
