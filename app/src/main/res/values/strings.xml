@@ -158,7 +158,8 @@
     <string name="models_original_delete_title">Delete \"%1$s\"?</string>
     <string name="models_original_not_deleted">Can\'t delete the file.</string>
     <!-- Speed and Accuracy lines of a model test (ModelTest) -->
-    <string name="model_speed">%1$d words/s (%2$sx normal speech)</string>
+    <string name="model_speed_live">keeps up live (%1$sx)</string>
+    <string name="model_speed_wait">about %1$s s wait per 30 s of speech (%2$sx)</string>
     <string name="model_too_slow">Too slow</string>
     <string name="model_too_slow_speed">Too slow: %1$s</string>
     <string name="model_accuracy">%1$d%%</string>

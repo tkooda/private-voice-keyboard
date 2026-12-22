@@ -149,7 +149,8 @@
     <string name="models_original_dismiss">Nascondi</string>
     <string name="models_original_delete_title">Eliminare \"%1$s\"?</string>
     <string name="models_original_not_deleted">Impossibile eliminare il file.</string>
-    <string name="model_speed">%1$d parole/s (%2$sx il parlato normale)</string>
+    <string name="model_speed_live">tiene il passo dal vivo (%1$sx)</string>
+    <string name="model_speed_wait">circa %1$s s di attesa ogni 30 s di parlato (%2$sx)</string>
     <string name="model_too_slow">Troppo lento</string>
     <string name="model_too_slow_speed">Troppo lento: %1$s</string>
     <string name="model_accuracy">%1$d%%</string>

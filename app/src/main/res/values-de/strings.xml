@@ -146,7 +146,8 @@
     <string name="models_original_dismiss">Ausblenden</string>
     <string name="models_original_delete_title">\"%1$s\" löschen?</string>
     <string name="models_original_not_deleted">Die Datei kann nicht gelöscht werden.</string>
-    <string name="model_speed">%1$d Wörter/s (%2$sx normales Sprechtempo)</string>
+    <string name="model_speed_live">h\u00e4lt live mit (%1$sx)</string>
+    <string name="model_speed_wait">ca. %1$s s Wartezeit pro 30 s Sprache (%2$sx)</string>
     <string name="model_too_slow">Zu langsam</string>
     <string name="model_too_slow_speed">Zu langsam: %1$s</string>
     <string name="model_accuracy">%1$d %%</string>

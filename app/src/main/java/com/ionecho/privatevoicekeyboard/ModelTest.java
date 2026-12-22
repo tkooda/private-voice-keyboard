@@ -92,23 +92,30 @@ final class ModelTest {
     }
 
     /**
-     * The text of the Speed line for a clip of {@code words} words.
-     * {@code speed} is R.string.model_speed ("%1$d words/s (%2$sx normal
-     * speech)"); a stopped test reads {@code tooSlow} (R.string.model_too_slow),
-     * or {@code tooSlowSpeed} (R.string.model_too_slow_speed, "Too slow: %1$s")
-     * around the speed it measured.
+     * The text of the Speed line, with the audio time per run time ("3.6x").
+     * A streaming model reads {@code live} (R.string.model_speed_live, "keeps
+     * up live (%1$sx)"); a batch model {@code wait} (R.string.model_speed_wait,
+     * "about %1$s s wait per 30 s of speech (%2$sx)"), the wait with one
+     * decimal below 10 s. A stopped test reads {@code tooSlow}
+     * (R.string.model_too_slow), or {@code tooSlowSpeed}
+     * (R.string.model_too_slow_speed, "Too slow: %1$s") around the "0.8x" it
+     * measured.
      */
-    static String speedText(ModelInfo info, int words, String speed, String tooSlow,
+    static String speedText(ModelInfo info, String live, String wait, String tooSlow,
             String tooSlowSpeed) {
-        long n = info.wordsPerSecond(words);
-        String text = n < 0 ? null : String.format(speed, n, normalSpeech(n));
-        if (!info.stopped) return text;
-        return text == null ? tooSlow : String.format(tooSlowSpeed, text);
+        double times = info.times();
+        if (info.stopped) {
+            return times > 0 ? String.format(tooSlowSpeed, decimal(times) + "x") : tooSlow;
+        }
+        if (info.streaming) return String.format(live, decimal(times));
+        double seconds = 30 / times;
+        return String.format(wait, seconds < 10 ? decimal(seconds)
+                : String.format("%d", Math.round(seconds)), decimal(times));
     }
 
-    /** Words per second as a multiple of normal speech (2.5 words/s), one decimal unless whole. */
-    private static String normalSpeech(long wordsPerSecond) {
-        long tenths = wordsPerSecond * 4; // n / 2.5 = n * 0.4
+    /** A number with one decimal unless whole: "3.6", "4". */
+    private static String decimal(double value) {
+        long tenths = Math.round(value * 10);
         return tenths % 10 == 0 ? String.format("%d", tenths / 10)
                 : String.format("%.1f", tenths / 10.0);
     }

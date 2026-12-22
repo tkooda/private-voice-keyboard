@@ -190,15 +190,14 @@ public class ModelInfoTest {
     }
 
     @Test
-    public void wordsPerSecond() {
-        // 28 words in 2.8 s.
-        assertEquals(10, run(true, 2800, -1, false, 1, "").wordsPerSecond(28));
-        assertEquals(3, run(false, 10850, -1, false, 1, "").wordsPerSecond(28));
-        // Stopped after 10 s with half the clip done: 14 words in 10 s.
-        assertEquals(1, run(true, 10000, 5425, true, 1, "").wordsPerSecond(28));
-        // Stopped with too little done, nothing done, or as a batch run: no speed.
-        assertEquals(-1, run(true, 10000, 1000, true, 1, "").wordsPerSecond(28));
-        assertEquals(-1, run(true, 10000, 0, true, 1, "").wordsPerSecond(28));
-        assertEquals(-1, run(false, 10000, 10850, true, 1, "").wordsPerSecond(28));
+    public void times() {
+        // The 10.85 s clip in 2.17 s.
+        assertEquals(5, run(true, 2170, -1, false, 1, "").times(), 1e-9);
+        assertEquals(1, run(false, 10850, -1, false, 1, "").times(), 1e-9);
+        // Stopped after 10 s with half the clip done.
+        assertEquals(0.5425, run(true, 10000, 5425, true, 1, "").times(), 1e-9);
+        // Stopped with nothing done, or as a batch run: no speed.
+        assertEquals(0, run(true, 10000, 0, true, 1, "").times(), 1e-9);
+        assertEquals(0, run(false, 10000, 10850, true, 1, "").times(), 1e-9);
     }
 }

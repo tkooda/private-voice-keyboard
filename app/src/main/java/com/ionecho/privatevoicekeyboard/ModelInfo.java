@@ -162,14 +162,12 @@ final class ModelInfo {
     }
 
     /**
-     * Words per second of run time, rounded, for a clip of {@code words}
-     * words. A stopped run counts the words of the audio it processed; -1 when
-     * it measured no speed (batch model) or less than 0.5 words per second.
+     * Audio time per run time: 3.6 when the run took 1/3.6 of the clip
+     * length. A stopped run counts the audio it processed; 0 when it
+     * measured none (batch model).
      */
-    long wordsPerSecond(int words) {
-        if (!stopped) return Math.round(words * 1000.0 / runMs);
-        long n = Math.round(words * 1000.0 * speedSoFar() / audioMs);
-        return n > 0 ? n : -1;
+    double times() {
+        return stopped ? speedSoFar() : (double) audioMs / runMs;
     }
 
     private static String flag(boolean b) {

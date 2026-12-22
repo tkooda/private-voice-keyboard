@@ -149,7 +149,8 @@
     <string name="models_original_dismiss">Descartar</string>
     <string name="models_original_delete_title">¿Eliminar \"%1$s\"?</string>
     <string name="models_original_not_deleted">No se puede eliminar el archivo.</string>
-    <string name="model_speed">%1$d palabras/s (%2$sx el habla normal)</string>
+    <string name="model_speed_live">sigue el ritmo en vivo (%1$sx)</string>
+    <string name="model_speed_wait">unos %1$s s de espera por 30 s de voz (%2$sx)</string>
     <string name="model_too_slow">Demasiado lento</string>
     <string name="model_too_slow_speed">Demasiado lento: %1$s</string>
     <string name="model_accuracy">%1$d %%</string>

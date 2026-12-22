@@ -762,7 +762,8 @@ public class MainActivity extends AppCompatActivity {
         if (words > 0) {
             // A stopped test reads "Too slow" instead of a rating word.
             setMeasured(row, R.id.line_model_speed, R.id.txt_model_speed,
-                    ModelTest.speedText(info, words, getString(R.string.model_speed),
+                    ModelTest.speedText(info, getString(R.string.model_speed_live),
+                            getString(R.string.model_speed_wait),
                             getString(R.string.model_too_slow),
                             getString(R.string.model_too_slow_speed)),
                     ModelTest.speedLevel(info), info.stopped ? 0 : R.array.rating_speed);

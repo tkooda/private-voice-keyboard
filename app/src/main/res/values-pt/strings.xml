@@ -149,7 +149,8 @@
     <string name="models_original_dismiss">Dispensar</string>
     <string name="models_original_delete_title">Excluir \"%1$s\"?</string>
     <string name="models_original_not_deleted">Não foi possível excluir o arquivo.</string>
-    <string name="model_speed">%1$d palavras/s (%2$sx a fala normal)</string>
+    <string name="model_speed_live">acompanha ao vivo (%1$sx)</string>
+    <string name="model_speed_wait">cerca de %1$s s de espera por 30 s de fala (%2$sx)</string>
     <string name="model_too_slow">Muito lento</string>
     <string name="model_too_slow_speed">Muito lento: %1$s</string>
     <string name="model_accuracy">%1$d%%</string>

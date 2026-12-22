@@ -149,7 +149,8 @@
     <string name="models_original_dismiss">Ignorer</string>
     <string name="models_original_delete_title">Supprimer \"%1$s\" ?</string>
     <string name="models_original_not_deleted">Impossible de supprimer le fichier.</string>
-    <string name="model_speed">%1$d mots/s (%2$sx le débit de parole normal)</string>
+    <string name="model_speed_live">suit en direct (%1$sx)</string>
+    <string name="model_speed_wait">environ %1$s s d\'attente pour 30 s de parole (%2$sx)</string>
     <string name="model_too_slow">Trop lent</string>
     <string name="model_too_slow_speed">Trop lent : %1$s</string>
     <string name="model_accuracy">%1$d %%</string>

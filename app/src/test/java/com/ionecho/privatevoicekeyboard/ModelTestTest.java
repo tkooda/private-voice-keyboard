@@ -19,8 +19,10 @@ import org.junit.Test;
 
 public class ModelTestTest {
 
-    // The English texts of R.string.model_speed, model_too_slow and model_too_slow_speed.
-    private static final String SPEED = "%1$d words/s (%2$sx normal speech)";
+    // The English texts of R.string.model_speed_live, model_speed_wait,
+    // model_too_slow and model_too_slow_speed.
+    private static final String LIVE = "keeps up live (%1$sx)";
+    private static final String WAIT = "about %1$s s wait per 30 s of speech (%2$sx)";
     private static final String TOO_SLOW = "Too slow";
     private static final String TOO_SLOW_SPEED = "Too slow: %1$s";
 
@@ -43,9 +45,9 @@ public class ModelTestTest {
                 + doneMs + "\nrun_ms=" + runMs + "\nstopped=" + (stopped ? 1 : 0));
     }
 
-    /** The Speed line for the 28 words of the clip. */
+    /** The Speed line. */
     private static String speed(ModelInfo info) {
-        return ModelTest.speedText(info, 28, SPEED, TOO_SLOW, TOO_SLOW_SPEED);
+        return ModelTest.speedText(info, LIVE, WAIT, TOO_SLOW, TOO_SLOW_SPEED);
     }
 
     @Test
@@ -87,23 +89,30 @@ public class ModelTestTest {
 
     @Test
     public void speedText() {
-        // 28 words in 2.8 s: 10 words/s, 4 times 2.5 words/s.
-        assertEquals("10 words/s (4x normal speech)", speed(run(true, 2800, 10850, false)));
-        assertEquals("7 words/s (2.8x normal speech)", speed(run(true, 4000, 10850, false)));
-        assertEquals("3 words/s (1.2x normal speech)", speed(run(false, 10850, 10850, false)));
-        assertEquals("15 words/s (6x normal speech)", speed(run(false, 1900, 0, false)));
+        // A streaming model: the 10.85 s clip in 3 s is 3.6 times.
+        assertEquals("keeps up live (3.6x)", speed(run(true, 3000, 10850, false)));
+        assertEquals("keeps up live (4x)", speed(run(true, 2713, 10850, false)));
+        // A batch model: 7.2 times is a wait of 4.2 s per 30 s.
+        assertEquals("about 4.2 s wait per 30 s of speech (7.2x)",
+                speed(run(false, 1507, 0, false)));
+        // A whole wait below 10 s, then whole seconds from 10 s.
+        assertEquals("about 3 s wait per 30 s of speech (10x)", speed(run(false, 1085, 0, false)));
+        assertEquals("about 10 s wait per 30 s of speech (3x)", speed(run(false, 3617, 0, false)));
+        assertEquals("about 30 s wait per 30 s of speech (1x)",
+                speed(run(false, 10850, 0, false)));
         Locale.setDefault(Locale.GERMANY);
-        assertEquals("7 words/s (2,8x normal speech)", speed(run(true, 4000, 10850, false)));
+        assertEquals("keeps up live (3,6x)", speed(run(true, 3000, 10850, false)));
+        assertEquals("about 4,2 s wait per 30 s of speech (7,2x)",
+                speed(run(false, 1507, 0, false)));
     }
 
     @Test
     public void stoppedTestIsTooSlow() {
-        // Stopped at 10 s with 8.4 s of the clip done: 2 words/s so far.
-        assertEquals("Too slow: 2 words/s (0.8x normal speech)",
-                speed(run(true, 10000, 8400, true)));
-        // A batch run measures no speed, nor does a run with little done.
+        // Stopped at 10 s with 8.4 s of the clip done: 0.84 times so far.
+        assertEquals("Too slow: 0.8x", speed(run(true, 10000, 8400, true)));
+        // A batch run measures no speed, nor does a run with nothing done.
         assertEquals("Too slow", speed(run(false, 10000, 0, true)));
-        assertEquals("Too slow", speed(run(true, 10000, 1000, true)));
+        assertEquals("Too slow", speed(run(true, 10000, 0, true)));
     }
 
     @Test
