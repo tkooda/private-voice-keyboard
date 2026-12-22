@@ -19,7 +19,6 @@
     <string name="setting_select_transcription">Seleccionar transcripción</string>
 
 
-    <string name="setting_auto_stop">Parada automática tras silencio</string>
 
     <string name="replace_rules_title">Reemplazos</string>
     <string name="replace_rules_desc">Palabras o frases completas, sin distinguir mayúsculas. Deja \"Reemplazar por\" vacío para quitar las palabras.</string>

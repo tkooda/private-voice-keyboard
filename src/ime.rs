@@ -37,11 +37,11 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_RustInputMethodService_
 pub unsafe extern "system" fn Java_dev_notune_transcribe_RustInputMethodService_startRecording(
     env: JNIEnv,
     _class: JClass,
+    auto_stop_ms: jni::sys::jint,
 ) {
     let mut guard = IME_STATE.lock().unwrap();
     if let Some(state) = guard.as_mut() {
-        // The IME keyboard is manual tap-to-stop; no silence auto-stop.
-        voice_session::start_recording(env, state, false, true);
+        voice_session::start_recording(env, state, auto_stop_ms.max(0) as u64, true);
     }
 }
 

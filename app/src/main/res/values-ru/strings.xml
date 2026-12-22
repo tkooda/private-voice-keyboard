@@ -19,7 +19,6 @@
     <string name="setting_select_transcription">Выделять транскрипцию</string>
 
 
-    <string name="setting_auto_stop">Автостоп при тишине</string>
 
     <string name="replace_rules_title">Замены</string>
     <string name="replace_rules_desc">Целые слова или фразы, без учёта регистра. Оставьте \"Заменить на\" пустым, чтобы удалять слова.</string>

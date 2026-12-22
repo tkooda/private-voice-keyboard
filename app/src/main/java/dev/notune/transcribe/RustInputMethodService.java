@@ -273,7 +273,7 @@ public class RustInputMethodService extends InputMethodService {
                         audioPauser.request(this);
                         pauseAudioActive = true;
                     }
-                    startRecording();
+                    startRecording(autoStopMillis());
                     updateRecordButtonUI(true);
                 }
             });
@@ -498,7 +498,7 @@ public class RustInputMethodService extends InputMethodService {
                     audioPauser.request(this);
                     pauseAudioActive = true;
                 }
-                startRecording();
+                startRecording(autoStopMillis());
                 updateRecordButtonUI(true);
             }
         }
@@ -630,7 +630,7 @@ public class RustInputMethodService extends InputMethodService {
     // Native methods
     private native void initNative(RustInputMethodService service);
     private native void cleanupNative(RustInputMethodService self);
-    private native void startRecording();
+    private native void startRecording(int autoStopMs);
     private native void stopRecording();
     private native void cancelRecording();
 
@@ -649,6 +649,14 @@ public class RustInputMethodService extends InputMethodService {
                 clearComposing();
             }
             if ("Canceled".equals(status)) clearComposing();
+        });
+    }
+
+    // Called from Rust (monitor thread) after the auto-stop silence time:
+    // the same as the mic tap that stops.
+    public void onAutoStop() {
+        mainHandler.post(() -> {
+            if (isRecording) finishCapture();
         });
     }
 
@@ -868,5 +876,11 @@ public class RustInputMethodService extends InputMethodService {
     /** "Pause audio" is default ON; the marker file is the opt-out. */
     private boolean isPauseAudioEnabled() {
         return !new File(getFilesDir(), "pause_audio_off").exists();
+    }
+
+    /** The "Auto-stop after silence" time of the keyboard in ms; 0 = never. */
+    private int autoStopMillis() {
+        return AutoStop.millis(ModelStore.readConfig(this, AutoStop.KEYBOARD),
+                AutoStop.KEYBOARD_DEFAULT);
     }
 }

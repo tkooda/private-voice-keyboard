@@ -99,10 +99,12 @@ public class SettingsActivity extends AppCompatActivity {
         addHeader(R.string.settings_keyboard);
         addRow(R.string.setting_extra_keys, R.string.setting_extra_keys_desc,
                 this::extraKeysValue, v -> open(ExtraKeysActivity.class));
+        addAutoStopRow(R.string.setting_auto_stop_keyboard_desc, AutoStop.KEYBOARD,
+                AutoStop.KEYBOARD_DEFAULT);
 
         addHeader(R.string.settings_other_apps);
-        addOnOffRow(R.string.setting_auto_stop, R.string.setting_auto_stop_desc,
-                "auto_stop", false);
+        addAutoStopRow(R.string.setting_auto_stop_other_desc, AutoStop.OTHER,
+                AutoStop.OTHER_DEFAULT);
     }
 
     @Override
@@ -313,5 +315,27 @@ public class SettingsActivity extends AppCompatActivity {
         int n = ExtraKeys.count(ExtraKeys.load(getFilesDir()));
         return n == 0 ? getString(R.string.extra_key_none)
                 : getResources().getQuantityString(R.plurals.extra_keys_count, n, n);
+    }
+
+    // --- Auto-stop after silence --------------------------------------------
+
+    /** A row for an auto-stop value file; its pick list offers AutoStop.CHOICES. */
+    private void addAutoStopRow(int descRes, String file, int defaultSeconds) {
+        String[] labels = new String[AutoStop.CHOICES.length];
+        for (int i = 0; i < labels.length; i++) {
+            int seconds = AutoStop.CHOICES[i];
+            labels[i] = seconds == 0 ? getString(R.string.auto_stop_never)
+                    : getString(R.string.auto_stop_seconds, seconds);
+        }
+        addRow(R.string.setting_auto_stop_title, descRes,
+                () -> labels[autoStopIndex(file, defaultSeconds)],
+                v -> showChoice(R.string.setting_auto_stop_title, labels,
+                        autoStopIndex(file, defaultSeconds),
+                        which -> ModelStore.writeConfig(this, file,
+                                AutoStop.value(which, defaultSeconds))));
+    }
+
+    private int autoStopIndex(String file, int defaultSeconds) {
+        return AutoStop.index(ModelStore.readConfig(this, file), defaultSeconds);
     }
 }

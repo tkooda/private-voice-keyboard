@@ -10,9 +10,8 @@ use crate::endpoint::Endpointer;
 use crate::engine;
 
 // --- Optional auto-stop endpointing ------------------------------------------
-/// Trailing silence after speech that triggers auto-stop.
-const AUTO_STOP_SILENCE_MS: u64 = 2000;
-/// If no speech is ever detected, auto-stop after this long.
+/// If no speech is ever detected, auto-stop after this long (or after the
+/// silence time, when that is longer).
 const AUTO_STOP_NO_SPEECH_MS: u64 = 8000;
 
 pub struct SendStream(#[allow(dead_code)] pub cpal::Stream);
@@ -109,17 +108,17 @@ pub fn init_session(env: JNIEnv, target: JObject) -> VoiceSessionState {
     state
 }
 
-/// Begin microphone capture. With `auto_stop` set, a monitor thread watches
-/// for trailing silence after speech (or a no-speech timeout) and invokes the
-/// Java-side `onAutoStop()` callback, which is expected to stop the recording
-/// the same way a manual tap would.
+/// Begin microphone capture. With `auto_stop_ms` above 0, a monitor thread
+/// watches for that much trailing silence after speech (or a no-speech
+/// timeout) and invokes the Java-side `onAutoStop()` callback, which is
+/// expected to stop the recording the same way a manual tap would.
 ///
 /// With `live_partials` and a streaming model, the text so far is also
 /// reported via the Java-side `onPartialText(String)` callback while recording.
 pub fn start_recording(
     mut env: JNIEnv,
     state: &mut VoiceSessionState,
-    auto_stop: bool,
+    auto_stop_ms: u64,
     live_partials: bool,
 ) {
     let host = cpal::default_host();
@@ -156,7 +155,7 @@ pub fn start_recording(
     };
     state.live = live_tx.clone();
 
-    let endpoint = if auto_stop {
+    let endpoint = if auto_stop_ms > 0 {
         Some(Arc::new(Mutex::new(Endpointer::new())))
     } else {
         None
@@ -222,6 +221,7 @@ pub fn start_recording(
                 let jvm = state.jvm.clone();
                 let target_ref = state.target_ref.clone();
                 let started_at = Instant::now();
+                let no_speech_ms = AUTO_STOP_NO_SPEECH_MS.max(auto_stop_ms);
                 std::thread::spawn(move || loop {
                     std::thread::sleep(Duration::from_millis(100));
                     if !session_active.load(Ordering::SeqCst) {
@@ -231,10 +231,8 @@ pub fn start_recording(
                         let ep = ep.lock().unwrap();
                         (ep.speech_started(), ep.silence_ms())
                     };
-                    let done = (speech && silence_ms >= AUTO_STOP_SILENCE_MS)
-                        || (!speech
-                            && started_at.elapsed()
-                                >= Duration::from_millis(AUTO_STOP_NO_SPEECH_MS));
+                    let done = (speech && silence_ms >= auto_stop_ms)
+                        || (!speech && started_at.elapsed() >= Duration::from_millis(no_speech_ms));
                     if done {
                         // Claim the session so a simultaneous manual stop and
                         // this monitor can't both fire.

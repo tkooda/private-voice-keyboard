@@ -19,7 +19,6 @@
     <string name="setting_select_transcription">Sélectionner la transcription</string>
 
 
-    <string name="setting_auto_stop">Arrêt automatique après un silence</string>
 
     <string name="replace_rules_title">Remplacements</string>
     <string name="replace_rules_desc">Mots ou expressions entiers, sans tenir compte de la casse. Laissez \"Remplacer par\" vide pour supprimer les mots.</string>

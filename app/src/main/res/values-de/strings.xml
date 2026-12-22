@@ -19,7 +19,6 @@
     <string name="setting_select_transcription">Transkription markieren</string>
 
 
-    <string name="setting_auto_stop">Auto-Stopp bei Stille</string>
 
     <string name="replace_rules_title">Ersetzungen</string>
     <string name="replace_rules_desc">Ganze Wörter oder Wortgruppen, Groß-/Kleinschreibung egal. \"Ersetzen durch\" leer lassen, um die Wörter zu entfernen.</string>

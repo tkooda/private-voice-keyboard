@@ -102,7 +102,7 @@ public class RecognizeActivity extends AppCompatActivity {
             audioPauser.request(this);
             pauseAudioActive = true;
         }
-        startRecording(isAutoStopEnabled());
+        startRecording(autoStopMillis());
     }
 
     /** Stop capture and transcribe — used by both tap-to-stop and auto-stop. */
@@ -271,15 +271,16 @@ public class RecognizeActivity extends AppCompatActivity {
         return !new java.io.File(getFilesDir(), "pause_audio_off").exists();
     }
 
-    /** Opt-in via the "Auto-stop after silence" setting (default off). */
-    private boolean isAutoStopEnabled() {
-        return new java.io.File(getFilesDir(), "auto_stop").exists();
+    /** The "Auto-stop after silence" time for other apps in ms; 0 = never. */
+    private int autoStopMillis() {
+        return AutoStop.millis(ModelStore.readConfig(this, AutoStop.OTHER),
+                AutoStop.OTHER_DEFAULT);
     }
 
     // Native methods
     private native void initNative(RecognizeActivity activity);
     private native void cleanupNative(RecognizeActivity self);
-    private native void startRecording(boolean autoStop);
+    private native void startRecording(int autoStopMs);
     private native void stopRecording();
     private native void cancelRecording();
 }

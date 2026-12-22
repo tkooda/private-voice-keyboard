@@ -19,7 +19,6 @@
     <string name="setting_select_transcription">Seleziona trascrizione</string>
 
 
-    <string name="setting_auto_stop">Arresto automatico dopo il silenzio</string>
 
     <string name="replace_rules_title">Sostituzioni</string>
     <string name="replace_rules_desc">Parole o frasi intere, senza distinzione tra maiuscole e minuscole. Lascia vuoto \"Sostituisci con\" per rimuovere le parole.</string>
