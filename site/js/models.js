@@ -267,7 +267,10 @@
                 pageUrl: HF + '/' + repoPath(r.repo),
                 sizeText: Fit.sizeText(r.size),
                 sizeCls: cls,
-                sizePill: Fit.sizePill(cls)
+                // RAM class when the device RAM is known, else the amount.
+                sizePill: Fit.sizePill(cls) || 'RAM: ~' + Fit.sizeText(Fit.memoryOf(r.size)),
+                speedPill: Fit.speedPill(Fit.speedLevel(Fit.benchNeeded(null, r.size, r.arch, r.streaming))),
+                streamPill: r.streaming ? 'Streaming' : ''
               });
             });
           }).catch(function () { /* list below still works */ });

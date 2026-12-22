@@ -5,38 +5,28 @@
     "repo": "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf",
     "file": "nemotron-3.5-asr-streaming-0.6b-Q4_K_M.gguf",
     "size": 495831520,
-    "sha256": "41c99fa5fb6f3d35f68e79adc3e755eca2232a8d921178bd647b71194792b8fd"
-  },
-  {
-    "name": "Parakeet TDT 0.6B v3",
-    "note": "25 European languages. Fast and accurate.",
-    "repo": "handy-computer/parakeet-tdt-0.6b-v3-gguf",
-    "file": "parakeet-tdt-0.6b-v3-Q4_K_M.gguf",
-    "size": 485425504,
-    "sha256": "b68557be1e3c40207fd7c4bd9d63f1d3316b963f15325bfb0cc16a8bb0ffd181"
-  },
-  {
-    "name": "Whisper Large-v3-Turbo",
-    "note": "99 languages. Most accurate here, but larger and slower.",
-    "repo": "handy-computer/whisper-large-v3-turbo-gguf",
-    "file": "whisper-large-v3-turbo-Q8_0.gguf",
-    "size": 886381728,
-    "sha256": "257aa7ec9121c22c167d5e2c49e3e76b4ba0e6e27ebc13074eba0a80f8190220"
+    "sha256": "41c99fa5fb6f3d35f68e79adc3e755eca2232a8d921178bd647b71194792b8fd",
+    "arch": "parakeet",
+    "streaming": true
   },
   {
     "name": "SenseVoice Small",
-    "note": "English, Chinese, Cantonese, Japanese, Korean. Fast.",
+    "note": "Chinese, Cantonese, Japanese, Korean, English. Fast.",
     "repo": "handy-computer/SenseVoiceSmall-gguf",
     "file": "SenseVoiceSmall-Q8_0.gguf",
     "size": 252684608,
-    "sha256": "6c759ee4c9748c9b3f7a5a60ca74f0f7e685fb9d45d1378fce7cfd62f59adf29"
+    "sha256": "6c759ee4c9748c9b3f7a5a60ca74f0f7e685fb9d45d1378fce7cfd62f59adf29",
+    "arch": "sensevoice",
+    "streaming": false
   },
   {
     "name": "Parakeet TDT 110M",
-    "note": "English only. Small and fast; good for older devices.",
+    "note": "English only. Smallest and fastest.",
     "repo": "handy-computer/parakeet-tdt_ctc-110m-gguf",
     "file": "parakeet-tdt_ctc-110m-Q8_0.gguf",
     "size": 135373280,
-    "sha256": "7dd44c74a331d788a4e5f8b16913b3feb29ced22cf5613aad0e0f6cd30516296"
+    "sha256": "7dd44c74a331d788a4e5f8b16913b3feb29ced22cf5613aad0e0f6cd30516296",
+    "arch": "parakeet",
+    "streaming": false
   }
 ]

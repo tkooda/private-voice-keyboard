@@ -19,7 +19,7 @@ const entry = (name, size) => ({ type: 'file', path: name, size, lfs: { oid: 'x'
 // The models component with one repository: names = its .gguf files in
 // repository order, tree = what the file tree call of the API returns, hash =
 // the fragment of the app link.
-async function load(names, tree, hash = '', compat = []) {
+async function load(names, tree, hash = '', compat = [], rec = []) {
   let alpineInit;
   let make;
   const repo = {
@@ -36,7 +36,7 @@ async function load(names, tree, hash = '', compat = []) {
     localStorage: { getItem: () => null, setItem: () => {} },
     document: { addEventListener: (type, fn) => { alpineInit = fn; } },
     window: { Alpine: { data: (name, fn) => { make = fn; } } },
-    fetch: (url) => reply(/\/compat\//.test(url) ? compat : /\/tree\/main/.test(url) ? tree : /\/api\/models\?/.test(url) ? [repo] : [])
+    fetch: (url) => reply(/\/compat\//.test(url) ? compat : /\/tree\/main/.test(url) ? tree : /\/api\/models\?/.test(url) ? [repo] : /recommended/.test(url) ? rec : [])
   });
   alpineInit();
   const app = make();
@@ -145,7 +145,7 @@ test('A direct visit has no device message and no device presets', async () => {
   assert.equal(app.ram, 0);
 });
 
-test('A visit from the app presets Memory required to Large or less and shows one device message', async () => {
+test('A visit from the app presets RAM required to Large or less and shows one device message', async () => {
   const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8&bench=42');
   assert.equal(app.banner, 'Your device has 8 GB RAM, and its CPU score (42) likely needs models that are "Fast" or better.');
   assert.equal(app.memory, '3');
@@ -154,7 +154,7 @@ test('A visit from the app presets Memory required to Large or less and shows on
   assert.equal(app.memory, '');
 });
 
-test('The Memory required filter is at-least, on the device RAM or else 8 GB', async () => {
+test('The RAM required filter is at-least, on the device RAM or else 8 GB', async () => {
   const app = await load(['a-Q4_K_M.gguf'], []); // about 640 MB of memory: Small at 8 GB
   const m = app.all[0];
   assert.equal(m.memLevel, Fit.memoryLevel(Fit.memoryOf(Fit.estimateSize(6e8, 'a-Q4_K_M.gguf')), 8));
@@ -225,4 +225,18 @@ test('With a device score, the Model speed filter is preset and cards show no pe
   assert.equal(app.all[0].speedPill, 'Speed: Very slow');
   const none = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16', cal);
   assert.equal(none.speed, '');
+});
+
+test('Recommended cards show Streaming, Speed and RAM pills; RAM amount when the device RAM is unknown', async () => {
+  const list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'recommended.json'), 'utf8'));
+  assert.deepEqual(list.map((r) => r.name), ['Nemotron 3.5 Streaming 0.6B', 'SenseVoice Small', 'Parakeet TDT 110M']);
+  const unknown = await load(['a-Q4_K_M.gguf'], [], '', [], list);
+  const [n, s, p] = unknown.recommended;
+  assert.equal(n.streamPill, 'Streaming');
+  assert.equal(s.streamPill, '');
+  assert.match(n.sizePill, /^RAM: ~\d+ MB$/);
+  assert.equal(p.speedPill, 'Speed: Very fast');
+  assert.match(n.speedPill, /^Speed: /);
+  const known = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8', [], list);
+  assert.equal(known.recommended[2].sizePill, 'RAM: Very small');
 });

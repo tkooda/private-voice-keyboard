@@ -261,7 +261,7 @@ test('bannerText with and without device data', () => {
 
 test('pill texts', () => {
   assert.deepEqual(['vsmall', 'small', 'medium', 'large', 'too', ''].map(Fit.sizePill),
-    ['Memory: Very small', 'Memory: Small', 'Memory: Medium', 'Memory: Large', 'Memory: Too big', '']);
+    ['RAM: Very small', 'RAM: Small', 'RAM: Medium', 'RAM: Large', 'RAM: Too big', '']);
   assert.deepEqual([0, 4, -1].map(Fit.speedPill), ['Speed: Very fast', 'Speed: Very slow', '']);
   assert.equal(Fit.sizePill('constructor'), '');
 });

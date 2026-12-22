@@ -11,14 +11,14 @@ var Fit = (function () {
   // Size classes by the memory to run a model as a share of the device RAM.
   // SIZE_LIMITS are the upper limits in percent (inclusive) of the first four
   // classes; above the last one a model is 'too' big. 15% and 30% are the old
-  // 'Size OK' and 'Likely too big' limits; the Memory required preset of a
+  // 'Size OK' and 'Likely too big' limits; the RAM required preset of a
   // visit from the app (Large or less) hides only models over 30%, as the
   // old 'Fits my device' did. The app rates the measured memory of a model test
   // with the same limits and words (ModelTest.MEMORY_LIMITS).
   var CLASSES = ['vsmall', 'small', 'medium', 'large', 'too'];
   var SIZE_LIMITS = [5, 10, 15, 30];
   var SIZE_LABELS = ['Very small', 'Small', 'Medium', 'Large', 'Too big'];
-  // The RAM in GB the Memory required filter assumes when the device RAM is
+  // The RAM in GB the RAM required filter assumes when the device RAM is
   // unknown: a typical phone, so the limits are 410 MB, 819 MB, 1.2 GB and
   // 2.4 GB of memory.
   var REF_RAM = 8;
@@ -89,7 +89,7 @@ var Fit = (function () {
   }
 
   // Index of the size class of memory bytes in CLASSES, on a device with ram
-  // GB, else REF_RAM; -1 when the memory is unknown. For the Memory required
+  // GB, else REF_RAM; -1 when the memory is unknown. For the RAM required
   // filter.
   function memoryLevel(memory, ram) {
     return CLASSES.indexOf(sizeClass(memory, num(ram) ? ram : REF_RAM));
@@ -170,7 +170,7 @@ var Fit = (function () {
     return n;
   }
 
-  // Model speed and Memory required filters: filter is '' (any) or a class
+  // Model speed and RAM required filters: filter is '' (any) or a class
   // index as text; a model passes when its class is that one or a better one.
   // An unknown class (-1) is hidden whenever a filter is set.
   function levelFilter(filter, level) {
@@ -213,10 +213,10 @@ var Fit = (function () {
       speedLabel(speedPreset(bench)) + '" or better.';
   }
 
-  // Pill texts name what they rate, as the app's Memory and Speed lines.
+  // Pill texts name what they rate, as the app's RAM and Speed lines.
   function sizePill(cls) {
     var label = SIZE_LABELS[CLASSES.indexOf(cls)];
-    return label ? 'Memory: ' + label : '';
+    return label ? 'RAM: ' + label : '';
   }
 
   function speedPill(level) {

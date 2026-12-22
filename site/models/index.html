@@ -41,6 +41,8 @@
         <a :href="r.url" class="button">Download</a>
         <span x-text="r.choiceText"></span>
         <a :href="r.pageUrl" x-text="r.file"></a>
+        <span class="pill" x-show="r.streamPill" x-text="r.streamPill"></span>
+        <span class="pill" x-show="r.speedPill" x-text="r.speedPill"></span>
         <span class="pill" :class="r.sizeCls" x-show="r.sizePill" x-text="r.sizePill"></span>
       </div>
     </div>
@@ -67,7 +69,7 @@
         <option value="3">Slow or faster</option>
       </select>
     </label>
-    <label>Memory required
+    <label>RAM required
       <select @change="setMemory" :value="memory">
         <option value="">Any</option>
         <option value="0">Very small</option>
