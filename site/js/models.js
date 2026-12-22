@@ -239,7 +239,6 @@
         dl: '',
         source: '',
         kind: '',
-        showAll: false,
         fits: false,
         ram: 0,
         banner: '',
@@ -333,7 +332,7 @@
           var self = this;
           var words = this.q.toLowerCase().split(/\s+/).filter(Boolean);
           return this.all.filter(function (m) {
-            if (m.unsupported && !self.showAll) return false;
+            if (m.unsupported) return false;
             if (!Fit.fitsFilter(self.fits, m.fit)) return false;
             if (self.lang && m.langs.indexOf(self.lang) < 0) return false;
             if (!inRange(m.params, self.params)) return false;
@@ -353,9 +352,7 @@
         get countText() {
           if (this.loading || this.error) return '';
           var n = this.filtered.length;
-          var hidden = this.showAll ? 0 : this.all.filter(function (m) { return m.unsupported; }).length;
-          return n + (n === 1 ? ' model' : ' models') +
-            (hidden ? '. ' + hidden + ' more are hidden because your app version cannot load them.' : '.');
+          return n + (n === 1 ? ' model.' : ' models.');
         },
 
         setQ: function (e) { this.q = e.target.value; this.limit = PAGE; },
@@ -364,7 +361,6 @@
         setDl: function (e) { this.dl = e.target.value; this.limit = PAGE; },
         setSource: function (e) { this.source = e.target.value; this.limit = PAGE; },
         setKind: function (e) { this.kind = e.target.value; this.limit = PAGE; },
-        setShowAll: function (e) { this.showAll = e.target.checked; this.limit = PAGE; },
         setFits: function (e) { this.fits = e.target.checked; this.limit = PAGE; },
         more: function () { this.limit += PAGE; },
 

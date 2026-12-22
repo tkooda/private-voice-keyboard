@@ -96,9 +96,6 @@
     <label class="check" x-show="ram" x-cloak>
       <input type="checkbox" :checked="fits" @change="setFits"> Fits my device
     </label>
-    <label class="check" x-show="compat" x-cloak>
-      <input type="checkbox" @change="setShowAll"> Show models your app cannot load
-    </label>
   </div>
 
   <p x-show="loading">Loading the model list from Hugging Face...</p>
@@ -118,7 +115,6 @@
         <span class="badge" x-show="m.paramsText" x-text="m.paramsText"></span>
         <span class="badge" x-text="m.licenseText"></span>
         <span class="badge nc" x-show="m.nc">Non-commercial</span>
-        <span class="badge nc" x-show="m.unsupported">Not supported by your app</span>
       </div>
       <p class="small muted" x-show="m.langText" x-text="m.langText"></p>
       <div class="meta small">
