@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use jni::objects::{GlobalRef, JFloatArray, JObject, JString};
 use jni::sys::jint;
 use jni::{JNIEnv, JavaVM};
-use once_cell::sync::Lazy;
+use std::sync::LazyLock;
 use transcribe_cpp::CancelToken;
 
 use crate::engine;
@@ -30,7 +30,7 @@ static RUNNING: AtomicBool = AtomicBool::new(false);
 static TEST_LOCK: Mutex<()> = Mutex::new(());
 /// Set by `cancelModelTestNative`: checked between the chunks of a streaming
 /// run and installed on the session of a batch run.
-static CANCEL: Lazy<CancelToken> = Lazy::new(CancelToken::new);
+static CANCEL: LazyLock<CancelToken> = LazyLock::new(CancelToken::new);
 
 /// Tests the model file `model_path` with the first `length` values of
 /// `samples` (16 kHz mono) on its own thread. One test at a time: a call

@@ -6,8 +6,8 @@ use std::path::PathBuf;
 
 /// Resolves the app's `filesDir` via the given Context. A failed Java call
 /// leaves no exception pending.
-pub fn files_dir(env: &mut JNIEnv, context: &JObject) -> anyhow::Result<PathBuf> {
-    let result = (|| -> anyhow::Result<PathBuf> {
+pub fn files_dir(env: &mut JNIEnv, context: &JObject) -> jni::errors::Result<PathBuf> {
+    let result = (|| -> jni::errors::Result<PathBuf> {
         let files_dir_obj = env
             .call_method(context, "getFilesDir", "()Ljava/io/File;", &[])?
             .l()?;

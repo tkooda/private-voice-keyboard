@@ -36,7 +36,7 @@ pub struct VoiceSessionState {
     pub session_active: Arc<AtomicBool>,
     /// Live-dictation worker of the current recording, if any. It ends once
     /// this and the recording's stream are dropped.
-    live: Option<crossbeam_channel::Sender<LiveMsg>>,
+    live: Option<std::sync::mpsc::Sender<LiveMsg>>,
 }
 
 impl Drop for VoiceSessionState {
@@ -348,8 +348,8 @@ pub fn cancel_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 fn spawn_live_worker(
     state: &VoiceSessionState,
     eng: Arc<Mutex<engine::Engine>>,
-) -> crossbeam_channel::Sender<LiveMsg> {
-    let (tx, rx) = crossbeam_channel::unbounded::<LiveMsg>();
+) -> std::sync::mpsc::Sender<LiveMsg> {
+    let (tx, rx) = std::sync::mpsc::channel::<LiveMsg>();
     let jvm = state.jvm.clone();
     let target_ref = state.target_ref.clone();
     std::thread::spawn(move || {

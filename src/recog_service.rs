@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use jni::objects::{GlobalRef, JClass, JObject};
 use jni::JNIEnv;
-use once_cell::sync::Lazy;
+use std::sync::LazyLock;
 
 use crate::endpoint::Endpointer;
 use crate::engine;
@@ -59,11 +59,11 @@ struct Session {
     stream: Arc<Mutex<Option<SendStream>>>,
 }
 
-static SESSION: Lazy<Mutex<Option<Session>>> = Lazy::new(|| Mutex::new(None));
+static SESSION: LazyLock<Mutex<Option<Session>>> = LazyLock::new(|| Mutex::new(None));
 
 /// The service, from `initNative` until `destroyNative`. The engine loads
 /// through it: the load needs a Context, and a session is not one.
-static SERVICE: Lazy<Mutex<Option<GlobalRef>>> = Lazy::new(|| Mutex::new(None));
+static SERVICE: LazyLock<Mutex<Option<GlobalRef>>> = LazyLock::new(|| Mutex::new(None));
 
 // --- JNI callbacks into VoiceRecognitionService -------------------------------
 

@@ -6,7 +6,7 @@
 //! (written by `MainActivity`): the selected imported GGUF. With none
 //! selected, the engine stays unloaded.
 
-use once_cell::sync::Lazy;
+use std::sync::LazyLock;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::SystemTime;
@@ -231,15 +231,15 @@ pub(crate) fn run_extension(model: &transcribe_cpp::Model) -> Option<transcribe_
 }
 
 /// Holds the loaded engine singleton.
-static GLOBAL_ENGINE: Lazy<Mutex<Option<Arc<Mutex<Engine>>>>> =
-    Lazy::new(|| Mutex::new(None));
+static GLOBAL_ENGINE: LazyLock<Mutex<Option<Arc<Mutex<Engine>>>>> =
+    LazyLock::new(|| Mutex::new(None));
 
 /// The settings the loaded engine was built from, and where they live.
 /// Comparing against the files on disk before transcribing makes any user of
 /// the engine pick up a changed model or language, whichever screen changed
 /// it, instead of keeping the old one until the process dies.
-static LOADED_CONFIG: Lazy<Mutex<Option<(PathBuf, EngineConfig)>>> =
-    Lazy::new(|| Mutex::new(None));
+static LOADED_CONFIG: LazyLock<Mutex<Option<(PathBuf, EngineConfig)>>> =
+    LazyLock::new(|| Mutex::new(None));
 
 #[derive(Debug, Clone, PartialEq)]
 struct EngineConfig {
@@ -315,8 +315,8 @@ pub fn is_current() -> bool {
 }
 
 /// Loading coordination state + condvar for waiters.
-static LOAD_STATE: Lazy<(Mutex<LoadState>, Condvar)> =
-    Lazy::new(|| (Mutex::new(LoadState::Idle), Condvar::new()));
+static LOAD_STATE: LazyLock<(Mutex<LoadState>, Condvar)> =
+    LazyLock::new(|| (Mutex::new(LoadState::Idle), Condvar::new()));
 
 #[derive(Debug, Clone, PartialEq)]
 enum LoadState {
