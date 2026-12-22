@@ -53,7 +53,6 @@
     <string name="setting_auto_stop_title">Автостоп при тишине</string>
     <string name="setting_auto_stop_keyboard_desc">В клавиатуре</string>
     <string name="setting_auto_stop_other_desc">Голосовой ввод в других приложениях</string>
-    <string name="setting_try_voice_desc">Проверить панель голосового ввода</string>
     <string name="auto_stop_seconds">%d с</string>
     <string name="auto_stop_never">Никогда</string>
     <string name="setting_first_letter">Регистр первой буквы</string>
@@ -193,7 +192,6 @@
     <string name="voice_no_model">Речевая модель ещё не установлена. Нажмите здесь, чтобы добавить её.</string>
     <string name="ime_no_model_hint">Нажмите, чтобы открыть настройки моделей</string>
 
-    <string name="btn_voice_try">Проверить голосовой ввод</string>
     <string name="btn_voice_help">Помощь по настройке</string>
 
     <string name="voice_test_ok">Работает! Распознано: %1$s</string>

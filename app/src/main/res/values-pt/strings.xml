@@ -53,7 +53,6 @@
     <string name="setting_auto_stop_title">Parada automática após silêncio</string>
     <string name="setting_auto_stop_keyboard_desc">No teclado</string>
     <string name="setting_auto_stop_other_desc">Entrada de voz em outros apps</string>
-    <string name="setting_try_voice_desc">Testar o painel de entrada de voz</string>
     <string name="auto_stop_seconds">%ds</string>
     <string name="auto_stop_never">Nunca</string>
     <string name="setting_first_letter">Maiúscula da primeira letra</string>
@@ -190,7 +189,6 @@
     <string name="voice_no_model">Ainda não há modelo de voz instalado. Toque aqui para adicionar um.</string>
     <string name="ime_no_model_hint">Toque para abrir as configurações de modelos</string>
 
-    <string name="btn_voice_try">Testar entrada de voz</string>
     <string name="btn_voice_help">Ajuda de configuração</string>
 
     <string name="voice_test_ok">Funciona! Ouvido: %1$s</string>

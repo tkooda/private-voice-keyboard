@@ -53,7 +53,6 @@
     <string name="setting_auto_stop_title">Arresto automatico dopo il silenzio</string>
     <string name="setting_auto_stop_keyboard_desc">Nella tastiera</string>
     <string name="setting_auto_stop_other_desc">Immissione vocale in altre app</string>
-    <string name="setting_try_voice_desc">Prova il pannello di immissione vocale</string>
     <string name="auto_stop_seconds">%ds</string>
     <string name="auto_stop_never">Mai</string>
     <string name="setting_first_letter">Maiuscola della prima lettera</string>
@@ -190,7 +189,6 @@
     <string name="voice_no_model">Ancora nessun modello vocale installato. Tocca qui per aggiungerne uno.</string>
     <string name="ime_no_model_hint">Tocca per aprire le impostazioni dei modelli</string>
 
-    <string name="btn_voice_try">Prova immissione vocale</string>
     <string name="btn_voice_help">Guida alla configurazione</string>
 
     <string name="voice_test_ok">Funziona! Sentito: %1$s</string>

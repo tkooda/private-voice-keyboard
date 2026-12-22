@@ -190,13 +190,13 @@ public class MainActivity extends AppCompatActivity {
                 openSettings(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
         findViewById(R.id.btn_setup_keyboard_pick).setOnClickListener(v -> showKeyboardPicker());
         findViewById(R.id.btn_setup_voice).setOnClickListener(v -> openVoiceInputSettings());
-        findViewById(R.id.btn_setup_voice_try).setOnClickListener(v ->
-                VoiceInputHelp.launchTest(this));
         findViewById(R.id.btn_setup_skip).setOnClickListener(v ->
                 setSetupMarker(VOICE_SKIPPED, true));
         View voiceLine = findViewById(R.id.step_voice);
         voiceLine.findViewById(R.id.step_skipped).setOnClickListener(v ->
                 setSetupMarker(VOICE_SKIPPED, false));
+        voiceLine.findViewById(R.id.step_try).setOnClickListener(v ->
+                VoiceInputHelp.launchTest(this));
         voiceLine.findViewById(R.id.step_help).setOnClickListener(v ->
                 VoiceInputHelp.showHelp(this));
         findViewById(R.id.btn_setup_hide).setOnClickListener(v ->
@@ -242,6 +242,8 @@ public class MainActivity extends AppCompatActivity {
                 setup.step(0) == SetupState.DONE ? View.VISIBLE : View.GONE);
         voiceLine.findViewById(R.id.step_help).setVisibility(
                 voice == SetupState.CURRENT ? View.VISIBLE : View.GONE);
+        voiceLine.findViewById(R.id.step_try).setVisibility(
+                voice == SetupState.DONE ? View.VISIBLE : View.GONE);
         voiceLine.findViewById(R.id.step_skipped).setVisibility(
                 voice == SetupState.SKIPPED ? View.VISIBLE : View.GONE);
 

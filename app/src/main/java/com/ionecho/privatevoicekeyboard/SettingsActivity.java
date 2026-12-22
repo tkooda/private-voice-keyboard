@@ -113,8 +113,6 @@ public class SettingsActivity extends AppCompatActivity {
                 getString(R.string.btn_voice_help), null);
         addAutoStopRow(R.string.setting_auto_stop_other_desc, AutoStop.OTHER,
                 AutoStop.OTHER_DEFAULT);
-        addRow(R.string.btn_voice_try, R.string.setting_try_voice_desc, () -> "",
-                v -> VoiceInputHelp.launchTest(this));
     }
 
     @Override
