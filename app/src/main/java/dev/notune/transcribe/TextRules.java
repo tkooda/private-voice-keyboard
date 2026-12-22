@@ -9,8 +9,10 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -31,6 +33,9 @@ final class TextRules {
     // More marks to remove from the end, separated by spaces; a mark may have
     // several characters.
     static final String STRIP_OTHER = "strip_trailing_other";
+    // The marks that have a name, in the order of the check boxes: period,
+    // comma, question mark, exclamation, colon, semicolon.
+    static final String NAMED_MARKS = ".,?!:;";
     // First-letter mode: a value file holding one of the modes below.
     static final String FIRST_LETTER = "first_letter";
     static final String FIRST_UNCHANGED = "unchanged";
@@ -328,6 +333,44 @@ final class TextRules {
 
     static void writeStripChars(File dir, String chars) {
         writeFile(new File(dir, STRIP_CHARS), chars);
+    }
+
+    /**
+     * The value shown for the trailing punctuation setting: "Period",
+     * "Period, comma", or "Period +2" for more than two marks. Marks without a
+     * name are shown as typed.
+     *
+     * @param chars characters to remove ("" = none)
+     * @param other more marks, separated by spaces
+     * @param names the names of NAMED_MARKS in that order ("period", "comma", ...)
+     * @param none the value when nothing is removed
+     */
+    static String stripSummary(String chars, String other, String[] names, String none) {
+        StringBuilder sb = new StringBuilder(chars);
+        List<String> longer = new ArrayList<>();
+        splitMarks(other, sb, longer);
+        String singles = sb.toString();
+        Set<String> shown = new LinkedHashSet<>();
+        for (int i = 0; i < NAMED_MARKS.length(); i++) {
+            if (singles.indexOf(NAMED_MARKS.charAt(i)) < 0) continue;
+            String name = names[i];
+            if (shown.isEmpty() && !name.isEmpty()) {
+                // Only the first name starts with a capital: "Period, comma".
+                name = Character.toUpperCase(name.charAt(0)) + name.substring(1);
+            }
+            shown.add(name);
+        }
+        for (int i = 0; i < singles.length(); ) {
+            int c = singles.codePointAt(i);
+            i += Character.charCount(c);
+            if (!Character.isWhitespace(c) && NAMED_MARKS.indexOf(c) < 0) {
+                shown.add(new String(Character.toChars(c)));
+            }
+        }
+        shown.addAll(longer);
+        if (shown.isEmpty()) return none;
+        if (shown.size() <= 2) return String.join(", ", shown);
+        return shown.iterator().next() + " +" + (shown.size() - 1);
     }
 
     /**

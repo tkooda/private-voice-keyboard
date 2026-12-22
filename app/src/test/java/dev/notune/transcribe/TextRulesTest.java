@@ -323,4 +323,24 @@ public class TextRulesTest {
         off.delete();
         dir.delete();
     }
+
+    private static String summary(String chars, String other) {
+        String[] names = {"period", "comma", "question mark", "exclamation", "colon", "semicolon"};
+        return TextRules.stripSummary(chars, other, names, "None");
+    }
+
+    @Test
+    public void stripSummaryNamesTheMarks() {
+        assertEquals("None", summary("", ""));
+        assertEquals("None", summary(" ", "  "));
+        assertEquals("Period", summary(".", ""));
+        assertEquals("Period, comma", summary(",.", ""));
+        assertEquals("Period +2", summary("?,.", ""));
+        assertEquals("Question mark", summary("", "?"));
+        assertEquals("Period", summary(".", "."));
+        assertEquals("Period, ...", summary(".", " ... "));
+        assertEquals("Period +2", summary(".", "... :)"));
+        assertEquals("-, ...", summary("-", "... ..."));
+        assertEquals("Colon, semicolon", summary(";:", ""));
+    }
 }
