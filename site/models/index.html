@@ -93,6 +93,14 @@
         <option value="batch">Batch</option>
       </select>
     </label>
+    <label>Speed
+      <select @change="setSpeed">
+        <option value="">Any</option>
+        <option value="fastest">Fastest</option>
+        <option value="fast">Fast</option>
+        <option value="slower">Slower</option>
+      </select>
+    </label>
     <label class="check" x-show="ram" x-cloak>
       <input type="checkbox" :checked="fits" @change="setFits"> Fits my device
     </label>

@@ -199,11 +199,29 @@ test('sizeText uses binary units, as the app', () => {
   assert.equal(Fit.sizeText(1500000000), '1.40 GB');
 });
 
-test('bannerText with and without a score', () => {
-  assert.equal(Fit.bannerText(8, 42), 'Your device: 8 GB RAM, speed score 42');
-  assert.equal(Fit.bannerText(8, 0), 'Your device: 8 GB RAM');
-  assert.equal(Fit.bannerText(0, 42), '');
-  assert.equal(Fit.bannerText(0, 0), '');
+test('bannerText with and without device data', () => {
+  assert.equal(Fit.bannerText(8), 'Your device: 8 GB memory. Filters for your device are on.');
+  assert.equal(Fit.bannerText(8, 'Fast'), 'Your device: 8 GB memory, speed Fast. Filters for your device are on.');
+  assert.equal(Fit.bannerText(0), '');
+  assert.equal(Fit.bannerText(0, 'Fast'), '');
+});
+
+test('relSpeed borders are 250 MB and 1 GB of size, half for streaming', () => {
+  assert.equal(Fit.relSpeed(0, 250 * MIB - 1, false), 'fastest');
+  assert.equal(Fit.relSpeed(0, 250 * MIB, false), 'fast');
+  assert.equal(Fit.relSpeed(0, GIB - 1, false), 'fast');
+  assert.equal(Fit.relSpeed(0, GIB, false), 'slower');
+  assert.equal(Fit.relSpeed(0, 499 * MIB, true), 'fastest');
+  assert.equal(Fit.relSpeed(0, GIB, true), 'fast');
+  assert.equal(Fit.relSpeed(0, 2 * GIB, true), 'slower');
+  // The size wins over the parameter count; without a size, params at Q4_K_M.
+  assert.equal(Fit.relSpeed(3e9, 100 * MIB, false), 'fastest');
+  assert.equal(Fit.relSpeed(2e8, 0, false), 'fastest');
+  assert.equal(Fit.relSpeed(6e8, 0, false), 'fast');
+  assert.equal(Fit.relSpeed(6e8, 0, true), 'fastest');
+  assert.equal(Fit.relSpeed(2e9, 0, false), 'slower');
+  assert.equal(Fit.relSpeed(0, 0, false), '');
+  assert.equal(Fit.relSpeed(NaN, -1, true), '');
 });
 
 test('pill texts', () => {
@@ -211,4 +229,6 @@ test('pill texts', () => {
   assert.deepEqual(['ok', 'likely', 'too', ''].map(Fit.speedPill), ['Speed OK', 'Likely too slow', 'Too slow', '']);
   assert.equal(Fit.sizePill('constructor'), '');
   assert.equal(Fit.speedPill(undefined), '');
+  assert.deepEqual(['fastest', 'fast', 'slower', ''].map(Fit.relSpeedPill), ['Fastest', 'Fast', 'Slower', '']);
+  assert.equal(Fit.relSpeedPill('constructor'), '');
 });

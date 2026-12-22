@@ -9,6 +9,7 @@ var Fit = (function () {
   var GIB = 1073741824;
   var VERSION = /^\d{1,4}(\.\d{1,4}){0,3}$/;
   var CLASSES = ['ok', 'likely', 'too'];
+  var REL = ['fastest', 'fast', 'slower'];
 
   // Bits per weight of a whole .gguf file by the quantization label in its
   // name. Q4_K_M and Q8_0 match the curated files; the others are their
@@ -93,6 +94,27 @@ var Fit = (function () {
     return x >= (streaming ? 2 : 10) ? 'ok' : x >= (streaming ? 1.3 : 4) ? 'likely' : 'too';
   }
 
+  // Relative speed without device data, from the model size alone. The size
+  // is the estimated file size, else the parameter count at Q4_K_M bits; a
+  // streaming model counts as STREAMING_FACTOR of its size.
+  var FASTEST_MAX = 250 * MIB;
+  var FAST_MAX = GIB;
+  var STREAMING_FACTOR = 0.5;
+  var Q4_BYTES_PER_PARAM = BPW.Q4_K_M / 8;
+
+  // 'fastest' under FASTEST_MAX, 'fast' under FAST_MAX, else 'slower'; ''
+  // when the size and the parameter count are unknown.
+  function relSpeed(params, size, streaming) {
+    var s = num(size) ? size : num(params) ? params * Q4_BYTES_PER_PARAM : 0;
+    if (!s) return '';
+    if (streaming) s *= STREAMING_FACTOR;
+    return s < FASTEST_MAX ? 'fastest' : s < FAST_MAX ? 'fast' : 'slower';
+  }
+
+  function relSpeedPill(cls) {
+    return ['Fastest', 'Fast', 'Slower'][REL.indexOf(cls)] || '';
+  }
+
   function level(cls) {
     return cls === 'ok' ? 0 : cls === 'likely' ? 1 : cls === 'too' ? 3 : 2;
   }
@@ -124,9 +146,11 @@ var Fit = (function () {
     return 'Showing ' + n + ' of ' + total;
   }
 
-  function bannerText(ram, bench) {
+  // The message for a visit from the app; '' without device data. rating is
+  // the text of a calibrated speed rating ("Fast"), or '' while none exists.
+  function bannerText(ram, rating) {
     if (!num(ram)) return '';
-    return 'Your device: ' + ram + ' GB RAM' + (num(bench) ? ', speed score ' + bench : '');
+    return 'Your device: ' + ram + ' GB memory' + (rating ? ', speed ' + rating : '') + '. Filters for your device are on.';
   }
 
   function sizePill(cls) {
@@ -145,6 +169,8 @@ var Fit = (function () {
     memoryOf: memoryOf,
     sizeClass: sizeClass,
     speedClass: speedClass,
+    relSpeed: relSpeed,
+    relSpeedPill: relSpeedPill,
     rank: rank,
     byFit: byFit,
     fitsFilter: fitsFilter,

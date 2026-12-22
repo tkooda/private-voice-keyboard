@@ -17,8 +17,9 @@ const reply = (data) => Promise.resolve({ ok: true, status: 200, headers: { get:
 const entry = (name, size) => ({ type: 'file', path: name, size, lfs: { oid: 'x' } });
 
 // The models component with one repository: names = its .gguf files in
-// repository order, tree = what the file tree call of the API returns.
-async function load(names, tree) {
+// repository order, tree = what the file tree call of the API returns, hash =
+// the fragment of the app link.
+async function load(names, tree, hash = '') {
   let alpineInit;
   let make;
   const repo = {
@@ -31,7 +32,7 @@ async function load(names, tree) {
   vm.runInNewContext(SOURCE, {
     Fit,
     URLSearchParams,
-    location: { hash: '', search: '' },
+    location: { hash, search: '' },
     localStorage: { getItem: () => null, setItem: () => {} },
     document: { addEventListener: (type, fn) => { alpineInit = fn; } },
     window: { Alpine: { data: (name, fn) => { make = fn; } } },
@@ -135,4 +136,33 @@ test('The Download size filter uses the estimate, then the exact size', async ()
   assert.equal(n('-314572800'), 0);
   m.dlSize = 0;
   assert.equal(n('2147483648-'), 0);
+});
+
+test('A direct visit has no device message and no device presets', async () => {
+  const app = await load(['a-Q4_K_M.gguf'], []);
+  assert.equal(app.banner, '');
+  assert.equal(app.fits, false);
+  assert.equal(app.ram, 0);
+});
+
+test('A visit from the app presets Fits my device and shows one device message', async () => {
+  const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8&bench=42');
+  assert.equal(app.banner, 'Your device: 8 GB memory. Filters for your device are on.');
+  assert.equal(app.fits, true);
+  assert.equal(app.ram, 8);
+  app.setFits({ target: { checked: false } });
+  assert.equal(app.fits, false);
+});
+
+test('A card shows the relative speed pill, and the Speed filter matches it', async () => {
+  const app = await load(['a-Q4_K_M.gguf'], []); // 6e8 parameters, batch: about 488 MB
+  const m = app.all[0];
+  assert.equal(m.rel, 'fast');
+  assert.equal(m.speedPill, 'Fast');
+  assert.equal(m.speedCls, '');
+  const n = (v) => { app.setSpeed({ target: { value: v } }); return app.filtered.length; };
+  assert.equal(n(''), 1);
+  assert.equal(n('fast'), 1);
+  assert.equal(n('fastest'), 0);
+  assert.equal(n('slower'), 0);
 });

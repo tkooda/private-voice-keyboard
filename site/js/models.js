@@ -239,6 +239,7 @@
         dl: '',
         source: '',
         kind: '',
+        speed: '',
         fits: false,
         ram: 0,
         banner: '',
@@ -250,9 +251,10 @@
           var dev = Fit.parseHash(location.hash);
           var engine = Fit.engineName(dev.e) || new URLSearchParams(location.search).get('engine') || '';
           var cal = null;
+          // A visit from the app presets the filters for the device.
           self.ram = dev.ram;
           self.fits = dev.ram > 0;
-          self.banner = Fit.bannerText(dev.ram, dev.bench);
+          self.banner = Fit.bannerText(dev.ram);
           fetch('/recommended.json').then(function (r) { return r.json(); }).then(function (list) {
             self.recommended = list.map(function (r) {
               var cls = Fit.sizeClass(Fit.memoryOf(r.size), dev.ram);
@@ -307,7 +309,9 @@
               var est = m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); });
               m.mainText = choiceText(m.file, size, m.sizeText, est);
               m.speedCls = Fit.speedClass(m.params, m.streaming, dev.bench, cal);
-              m.speedPill = Fit.speedPill(m.speedCls);
+              // Without a calibrated class, the pill shows the relative speed.
+              m.rel = Fit.relSpeed(m.params, size, m.streaming);
+              m.speedPill = Fit.speedPill(m.speedCls) || Fit.relSpeedPill(m.rel);
               m.rank = Fit.rank(m.fit, m.speedCls);
             });
             items.sort(Fit.byFit);
@@ -341,6 +345,7 @@
             if (self.source === 'community' && m.official) return false;
             if (self.kind === 'streaming' && !m.streaming) return false;
             if (self.kind === 'batch' && m.streaming) return false;
+            if (self.speed && m.rel !== self.speed) return false;
             return words.every(function (w) { return m.search.indexOf(w) >= 0; });
           });
         },
@@ -361,6 +366,7 @@
         setDl: function (e) { this.dl = e.target.value; this.limit = PAGE; },
         setSource: function (e) { this.source = e.target.value; this.limit = PAGE; },
         setKind: function (e) { this.kind = e.target.value; this.limit = PAGE; },
+        setSpeed: function (e) { this.speed = e.target.value; this.limit = PAGE; },
         setFits: function (e) { this.fits = e.target.checked; this.limit = PAGE; },
         more: function () { this.limit += PAGE; },
 
