@@ -104,25 +104,7 @@ impl Engine {
         } else {
             "Ready"
         };
-        // Whisper's stock recipe re-decodes a chunk at up to five higher
-        // temperatures when its quality gates fail, so one noisy chunk can
-        // cost several full decodes. For an interactive app a single greedy
-        // pass is the better trade: worst case is a worse line of text, not
-        // a multiplied wait. temperature_inc = 0 turns the retry ladder off;
-        // models that don't take the whisper run extension are unaffected.
-        let run_ext = if model.accepts_ext(
-            transcribe_cpp::ExtSlot::Run,
-            transcribe_cpp::sys::TRANSCRIBE_EXT_KIND_WHISPER_RUN,
-        ) {
-            Some(transcribe_cpp::RunExtension::Whisper(
-                transcribe_cpp::WhisperRunOptions {
-                    temperature_inc: Some(0.0),
-                    ..Default::default()
-                },
-            ))
-        } else {
-            None
-        };
+        let run_ext = run_extension(&model);
 
         log::info!(
             "engine: {} threads, task {:?}, single-pass decode: {}",
@@ -204,6 +186,31 @@ impl Engine {
                 Err(e) => return Err(e.to_string()),
             }
         }
+    }
+}
+
+/// The family-specific decode options of every run of `model` (dictation
+/// and the model test); `None` for models that don't take the whisper run
+/// extension.
+pub(crate) fn run_extension(model: &transcribe_cpp::Model) -> Option<transcribe_cpp::RunExtension> {
+    // Whisper's stock recipe re-decodes a chunk at up to five higher
+    // temperatures when its quality gates fail, so one noisy chunk can
+    // cost several full decodes. For an interactive app a single greedy
+    // pass is the better trade: worst case is a worse line of text, not
+    // a multiplied wait. temperature_inc = 0 turns the retry ladder off;
+    // models that don't take the whisper run extension are unaffected.
+    if model.accepts_ext(
+        transcribe_cpp::ExtSlot::Run,
+        transcribe_cpp::sys::TRANSCRIBE_EXT_KIND_WHISPER_RUN,
+    ) {
+        Some(transcribe_cpp::RunExtension::Whisper(
+            transcribe_cpp::WhisperRunOptions {
+                temperature_inc: Some(0.0),
+                ..Default::default()
+            },
+        ))
+    } else {
+        None
     }
 }
 

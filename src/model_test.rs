@@ -153,7 +153,12 @@ fn run_test(path: &str, clip: &[f32], mut progress: impl FnMut(i32)) -> Result<S
         ..Default::default()
     };
     let mut session = model.session_with(&options).map_err(|e| e.to_string())?;
-    let run = transcribe_cpp::RunOptions::default();
+    // The decode options of dictation. Only Whisper takes a run extension,
+    // and Whisper does not stream, so a stream runs as in stream_shared.
+    let run = transcribe_cpp::RunOptions {
+        family: engine::run_extension(&model),
+        ..Default::default()
+    };
     let audio_ms = clip.len() as i64 * 1000 / 16_000;
 
     let (text, done_ms, stopped, run_ms) = if caps.supports_streaming {
