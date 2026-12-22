@@ -188,6 +188,7 @@ public class RustInputMethodService extends InputMethodService {
                         != PackageManager.PERMISSION_GRANTED) {
                     if (statusView != null) statusView.setText(R.string.ime_need_mic);
                     if (hintView != null) hintView.setText(R.string.ime_need_mic_hint);
+                    Dictation.showHint(statusView, hintView);
                     tintRecordButton(Dictation.MIC_BLOCKED);
                     return;
                 }
@@ -412,6 +413,7 @@ public class RustInputMethodService extends InputMethodService {
             hintView.setText(R.string.ime_tap_to_record);
             if (micLevelView != null) micLevelView.setLevel(0f);
         }
+        Dictation.showHint(statusView, hintView);
     }
 
     /** Shows a look of the record button (Dictation.tintMic). */
@@ -499,6 +501,7 @@ public class RustInputMethodService extends InputMethodService {
         if (hintView != null && !isRecording) {
             hintView.setText(noModel ? R.string.ime_no_model_hint : R.string.ime_tap_to_record);
         }
+        Dictation.showHint(statusView, hintView);
     }
 
     // Called from Rust (streaming models only): the text recognized so far.
@@ -518,6 +521,7 @@ public class RustInputMethodService extends InputMethodService {
                 updateRecordButtonUI(false);
                 if (statusView != null) statusView.setText(
                         committed != null ? R.string.ime_tap_to_record : R.string.voice_no_speech);
+                Dictation.showHint(statusView, hintView);
                 tintRecordButton(Dictation.MIC_IDLE);
                 releaseAudioFocus();
                 if (pendingSwitchBack) {
@@ -539,6 +543,7 @@ public class RustInputMethodService extends InputMethodService {
             releaseAudioFocus();
             updateRecordButtonUI(false);
             if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
+            Dictation.showHint(statusView, hintView);
             tintRecordButton(Dictation.MIC_IDLE);
             if (pendingSwitchBack) {
                 pendingSwitchBack = false;

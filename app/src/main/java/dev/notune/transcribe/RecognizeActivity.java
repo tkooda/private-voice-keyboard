@@ -262,7 +262,6 @@ public class RecognizeActivity extends AppCompatActivity {
 
     /** The mic area while listening, transcribing, or idle. */
     private void showState() {
-        hint.setVisibility(View.VISIBLE);
         if (isRecording) {
             status.setText(Dictation.listeningStatus(this));
             hint.setText(R.string.ime_tap_to_stop);
@@ -273,6 +272,7 @@ public class RecognizeActivity extends AppCompatActivity {
             tint(busy ? Dictation.MIC_BUSY : Dictation.MIC_IDLE);
             micLevel.setLevel(0f);
         }
+        Dictation.showHint(status, hint);
         // While transcribing, the mic waits for the text.
         recordContainer.setEnabled(!busy);
     }
@@ -350,6 +350,7 @@ public class RecognizeActivity extends AppCompatActivity {
                 donePending = false;
                 showState();
                 status.setText(ModelStore.displayStatus(this, s));
+                Dictation.showHint(status, hint);
                 if (!isRecording) tint(Dictation.MIC_BLOCKED);
             } else if (isRecording || busy) {
                 showState();
@@ -389,6 +390,7 @@ public class RecognizeActivity extends AppCompatActivity {
             }
             showState();
             if (committed == null) status.setText(R.string.voice_no_speech);
+            Dictation.showHint(status, hint);
         });
     }
 

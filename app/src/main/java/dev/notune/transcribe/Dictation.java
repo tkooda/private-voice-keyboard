@@ -388,4 +388,14 @@ final class Dictation {
         return code.isEmpty() ? ctx.getString(R.string.ime_listening)
                 : ctx.getString(R.string.ime_listening_language, code);
     }
+
+    /**
+     * Hides the hint under the status while both say the same ("Tap to record"
+     * when idle). It keeps its space, so the layout does not change height.
+     */
+    static void showHint(TextView status, TextView hint) {
+        if (status == null || hint == null) return;
+        boolean same = TextUtils.equals(status.getText(), hint.getText());
+        hint.setVisibility(same ? View.INVISIBLE : View.VISIBLE);
+    }
 }
