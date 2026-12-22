@@ -51,7 +51,7 @@ async function openFiles(app, m) {
   await tick();
 }
 
-test('Files features the file that Download gives, not the smallest of several Q4_K_M files', async () => {
+test('Files lists each file once, the file that Download gives first and marked, not the smallest of several Q4_K_M files', async () => {
   const app = await load(
     ['a-Q4_K_M.gguf', 'b-Q4_K_M.gguf', 'c-Q8_0.gguf'],
     [entry('a-Q4_K_M.gguf', 900), entry('b-Q4_K_M.gguf', 400), entry('c-Q8_0.gguf', 700)]
@@ -62,7 +62,9 @@ test('Files features the file that Download gives, not the smallest of several Q
   assert.equal(m.rec.path, 'a-Q4_K_M.gguf');
   assert.equal(m.rec.url, m.fileUrl);
   assert.equal(m.rec.sha256, 'sha-a-Q4_K_M.gguf');
-  assert.equal(m.files.map((f) => f.path).join(), 'b-Q4_K_M.gguf,c-Q8_0.gguf,a-Q4_K_M.gguf');
+  assert.equal(m.files.map((f) => f.path).join(), 'a-Q4_K_M.gguf,b-Q4_K_M.gguf,c-Q8_0.gguf');
+  assert.equal(m.files.map((f) => f.label).join(), 'Recommended,,');
+  assert.equal(new Set(m.files.map((f) => f.path)).size, m.files.length);
   assert.equal(m.error, '');
 });
 

@@ -136,8 +136,7 @@
       loading: false,
       error: '',
       files: [],
-      rec: null,
-      hasMore: false
+      rec: null
     });
   }
 
@@ -161,14 +160,18 @@
       });
       files.sort(function (a, b) { return a.size - b.size; });
       m.files = files.map(function (f) {
-        return Object.assign({}, f, { sizeText: Fit.sizeText(f.size), url: fileUrl(m.id, f.path) });
+        return Object.assign({}, f, { label: '', sizeText: Fit.sizeText(f.size), url: fileUrl(m.id, f.path) });
       });
       // The featured file is the file behind Download, so that its size and
       // SHA-256 are those of the download; the tree sorted by size picks one
       // only when it lacks that file.
       var file = m.files.filter(function (f) { return f.path === m.file; })[0];
       m.rec = file || pickFile(m.files);
-      m.hasMore = m.files.length > 1;
+      // One list: the recommended file first, each file once.
+      if (m.rec) {
+        m.rec.label = 'Recommended';
+        m.files = [m.rec].concat(m.files.filter(function (f) { return f !== m.rec; }));
+      }
       if (!m.rec) m.error = 'No .gguf file found in this repository.';
       // The exact size of the file behind Download replaces the estimate in
       // the size pill; the order and the filter keep the estimate.

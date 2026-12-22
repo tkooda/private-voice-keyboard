@@ -127,35 +127,18 @@
         <summary>Files</summary>
         <p class="small" x-show="m.loading">Loading files...</p>
         <p class="small notice" x-show="m.error" x-text="m.error"></p>
-        <template x-if="m.rec">
-          <div>
-            <div class="file">
-              <div class="meta small">
-                <a :href="m.rec.url" class="button">Download</a>
-                <span x-text="m.rec.sizeText"></span>
-                <span x-text="m.rec.path"></span>
-              </div>
-              <div class="meta small">
-                <span>SHA-256:</span> <code class="sha" x-text="m.rec.sha256"></code>
-                <button type="button" class="small secondary" :data-sha="m.rec.sha256" @click="copy">Copy</button>
-              </div>
+        <template x-for="f in m.files" :key="f.path">
+          <div class="file">
+            <div class="meta small">
+              <a :href="f.url">Download</a>
+              <span x-text="f.sizeText"></span>
+              <span x-text="f.path"></span>
+              <span class="pill" x-show="f.label" x-text="f.label"></span>
             </div>
-            <details x-show="m.hasMore">
-              <summary class="small">Show all versions</summary>
-              <template x-for="f in m.files" :key="f.path">
-                <div class="file">
-                  <div class="meta small">
-                    <a :href="f.url">Download</a>
-                    <span x-text="f.sizeText"></span>
-                    <span x-text="f.path"></span>
-                  </div>
-                  <div class="meta small">
-                    <span>SHA-256:</span> <code class="sha" x-text="f.sha256"></code>
-                    <button type="button" class="small secondary" :data-sha="f.sha256" @click="copy">Copy</button>
-                  </div>
-                </div>
-              </template>
-            </details>
+            <div class="meta small">
+              <span>SHA-256:</span> <code class="sha" x-text="f.sha256"></code>
+              <button type="button" class="small secondary" :data-sha="f.sha256" @click="copy">Copy</button>
+            </div>
           </div>
         </template>
       </details>
