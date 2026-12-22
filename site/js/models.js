@@ -267,7 +267,7 @@
               m.fit = Fit.sizeClass(Fit.memoryOf(size), dev.ram);
               m.sizeCls = m.fit;
               m.sizePill = Fit.sizePill(m.fit);
-              m.sizeText = size ? Fit.sizeText(size) : '';
+              m.sizeText = size ? '~' + Fit.sizeText(size) : '';
               m.speedCls = Fit.speedClass(m.params, m.streaming, dev.bench, cal);
               m.speedPill = Fit.speedPill(m.speedCls);
               m.rank = Fit.rank(m.fit, m.speedCls);
