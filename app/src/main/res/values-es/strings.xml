@@ -56,7 +56,6 @@
     <string name="voice_need_mic">Se necesita permiso de micrófono.\nConcédelo en la app.</string>
     <string name="ime_tap_to_record">Toca para grabar</string>
     <string name="ime_tap_to_stop">Toca para detener</string>
-    <string name="ime_listening">Escuchando…</string>
     <string name="ime_need_mic">Sin permiso de micrófono</string>
     <string name="ime_need_mic_hint">Abre la app para concederlo</string>
     <string name="ime_switch_keyboard">Cambiar teclado</string>

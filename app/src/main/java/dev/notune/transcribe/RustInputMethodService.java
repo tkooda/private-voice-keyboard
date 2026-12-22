@@ -600,7 +600,7 @@ public class RustInputMethodService extends InputMethodService {
         }
         tintRecordButton(recording ? MIC_LISTENING : MIC_BUSY);
         if (recording) {
-            statusView.setText(R.string.ime_listening);
+            statusView.setText(listeningStatus());
             hintView.setText(R.string.ime_tap_to_stop);
         } else {
             statusView.setText(R.string.voice_processing);
@@ -907,5 +907,13 @@ public class RustInputMethodService extends InputMethodService {
     private int autoStopMillis() {
         return AutoStop.millis(ModelStore.readConfig(this, AutoStop.KEYBOARD),
                 AutoStop.KEYBOARD_DEFAULT);
+    }
+
+    /** "Listening...", with the code of a Spoken language that is not Auto: "Listening (DE)...". */
+    private String listeningStatus() {
+        String code = Languages.statusCode(
+                ModelStore.readConfig(this, SettingsActivity.LANGUAGE_FILE));
+        return code.isEmpty() ? getString(R.string.ime_listening)
+                : getString(R.string.ime_listening_language, code);
     }
 }

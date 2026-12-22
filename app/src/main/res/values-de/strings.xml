@@ -56,7 +56,6 @@
     <string name="voice_need_mic">Mikrofonberechtigung erforderlich.\nErteile sie in der App.</string>
     <string name="ime_tap_to_record">Zum Aufnehmen tippen</string>
     <string name="ime_tap_to_stop">Zum Beenden tippen</string>
-    <string name="ime_listening">Ich höre zu…</string>
     <string name="ime_need_mic">Keine Mikrofonberechtigung</string>
     <string name="ime_need_mic_hint">Öffne die App, um sie zu erteilen</string>
     <string name="ime_switch_keyboard">Tastatur wechseln</string>
