@@ -8,6 +8,10 @@ final class ModelImport {
     /** 1 MB in the sizes the app shows. */
     static final long MB = 1 << 20;
     private static final long GB = 1 << 30;
+    /** Free space an import keeps beyond the model file itself. */
+    static final long FREE_SPACE_MARGIN = 64 * MB;
+    /** The suffix of a model file while it is copied and tested. */
+    static final String PART = ".part";
 
     private ModelImport() {}
 
@@ -28,6 +32,24 @@ final class ModelImport {
             if (Character.isISOControl(name.charAt(i))) return null;
         }
         return name;
+    }
+
+    /** The free space needed to import a file of {@code size} bytes. */
+    static long spaceNeeded(long size) {
+        return size + FREE_SPACE_MARGIN;
+    }
+
+    /** The percent of a copy, at most 100; -1 when the size is not known. */
+    static int copyPercent(long copied, long size) {
+        return size > 0 ? (int) Math.min(100, copied * 100 / size) : -1;
+    }
+
+    /**
+     * Whether a copy that reached the end of its stream is whole: not empty,
+     * and not shorter than the size the provider reported.
+     */
+    static boolean copyComplete(long copied, long size) {
+        return copied > 0 && copied >= size;
     }
 
     /**

@@ -124,12 +124,11 @@
 
     <!-- Speech model management (transcribe.cpp GGUF backend) -->
     <string name="models_import">+ Import model</string>
-    <string name="models_importing">Importing %1$s…</string>
+    <string name="models_importing">Importing... %1$s</string>
     <string name="models_import_done">Imported %1$s</string>
     <string name="models_import_failed">Import failed: the file could not be copied.</string>
-    <string name="models_import_no_space">Not enough free storage to import this model.</string>
-    <string name="models_import_bad_title">Not a GGUF model</string>
-    <string name="models_import_bad_body">Please select a .gguf model file for transcribe.cpp. Tap “Where to get models” for download links.</string>
+    <string name="models_import_no_space">Not enough space (needs %1$s)</string>
+    <string name="models_import_bad">Not a model file (.gguf)</string>
     <string name="models_no_browser">No browser found to open the link.</string>
     <string name="models_delete">Delete model</string>
     <string name="models_translate">Translate to English</string>

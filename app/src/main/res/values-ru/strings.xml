@@ -30,12 +30,8 @@
     <string name="extra_key_custom_hint">Вводимый текст</string>
 
 
-    <string name="models_importing">Импорт %1$s…</string>
     <string name="models_import_done">%1$s импортирован</string>
     <string name="models_import_failed">Сбой импорта: не удалось скопировать файл.</string>
-    <string name="models_import_no_space">Недостаточно свободной памяти для импорта этой модели.</string>
-    <string name="models_import_bad_title">Это не модель GGUF</string>
-    <string name="models_import_bad_body">Выберите файл модели .gguf для transcribe.cpp. Нажмите «Где взять модели» для ссылок на скачивание.</string>
     <string name="models_no_browser">Не найден браузер для открытия ссылки.</string>
     <string name="models_delete">Удалить модель</string>
     <string name="models_translate">Переводить на английский</string>

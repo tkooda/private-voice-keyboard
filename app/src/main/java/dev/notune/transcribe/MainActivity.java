@@ -34,12 +34,10 @@ import com.google.android.material.snackbar.Snackbar;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.text.NumberFormat;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -48,8 +46,6 @@ public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
     private static final int PERM_REQ_CODE = 101;
     private static final int REQ_PICK_MODEL = 301;
-    /** Keep this much free space beyond the model file itself. */
-    private static final long FREE_SPACE_MARGIN = 64L * 1024 * 1024;
     /** Translate to English: the engine translates while this value file is present. */
     private static final String TRANSLATE_FILE = "model_translate";
     // Setup markers in filesDir.
@@ -85,12 +81,11 @@ public class MainActivity extends AppCompatActivity {
     private boolean benchRunning;
     private SetupState setup;
     private LinearLayout modelList;
-    private View importArea;
-    private ProgressBar importBar;
-    private TextView importText;
     private Button importButton;
     /** The file names of the models whose details are shown. */
     private final Set<String> expanded = new HashSet<>();
+    /** The tag of the import row; a model row has its model file. */
+    private static final Object IMPORT_ROW = new Object();
     /** The reference text of the test clip, once read. */
     private static String clipText;
 
@@ -100,9 +95,6 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         modelList = findViewById(R.id.model_list);
-        importArea = findViewById(R.id.import_area);
-        importBar = findViewById(R.id.import_progress);
-        importText = findViewById(R.id.txt_import);
         importButton = findViewById(R.id.btn_import);
         importButton.setOnClickListener(v -> pickModelFile());
 
@@ -414,16 +406,42 @@ public class MainActivity extends AppCompatActivity {
 
     // --- Your models card ---------------------------------------------------
 
-    /** Lists the imported models; a deleted active model falls back to another one. */
+    /**
+     * Lists the imported models and the import; a deleted active model falls
+     * back to another one.
+     */
     private void refreshList() {
         modelList.removeAllViews();
         String active = ModelStore.ensureValidSelection(this);
         List<String> names = ModelStore.importedModels(this);
+        boolean importRow = ModelJobs.phase() != ModelJobs.NONE;
         findViewById(R.id.text_no_models).setVisibility(
-                names.isEmpty() ? View.VISIBLE : View.GONE);
+                names.isEmpty() && !importRow ? View.VISIBLE : View.GONE);
         for (String name : names) {
             addModelRow(name, name.equals(active));
         }
+        if (importRow) addImportRow();
+        // One import at a time, also across a restart of this screen.
+        importButton.setEnabled(!ModelJobs.importing());
+    }
+
+    /** The row of the import: its name and its state; the trash dismisses an error. */
+    private void addImportRow() {
+        View row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
+        row.setTag(IMPORT_ROW);
+        row.findViewById(R.id.model_divider).setVisibility(
+                modelList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+        ((TextView) row.findViewById(R.id.txt_model_name)).setText(ModelJobs.importName());
+        for (int id : new int[] {R.id.txt_model_active, R.id.btn_model_use, R.id.txt_model_size,
+                R.id.img_model_expand}) {
+            row.findViewById(id).setVisibility(View.GONE);
+        }
+        View trash = row.findViewById(R.id.btn_model_delete);
+        trash.setVisibility(ModelJobs.phase() == ModelJobs.FAILED ? View.VISIBLE : View.GONE);
+        trash.setOnClickListener(v -> ModelJobs.dismissImport());
+        row.findViewById(R.id.model_header).setClickable(false);
+        showStatus(row);
+        modelList.addView(row);
     }
 
     /** Adds the row of an imported model; a tap on it shows or hides the details. */
@@ -555,20 +573,42 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * The status of a row: "Testing model...", the seconds left and the
-     * progress while its model is tested, or its red note.
+     * progress while its model is tested, or its red note; for the import
+     * row its copy, its test or its error.
      */
     private void showStatus(View row) {
+        if (row.getTag() == IMPORT_ROW) {
+            int phase = ModelJobs.phase();
+            int percent = ModelJobs.importPercent();
+            if (phase == ModelJobs.COPYING) {
+                setStatus(row, getString(R.string.models_importing, percent < 0 ? ""
+                        : NumberFormat.getPercentInstance().format(percent / 100.0)), "",
+                        percent, false);
+            } else if (phase == ModelJobs.FAILED) {
+                setStatus(row, ModelJobs.importError(this), "", -1, true);
+            } else if (phase != ModelJobs.NONE) {
+                showTesting(row, ModelJobs.importRun());
+            } else {
+                setStatus(row, null, "", -1, false);
+            }
+            return;
+        }
         File file = (File) row.getTag();
         ModelTest.Run run = ModelJobs.run(file.getPath());
         int note = ModelJobs.note(file.getName());
         if (run != null) {
-            long left = run.secondsLeft(SystemClock.elapsedRealtime());
-            setStatus(row, getString(R.string.model_testing),
-                    left < 0 ? "" : getString(R.string.auto_stop_seconds, left), run.percent(),
-                    false);
+            showTesting(row, run);
         } else {
             setStatus(row, note != 0 ? getString(note) : null, "", -1, true);
         }
+    }
+
+    /** "Testing model...", the seconds left and the progress; null: the test waits to start. */
+    private void showTesting(View row, ModelTest.Run run) {
+        long left = run != null ? run.secondsLeft(SystemClock.elapsedRealtime()) : -1;
+        setStatus(row, getString(R.string.model_testing),
+                left < 0 ? "" : getString(R.string.auto_stop_seconds, left),
+                run != null ? run.percent() : -1, false);
     }
 
     /**
@@ -591,12 +631,24 @@ public class MainActivity extends AppCompatActivity {
         if (percent >= 0) bar.setProgress(percent);
     }
 
-    /** A change of the model tests: the rows follow it. */
+    /** A change of the import or the model tests: the rows follow it. */
     void onModelJobsChanged() {
         refreshList();
     }
 
-    /** Progress of a model test: the status of the rows follows it. */
+    /** An import ended with a new model: the first one becomes active. */
+    void onModelImported(String name) {
+        snackbar(getString(R.string.models_import_done, name));
+        String before = ModelStore.activeModel(this);
+        refreshList();
+        updateSetup();
+        updateModelState();
+        if (!before.equals(ModelStore.activeModel(this))) {
+            reloadModelNative(this);
+        }
+    }
+
+    /** Progress of the import or a model test: the status of the rows follows it. */
     void onModelJobProgress() {
         for (int i = 0; i < modelList.getChildCount(); i++) {
             showStatus(modelList.getChildAt(i));
@@ -680,81 +732,10 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** The picked file: checks its name and the free space, then imports it. */
+    /** The picked file: imported in its own row (ModelJobs). */
     private void onModelPicked(Uri uri) {
         if (uri == null) return;
-
-        String name = ModelImport.fileName(queryDisplayName(uri));
-        long size = querySize(uri);
-
-        if (name == null) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.models_import_bad_title)
-                    .setMessage(R.string.models_import_bad_body)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show();
-            return;
-        }
-        if (size > 0 && getFilesDir().getUsableSpace() < size + FREE_SPACE_MARGIN) {
-            snackbar(getString(R.string.models_import_no_space));
-            return;
-        }
-
-        importModel(uri, name, size);
-    }
-
-    private void importModel(Uri uri, String name, long size) {
-        importButton.setEnabled(false);
-        importArea.setVisibility(View.VISIBLE);
-        importBar.setIndeterminate(size <= 0);
-        importBar.setMax(100);
-        importBar.setProgress(0);
-        importText.setText(getString(R.string.models_importing, name));
-
-        File dest = new File(ModelStore.modelsDir(this), name);
-        File tmp = new File(ModelStore.modelsDir(this), name + ".part");
-
-        new Thread(() -> {
-            boolean ok = false;
-            try (InputStream in = getContentResolver().openInputStream(uri);
-                 OutputStream out = new FileOutputStream(tmp)) {
-                byte[] buf = new byte[1024 * 1024];
-                long copied = 0;
-                int read;
-                while (in != null && (read = in.read(buf)) != -1) {
-                    out.write(buf, 0, read);
-                    copied += read;
-                    if (size > 0) {
-                        int pct = (int) (copied * 100 / size);
-                        runOnUiThread(() -> importBar.setProgress(pct));
-                    }
-                }
-                ok = true;
-            } catch (IOException | RuntimeException e) {
-                // A revoked grant throws SecurityException.
-                Log.e(TAG, "Model import failed", e);
-            }
-
-            boolean success = ok && tmp.renameTo(dest);
-            if (!success) tmp.delete();
-            runOnUiThread(() -> {
-                importButton.setEnabled(true);
-                importArea.setVisibility(View.GONE);
-                if (success) {
-                    snackbar(getString(R.string.models_import_done, name));
-                    String before = ModelStore.activeModel(this);
-                    refreshList();
-                    updateSetup();
-                    updateModelState();
-                    // The first import becomes active.
-                    if (!before.equals(ModelStore.activeModel(this))) {
-                        reloadModelNative(this);
-                    }
-                } else {
-                    snackbar(getString(R.string.models_import_failed));
-                }
-            });
-        }, "model-import").start();
+        ModelJobs.startImport(this, uri, queryDisplayName(uri), querySize(uri));
     }
 
     /** The display name the provider reports for a document, or null. */

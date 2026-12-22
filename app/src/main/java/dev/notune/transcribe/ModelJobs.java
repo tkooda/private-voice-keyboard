@@ -1,27 +1,46 @@
 package dev.notune.transcribe;
 
 import android.app.ActivityManager;
+import android.content.ContentResolver;
 import android.content.Context;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.system.ErrnoException;
+import android.system.OsConstants;
 import android.util.Log;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The model tests, process-wide, so they survive a restart of MainActivity.
- * One test at a time. The state lives on the main thread: the native test
- * reports to the MainActivity that started it, which may be gone by then,
- * and that activity hands the reports over to here. The screen attaches in
- * onStart and detaches in onStop.
+ * The model import and the model tests, process-wide, so they survive a
+ * restart of MainActivity. One import at a time: the checks and the copy to
+ * models/<name>.part, then the test of the copy, which then becomes the
+ * model. One test at a time. The state lives on the main thread: the copy
+ * runs on its own thread, and the native test reports to the MainActivity
+ * that started it, which may be gone by then and hands the reports over to
+ * here. The screen attaches in onStart and detaches in onStop; a copy that
+ * ends while none is attached is tested at the next attach.
  */
 final class ModelJobs {
     private static final String TAG = "ModelJobs";
     /** How often a running test is checked: countdown, stop decision, watchdog. */
     private static final long TICK_MS = 500;
+
+    /** Phases of the import. */
+    static final int NONE = 0;
+    static final int COPYING = 1;
+    /** Copied; the test waits for a screen, or for the running test to end. */
+    static final int COPIED = 2;
+    static final int TESTING = 3;
+    /** The row shows the error until it is dismissed. */
+    static final int FAILED = 4;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Runnable TICK = ModelJobs::tick;
@@ -35,19 +54,36 @@ final class ModelJobs {
     /** The red note of a model row by model file name: a test that could not run or failed. */
     private static final Map<String, Integer> notes = new HashMap<>();
 
+    private static int phase = NONE;
+    /** The name of the import row: the stored file name, or the picked name when it is not one. */
+    private static String name = "";
+    /** The copy, until it becomes the model; null when there is none. */
+    private static File part;
+    /** The percent of the copy; -1 when the size is not known. */
+    private static int percent = -1;
+    /** The error string of a failed import, and the size it names (0 = none). */
+    private static int error;
+    private static long errorBytes;
+
     private ModelJobs() {}
 
+    /** The screen shows: it follows the changes; a copied import gets its test. */
     static void attach(MainActivity activity) {
         screen = activity;
+        if (phase == COPIED) {
+            startImportTest();
+        } else if (!importing()) {
+            deleteParts(activity);
+        }
     }
 
     static void detach(MainActivity activity) {
         if (screen == activity) screen = null;
     }
 
-    /** Whether a test can start: none runs. */
+    /** Whether a test can start: none runs and no copied import waits for its test. */
     static boolean canTest() {
-        return test == null;
+        return test == null && phase != COPIED;
     }
 
     /** The running test of the model file at {@code path}, or null. */
@@ -66,12 +102,211 @@ final class ModelJobs {
         notes.remove(fileName);
     }
 
+    /** The phase of the import; NONE when there is no import row. */
+    static int phase() {
+        return phase;
+    }
+
+    /** Whether an import runs: the Import button is disabled meanwhile. */
+    static boolean importing() {
+        return phase == COPYING || phase == COPIED || phase == TESTING;
+    }
+
+    static String importName() {
+        return name;
+    }
+
+    /** The percent of the copy; -1 when the size is not known. */
+    static int importPercent() {
+        return percent;
+    }
+
+    /** The running test of the import, or null. */
+    static ModelTest.Run importRun() {
+        return phase == TESTING ? test : null;
+    }
+
+    /** The error text of a failed import. */
+    static String importError(Context ctx) {
+        return errorBytes > 0 ? ctx.getString(error, ModelImport.sizeText(errorBytes))
+                : ctx.getString(error);
+    }
+
     /**
-     * Re-test of an imported model: runs when no test runs and there is the
-     * memory for it, else the row notes "Not enough memory to test".
+     * Imports a picked document: its row shows at once; the checks and the
+     * copy run on their own thread. Ignored while an import runs.
+     */
+    static void startImport(MainActivity activity, Uri uri, String displayName, long size) {
+        if (importing()) return;
+        String fileName = ModelImport.fileName(displayName);
+        name = fileName != null ? fileName : displayName != null ? displayName : "";
+        if (fileName == null) {
+            fail(R.string.models_import_bad, 0);
+            return;
+        }
+        Context app = activity.getApplicationContext();
+        File copy = new File(ModelStore.modelsDir(app), fileName + ModelImport.PART);
+        part = copy;
+        percent = size > 0 ? 0 : -1;
+        phase = COPYING;
+        changed();
+        new Thread(() -> copy(app, uri, copy, size), "model-import").start();
+    }
+
+    /** The trash of a failed import: its row goes. */
+    static void dismissImport() {
+        if (phase != FAILED) return;
+        phase = NONE;
+        changed();
+    }
+
+    /** The checks and the copy, on the import thread; the outcome goes to the main thread. */
+    private static void copy(Context app, Uri uri, File copy, long size) {
+        int err;
+        try {
+            err = checkAndCopy(app.getContentResolver(), uri, copy, size);
+        } catch (IOException | RuntimeException e) {
+            // A revoked grant or a failing provider throws, a full storage too.
+            Log.e(TAG, "Model import failed", e);
+            err = size > 0 && noSpace(e) ? R.string.models_import_no_space
+                    : R.string.models_import_failed;
+        }
+        if (err != 0) copy.delete();
+        int result = err;
+        MAIN.post(() -> copied(copy, result, size));
+    }
+
+    /**
+     * Checks that the document is a GGUF model that fits, then copies it to
+     * {@code copy}: 0 when all of it is there, else the error string.
+     */
+    private static int checkAndCopy(ContentResolver resolver, Uri uri, File copy, long size)
+            throws IOException {
+        try (InputStream in = resolver.openInputStream(uri)) {
+            if (in == null) return R.string.models_import_failed;
+            if (GgufInfo.read(in) == null) return R.string.models_import_bad;
+        }
+        if (size > 0 && copy.getParentFile().getUsableSpace() < ModelImport.spaceNeeded(size)) {
+            return R.string.models_import_no_space;
+        }
+        long copied = 0;
+        try (InputStream in = resolver.openInputStream(uri);
+             FileOutputStream out = new FileOutputStream(copy)) {
+            if (in == null) return R.string.models_import_failed;
+            byte[] buf = new byte[1024 * 1024];
+            int shown = ModelImport.copyPercent(0, size);
+            int read;
+            while ((read = in.read(buf)) != -1) {
+                out.write(buf, 0, read);
+                copied += read;
+                int p = ModelImport.copyPercent(copied, size);
+                if (p != shown) {
+                    shown = p;
+                    MAIN.post(() -> copyProgress(copy, p));
+                }
+            }
+            out.getFD().sync();
+        }
+        return ModelImport.copyComplete(copied, size) ? 0 : R.string.models_import_failed;
+    }
+
+    /** Whether an exception comes from a full storage. */
+    private static boolean noSpace(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof ErrnoException && ((ErrnoException) t).errno == OsConstants.ENOSPC) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void copyProgress(File copy, int p) {
+        if (phase != COPYING || copy != part) return;
+        percent = p;
+        progress();
+    }
+
+    /** The end of the copy: a failure shows in the row, a copy goes to its test. */
+    private static void copied(File copy, int err, long size) {
+        if (phase != COPYING || copy != part) return;
+        if (err != 0) {
+            part = null;
+            fail(err, err == R.string.models_import_no_space ? ModelImport.spaceNeeded(size) : 0);
+            return;
+        }
+        phase = COPIED;
+        startImportTest();
+    }
+
+    /**
+     * Tests the copy when a screen is attached and no test runs, else it
+     * waits (see attach and testDone). Without the memory for the test the
+     * copy becomes the model untested.
+     */
+    private static void startImportTest() {
+        if (screen != null && test == null) {
+            if (!enoughMemory(screen, part)) {
+                keepImport(null, R.string.model_test_no_memory);
+                return;
+            }
+            phase = TESTING;
+            startTest(screen, part);
+        }
+        changed();
+    }
+
+    /**
+     * Ends the import keeping the copy: it becomes the model, with the result
+     * of its test when there is one, and with the red {@code note} (0: none).
+     */
+    private static void keepImport(ModelInfo result, int note) {
+        File copy = part;
+        File model = new File(copy.getParentFile(), name);
+        part = null;
+        if (!copy.renameTo(model)) {
+            copy.delete();
+            fail(R.string.models_import_failed, 0);
+            return;
+        }
+        // A model imported under the name of an older one gets its own result.
+        File info = ModelInfo.file(model);
+        if (result != null) {
+            result.write(info);
+        } else {
+            info.delete();
+        }
+        if (note != 0) {
+            notes.put(name, note);
+        } else {
+            notes.remove(name);
+        }
+        phase = NONE;
+        if (screen != null) screen.onModelImported(name);
+    }
+
+    private static void fail(int err, long bytes) {
+        phase = FAILED;
+        error = err;
+        errorBytes = bytes;
+        changed();
+    }
+
+    /** Deletes the copies no import writes, left by an app that was killed. */
+    private static void deleteParts(Context ctx) {
+        File[] parts = ModelStore.modelsDir(ctx).listFiles(
+                (dir, fileName) -> fileName.endsWith(ModelImport.PART));
+        if (parts == null) return;
+        for (File f : parts) {
+            if (!f.delete()) Log.w(TAG, "Cannot delete " + f.getName());
+        }
+    }
+
+    /**
+     * Re-test of an imported model: runs when a test can start and there is
+     * the memory for it, else the row notes "Not enough memory to test".
      */
     static void retest(MainActivity activity, File model) {
-        if (test != null) return;
+        if (!canTest()) return;
         notes.remove(model.getName());
         if (enoughMemory(activity, model)) {
             startTest(activity, model);
@@ -127,27 +362,42 @@ final class ModelJobs {
     }
 
     /**
-     * Ends the running test of {@code path}: keeps a result, notes a failure
-     * in the row. A busy error, or no result at all, leaves no trace.
+     * Ends the running test of {@code path}. The test of an import keeps the
+     * copy as the model, or deletes it when the test failed. A Re-test keeps
+     * its result, or notes a failure in the row. A busy error, or no result
+     * at all, measures nothing and keeps the model.
      */
     private static void testDone(String path, String info, String error) {
         if (run(path) == null) return;
         endTest();
         boolean noError = error == null || error.isEmpty();
+        boolean failed = !noError && !ModelTest.isBusy(error);
+        ModelInfo result = noError ? ModelInfo.parse(info) : null;
         File model = new File(path);
+        if (phase == TESTING && model.equals(part)) {
+            if (failed) {
+                part.delete();
+                part = null;
+                fail(R.string.model_cant_load, 0);
+            } else {
+                keepImport(result, 0);
+            }
+            return;
+        }
         // A model deleted during its test gets no side files.
         if (model.exists()) {
-            if (!noError && !ModelTest.isBusy(error)) {
+            if (failed) {
                 notes.put(model.getName(), R.string.model_cant_load);
-            } else {
-                ModelInfo result = noError ? ModelInfo.parse(info) : null;
-                if (result != null) {
-                    File file = ModelInfo.file(model);
-                    ModelInfo.merge(ModelInfo.read(file), result).write(file);
-                }
+            } else if (result != null) {
+                File file = ModelInfo.file(model);
+                ModelInfo.merge(ModelInfo.read(file), result).write(file);
             }
         }
-        changed();
+        if (phase == COPIED) {
+            startImportTest();
+        } else {
+            changed();
+        }
     }
 
     private static void endTest() {

@@ -1,7 +1,9 @@
 package dev.notune.transcribe;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import java.util.Locale;
 
@@ -61,6 +63,36 @@ public class ModelImportTest {
         assertNull(ModelImport.fileName("a\u0000b.gguf"));
         assertNull(ModelImport.fileName("a\u007fb.gguf"));
         assertNull(ModelImport.fileName("a\u0085b.gguf"));
+    }
+
+    @Test
+    public void spaceNeededKeepsAMargin() {
+        assertEquals(495831520L + 64 * MB, ModelImport.spaceNeeded(495831520L));
+    }
+
+    @Test
+    public void copyPercent() {
+        assertEquals(0, ModelImport.copyPercent(0, 200));
+        assertEquals(49, ModelImport.copyPercent(99, 200));
+        assertEquals(100, ModelImport.copyPercent(200, 200));
+        // A provider that reported too small a size.
+        assertEquals(100, ModelImport.copyPercent(300, 200));
+        // Size not known.
+        assertEquals(-1, ModelImport.copyPercent(100, -1));
+        assertEquals(-1, ModelImport.copyPercent(100, 0));
+        assertEquals(50, ModelImport.copyPercent(1L << 40, 1L << 41));
+    }
+
+    @Test
+    public void copyCompleteNeedsTheWholeFile() {
+        assertTrue(ModelImport.copyComplete(200, 200));
+        assertTrue(ModelImport.copyComplete(300, 200));
+        assertFalse(ModelImport.copyComplete(199, 200));
+        // An empty stream is no model, whatever the size.
+        assertFalse(ModelImport.copyComplete(0, 0));
+        assertFalse(ModelImport.copyComplete(0, -1));
+        // Size not known: any bytes.
+        assertTrue(ModelImport.copyComplete(1, -1));
     }
 
     @Test

@@ -30,12 +30,8 @@
     <string name="extra_key_custom_hint">Texto a digitar</string>
 
 
-    <string name="models_importing">Importando %1$s…</string>
     <string name="models_import_done">%1$s importado</string>
     <string name="models_import_failed">Falha na importação: não foi possível copiar o arquivo.</string>
-    <string name="models_import_no_space">Armazenamento livre insuficiente para importar este modelo.</string>
-    <string name="models_import_bad_title">Não é um modelo GGUF</string>
-    <string name="models_import_bad_body">Selecione um arquivo de modelo .gguf para o transcribe.cpp. Toque em «Onde obter modelos» para os links de download.</string>
     <string name="models_no_browser">Nenhum navegador encontrado para abrir o link.</string>
     <string name="models_delete">Excluir modelo</string>
     <string name="models_translate">Traduzir para inglês</string>
