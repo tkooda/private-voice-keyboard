@@ -105,8 +105,6 @@ public class MainActivity extends AppCompatActivity {
         bindMarkerSwitch(R.id.switch_auto_record, "auto_record", false);
         bindMarkerSwitch(R.id.switch_select_transcription, "select_transcription", false);
         bindMarkerSwitch(R.id.switch_pause_audio, "pause_audio", false);
-        // Record-in-background defaults to ON; its marker file is the opt-out.
-        bindMarkerSwitch(R.id.switch_record_background, "stop_on_hide", true);
         bindMarkerSwitch(R.id.switch_auto_stop, "auto_stop", false);
         // The text rules default to ON; their marker files are the opt-outs.
         bindMarkerSwitch(R.id.switch_smart_caps, TextRules.SMART_CAPS_OFF, true);

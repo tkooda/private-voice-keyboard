@@ -23,9 +23,6 @@
     <string name="setting_pause_audio">Pausar audio</string>
     <string name="setting_pause_audio_desc">Pausar el audio mientras se graba</string>
 
-    <string name="setting_record_background">Grabar en segundo plano</string>
-    <string name="setting_record_background_desc">Seguir grabando cuando el teclado de voz está oculto; el texto se inserta al volver</string>
-
     <string name="setting_auto_stop">Parada automática tras silencio</string>
     <string name="setting_auto_stop_desc">Cerrar la ventana de entrada de voz automáticamente ~2 segundos después de dejar de hablar</string>
 

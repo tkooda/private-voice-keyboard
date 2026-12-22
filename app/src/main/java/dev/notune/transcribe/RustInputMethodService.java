@@ -483,12 +483,6 @@ public class RustInputMethodService extends InputMethodService {
         super.onWindowShown();
         boolean wasVisible = windowVisible;
         windowVisible = true;
-        if (isRecording) {
-            // A background recording is still running (record-in-background
-            // setting): restore the recording UI.
-            updateRecordButtonUI(true);
-            return;
-        }
         if (wasVisible) {
             // Not a real hidden -> shown transition (e.g. a cursor tap in the
             // text area); never auto-start a recording from here.
@@ -512,20 +506,14 @@ public class RustInputMethodService extends InputMethodService {
         super.onWindowHidden();
         windowVisible = false;
         if (isRecording) {
-            if (isStopOnHideEnabled()) {
-                // Opt-in behavior: discard the recording when the keyboard hides.
-                try {
-                    cancelRecording();
-                } catch (Throwable t) {
-                    Log.w(TAG, "cancelRecording failed, falling back to stopRecording", t);
-                    try { stopRecording(); } catch (Throwable ignored) { }
-                }
-                updateRecordButtonUI(false);
-            } else {
-                // Default: keep recording in the background. The transcription
-                // is committed on return (or held in pendingCommitText).
-                return;
+            // Discard the recording when the keyboard hides.
+            try {
+                cancelRecording();
+            } catch (Throwable t) {
+                Log.w(TAG, "cancelRecording failed, falling back to stopRecording", t);
+                try { stopRecording(); } catch (Throwable ignored) { }
             }
+            updateRecordButtonUI(false);
         }
         releaseAudioFocus();
     }
@@ -876,10 +864,5 @@ public class RustInputMethodService extends InputMethodService {
 
     private boolean isPauseAudioEnabled() {
         return new File(getFilesDir(), "pause_audio").exists();
-    }
-
-    /** "Record in background" is default ON; the marker file is the opt-out. */
-    private boolean isStopOnHideEnabled() {
-        return new File(getFilesDir(), "stop_on_hide").exists();
     }
 }

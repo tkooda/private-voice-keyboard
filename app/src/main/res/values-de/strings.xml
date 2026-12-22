@@ -23,9 +23,6 @@
     <string name="setting_pause_audio">Audio pausieren</string>
     <string name="setting_pause_audio_desc">Audio während der Aufnahme pausieren</string>
 
-    <string name="setting_record_background">Im Hintergrund aufnehmen</string>
-    <string name="setting_record_background_desc">Aufnahme fortsetzen, wenn die Sprach-Tastatur ausgeblendet ist; der Text wird bei Rückkehr eingefügt</string>
-
     <string name="setting_auto_stop">Auto-Stopp bei Stille</string>
     <string name="setting_auto_stop_desc">Spracheingabe-Popup automatisch ~2 Sekunden nach dem Sprechende beenden</string>
 
