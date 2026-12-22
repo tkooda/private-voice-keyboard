@@ -1,0 +1,6 @@
+New in v0.0.6:
+
+- Your models list shows full model names on two lines.
+- Model details use the full width.
+- Dismiss the offer to delete an imported model file.
+- The model test says it checks speed and accuracy.
