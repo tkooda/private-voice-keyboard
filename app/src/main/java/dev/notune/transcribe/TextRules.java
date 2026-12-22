@@ -127,12 +127,10 @@ final class TextRules {
 
     /** Reads the settings from filesDir. */
     static TextRules load(File dir) {
-        boolean stripOff = new File(dir, STRIP_TRAILING_OFF).exists();
-        String strip = stripOff ? "" : readStripChars(dir);
-        String other = stripOff ? null : readFile(new File(dir, STRIP_OTHER));
+        String[] strip = readStripMarks(dir);
         List<Rule> rules = new File(dir, REPLACE_OFF).exists()
                 ? Collections.<Rule>emptyList() : loadRules(dir);
-        return new TextRules(readFirstLetter(dir), strip, other == null ? "" : other, rules);
+        return new TextRules(readFirstLetter(dir), strip[0], strip[1], rules);
     }
 
     /**
@@ -333,6 +331,16 @@ final class TextRules {
 
     static void writeStripChars(File dir, String chars) {
         writeFile(new File(dir, STRIP_CHARS), chars);
+    }
+
+    /**
+     * The marks removed from the end of a chunk: {characters, other marks}.
+     * Both are empty while the marker file strip_trailing_off exists.
+     */
+    static String[] readStripMarks(File dir) {
+        if (new File(dir, STRIP_TRAILING_OFF).exists()) return new String[] {"", ""};
+        String other = readFile(new File(dir, STRIP_OTHER));
+        return new String[] {readStripChars(dir), other == null ? "" : other.trim()};
     }
 
     /**

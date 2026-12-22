@@ -58,7 +58,7 @@ public class RustInputMethodService extends InputMethodService {
     private MicLevelView micLevelView;
     private View recordCircle;
     // Night flag the current input view was inflated with, so it can be rebuilt
-    // if the theme preference changes while this process stays alive.
+    // if the system dark mode changes while this process stays alive.
     private boolean viewIsNight = false;
     private Handler mainHandler;
     private boolean isRecording = false;

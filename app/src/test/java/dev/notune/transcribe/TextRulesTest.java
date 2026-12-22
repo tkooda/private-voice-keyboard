@@ -324,6 +324,27 @@ public class TextRulesTest {
         dir.delete();
     }
 
+    @Test
+    public void readStripMarksIsEmptyWhileStripIsOff() throws Exception {
+        File dir = Files.createTempDirectory("rules").toFile();
+        File chars = new File(dir, TextRules.STRIP_CHARS);
+        File other = new File(dir, TextRules.STRIP_OTHER);
+        File off = new File(dir, TextRules.STRIP_TRAILING_OFF);
+        assertEquals(Arrays.asList(".", ""), Arrays.asList(TextRules.readStripMarks(dir)));
+        Files.write(chars.toPath(), ",?".getBytes("UTF-8"));
+        Files.write(other.toPath(), "... :)\n".getBytes("UTF-8"));
+        assertEquals(Arrays.asList(",?", "... :)"), Arrays.asList(TextRules.readStripMarks(dir)));
+        // An empty characters file means no characters, not the default.
+        Files.write(chars.toPath(), new byte[0]);
+        assertEquals(Arrays.asList("", "... :)"), Arrays.asList(TextRules.readStripMarks(dir)));
+        assertTrue(off.createNewFile());
+        assertEquals(Arrays.asList("", ""), Arrays.asList(TextRules.readStripMarks(dir)));
+        chars.delete();
+        other.delete();
+        off.delete();
+        dir.delete();
+    }
+
     private static String summary(String chars, String other) {
         String[] names = {"period", "comma", "question mark", "exclamation", "colon", "semicolon"};
         return TextRules.stripSummary(chars, other, names, "None");

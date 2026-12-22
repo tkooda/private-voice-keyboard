@@ -88,9 +88,7 @@ public class SettingsActivity extends AppCompatActivity {
         addRow(R.string.setting_first_letter, R.string.setting_first_letter_desc,
                 () -> getString(FIRST_NAMES[firstLetterIndex()]), v -> pickFirstLetter());
         addRow(R.string.setting_strip_trailing, R.string.setting_strip_trailing_desc,
-                () -> TextRules.stripSummary(stripChars(), stripOther(), markNames(),
-                        getString(R.string.strip_none)),
-                v -> editStripMarks());
+                this::stripValue, v -> editStripMarks());
         addRow(R.string.setting_replace_rules, R.string.setting_replace_rules_desc,
                 this::replaceRulesValue, v -> open(ReplaceRulesActivity.class));
         addOnOffRow(R.string.setting_select_transcription,
@@ -243,16 +241,11 @@ public class SettingsActivity extends AppCompatActivity {
 
     // --- Trailing punctuation -----------------------------------------------
 
-    /** The characters removed from the end; none while strip_trailing_off exists. */
-    private String stripChars() {
-        return ModelStore.hasMarker(this, TextRules.STRIP_TRAILING_OFF)
-                ? "" : TextRules.readStripChars(getFilesDir());
-    }
-
-    /** The other marks removed from the end; none while strip_trailing_off exists. */
-    private String stripOther() {
-        return ModelStore.hasMarker(this, TextRules.STRIP_TRAILING_OFF)
-                ? "" : ModelStore.readConfig(this, TextRules.STRIP_OTHER);
+    /** The value of the row: the marks removed from the end, in words. */
+    private String stripValue() {
+        String[] strip = TextRules.readStripMarks(getFilesDir());
+        return TextRules.stripSummary(strip[0], strip[1], markNames(),
+                getString(R.string.strip_none));
     }
 
     /** The names of TextRules.NAMED_MARKS, in that order. */
@@ -269,7 +262,8 @@ public class SettingsActivity extends AppCompatActivity {
         View view = getLayoutInflater().inflate(R.layout.dialog_strip_trailing, null);
         LinearLayout boxes = view.findViewById(R.id.strip_marks);
         EditText otherField = view.findViewById(R.id.edit_strip_other);
-        String chars = stripChars();
+        String[] strip = TextRules.readStripMarks(getFilesDir());
+        String chars = strip[0];
         String[] names = markNames();
         CheckBox[] checks = new CheckBox[names.length];
         for (int i = 0; i < names.length; i++) {
@@ -279,7 +273,7 @@ public class SettingsActivity extends AppCompatActivity {
             checks[i].setChecked(chars.indexOf(mark) >= 0);
             boxes.addView(checks[i]);
         }
-        otherField.setText(TextRules.otherMarks(chars, stripOther()));
+        otherField.setText(TextRules.otherMarks(chars, strip[1]));
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.setting_strip_trailing)
                 .setView(view)
