@@ -16,6 +16,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
@@ -100,9 +102,17 @@ public class SettingsActivity extends AppCompatActivity {
         addAutoStopRow(R.string.setting_auto_stop_keyboard_desc, AutoStop.KEYBOARD,
                 AutoStop.KEYBOARD_DEFAULT);
 
-        addHeader(R.string.settings_other_apps);
+        // A help icon at the right of the header opens the setup help.
+        TextView otherApps = addHeader(R.string.settings_other_apps);
+        otherApps.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_help, 0);
+        otherApps.setCompoundDrawableTintList(otherApps.getTextColors());
+        otherApps.setOnClickListener(v -> VoiceInputHelp.showHelp(this));
+        ViewCompat.replaceAccessibilityAction(otherApps, AccessibilityActionCompat.ACTION_CLICK,
+                getString(R.string.btn_voice_help), null);
         addAutoStopRow(R.string.setting_auto_stop_other_desc, AutoStop.OTHER,
                 AutoStop.OTHER_DEFAULT);
+        addRow(R.string.btn_voice_try, R.string.setting_try_voice_desc, () -> "",
+                v -> VoiceInputHelp.launchTest(this));
     }
 
     @Override
@@ -118,11 +128,18 @@ public class SettingsActivity extends AppCompatActivity {
         return true;
     }
 
-    private void addHeader(int textRes) {
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        VoiceInputHelp.showTestResult(this, requestCode, resultCode, data);
+    }
+
+    private TextView addHeader(int textRes) {
         TextView header = (TextView) getLayoutInflater()
                 .inflate(R.layout.item_setting_header, list, false);
         header.setText(textRes);
         list.addView(header);
+        return header;
     }
 
     /** Adds a row; {@code value} reads the text at the right from the files. */
