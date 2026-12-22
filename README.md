@@ -80,7 +80,7 @@ Create a `local.properties` file in the project root (this file is gitignored):
 sdk.dir=/path/to/your/Android/Sdk
 ```
 
-Gradle uses `JAVA_HOME`. If your default Java is not JDK 17 (Gradle 8.9 can't run on JDK 22+), point Gradle at one in your user-level `~/.gradle/gradle.properties` instead of the project file:
+Gradle uses `JAVA_HOME`. If your default Java is not JDK 17, point Gradle at one in your user-level `~/.gradle/gradle.properties` instead of the project file:
 
 ```properties
 org.gradle.java.home=/path/to/jdk17
@@ -119,7 +119,7 @@ export STORE_PASS=yourpassword
 |       +-- AndroidManifest.xml
 |       +-- java/com/ionecho/privatevoicekeyboard/   # Android Java code
 |       +-- res/                          # Resources (layouts, drawables, etc.)
-|       +-- assets/                       # Benchmark audio
+|       +-- assets/                       # Test clip of the model test
 |       +-- jniLibs/                      # Native .so files (built by cargo-ndk)
 +-- src/                                  # Rust source code (cdylib)
 +-- Cargo.toml                            # Rust crate manifest
@@ -128,6 +128,9 @@ export STORE_PASS=yourpassword
 +-- settings.gradle.kts
 +-- gradle.properties
 +-- fastlane/metadata/android/            # Store listing text
++-- site/                                 # Website and model list
++-- tests/                                # Node tests of the website
++-- .github/                              # Release workflow and F-Droid recipe
 ```
 
 ## Acknowledgments

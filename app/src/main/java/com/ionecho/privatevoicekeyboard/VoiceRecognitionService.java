@@ -16,12 +16,12 @@ import java.util.ArrayList;
 /**
  * Exposes the offline transcriber as a system speech-to-text provider via
  * {@link android.speech.RecognitionService}. This is the API that keyboards
- * (Microsoft SwiftKey, Gboard, …) use through {@link SpeechRecognizer} to find
+ * (Microsoft SwiftKey, Gboard, ...) use through {@link SpeechRecognizer} to find
  * and drive an on-device recognizer.
  *
  * <p>Because the service is declared in the manifest, it is discoverable at all
- * times — even when the app process is not running or has been force-stopped by
- * the OS — so {@code SpeechRecognizer.isRecognitionAvailable()} stays true and
+ * times - even when the app process is not running or has been force-stopped by
+ * the OS - so {@code SpeechRecognizer.isRecognitionAvailable()} stays true and
  * keyboards no longer report that "Google Speech Services aren't installed".
  *
  * <p>The heavy lifting (capture, silence endpointing, model inference) happens in
@@ -71,13 +71,13 @@ public class VoiceRecognitionService extends RecognitionService {
 
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
-            Log.w(TAG, "RECORD_AUDIO not granted — open the app to grant it");
+            Log.w(TAG, "RECORD_AUDIO not granted - open the app to grant it");
             session.onError(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
             return;
         }
 
         if (!ModelStore.hasAnyModel(this)) {
-            Log.w(TAG, "No speech model installed — open the app to add one");
+            Log.w(TAG, "No speech model installed - open the app to add one");
             // "Supported, but not downloaded yet"; older callers only know
             // the generic server error.
             session.onError(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

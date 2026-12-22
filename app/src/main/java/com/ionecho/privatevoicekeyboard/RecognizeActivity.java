@@ -377,7 +377,7 @@ public class RecognizeActivity extends AppCompatActivity {
         });
     }
 
-    // Called from Rust – keep same method name as IME for code reuse
+    // Called from Rust - keep same method name as IME for code reuse
     public void onTextTranscribed(String text) {
         runOnUiThread(() -> {
             if (closed) return;

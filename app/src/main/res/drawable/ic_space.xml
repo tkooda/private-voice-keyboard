@@ -5,7 +5,7 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
 
-    <!-- Space key symbol (⎵) -->
+    <!-- Space key symbol -->
     <!-- Open bracket shape: down, across, up -->
     <path
         android:pathData="M5,10 L5,16 L19,16 L19,10"

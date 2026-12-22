@@ -114,7 +114,7 @@ public class RustInputMethodService extends InputMethodService {
             // The IME is a non-AppCompat Service, so AppCompat's delegate can't
             // theme it. Build a context that is night-aware (follows the
             // system), wears the Material 3 theme, and picks up Material
-            // You dynamic color — matching the app.
+            // You dynamic color - matching the app.
             viewIsNight = ThemePrefs.isNight(this);
             Context themed = DynamicColors.wrapContextIfAvailable(
                     new ContextThemeWrapper(this, R.style.AppTheme));
@@ -397,7 +397,7 @@ public class RustInputMethodService extends InputMethodService {
             // padding (otherwise the bottom key row is cut off).
             rebuilt.requestApplyInsets();
         }
-        // A field is focused and the input connection is live again — commit any
+        // A field is focused and the input connection is live again - commit any
         // text that finished transcribing while nothing was focused.
         flushPendingText();
     }

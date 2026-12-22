@@ -19,7 +19,7 @@ use crate::assets;
 /// File in filesDir naming the imported GGUF (a file under `models/`) to
 /// use. Absent or empty = none selected.
 const ACTIVE_MODEL_FILE: &str = "active_model";
-/// File in filesDir with an optional language hint — a locale like `en-US`
+/// File in filesDir with an optional language hint - a locale like `en-US`
 /// or `auto`. Absent or empty = let the model autodetect.
 const MODEL_LANGUAGE_FILE: &str = "model_language";
 /// File in filesDir with the typed language of the active model (the app
@@ -108,7 +108,7 @@ impl Engine {
         // Silently doing something other than what the translate switch says
         // looks like a bug (still-untranslated text), so say it in the
         // status. Whisper Turbo is special-cased: it advertises translation
-        // but was distilled without translation data — verified on-device to
+        // but was distilled without translation data - verified on-device to
         // keep transcribing German as German with task=Translate.
         let ready_status = if translate.is_some() && task == transcribe_cpp::Task::Transcribe {
             "Ready (this model can't translate)"
@@ -167,7 +167,7 @@ impl Engine {
 
     /// One model run. A rejected language hint is degraded instead of
     /// failing the transcription: `de-DE` retries as `de`, then as no hint
-    /// (each model knows a different set of tags — e.g. Parakeet v3 takes
+    /// (each model knows a different set of tags - e.g. Parakeet v3 takes
     /// locales/short codes, English-only models take none). The degraded
     /// value is kept so later runs skip the rejected attempts.
     fn run(&mut self, samples: &[f32]) -> Result<String, String> {
@@ -536,7 +536,7 @@ pub fn ensure_loaded_from_thread(
             ensure_loaded_from_thread(jvm, target_ref)
         }
         LoadState::Loading => {
-            // Another thread is loading — wait for it
+            // Another thread is loading - wait for it
             notify("Waiting for model...");
             while *state == LoadState::Loading {
                 state = cvar.wait(state).unwrap();

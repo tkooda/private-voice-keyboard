@@ -1,5 +1,5 @@
 //! Native backend for `VoiceRecognitionService`, the `android.speech.RecognitionService`
-//! implementation that lets *other* keyboards/apps (SwiftKey, Gboard, …) use this app
+//! implementation that lets *other* keyboards/apps (SwiftKey, Gboard, ...) use this app
 //! as their offline speech-to-text provider via the system `SpeechRecognizer` API.
 //!
 //! Unlike the IME / `RecognizeActivity` surfaces (which have their own UI and a manual
@@ -387,7 +387,7 @@ fn finalize(shared: Arc<Endpoint>, stream: Arc<Mutex<Option<SendStream>>>) {
     clear_session(&shared);
 }
 
-/// Clear the global session, but only if it is still *this* session — a newer
+/// Clear the global session, but only if it is still *this* session - a newer
 /// `startListening` may already have installed a fresh one.
 fn clear_session(shared: &Arc<Endpoint>) {
     let mut guard = SESSION.lock().unwrap_or_else(|poisoned| poisoned.into_inner());

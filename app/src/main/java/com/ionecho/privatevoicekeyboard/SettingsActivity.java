@@ -35,8 +35,7 @@ import java.util.function.Supplier;
 /**
  * All settings, one row each: title, description and the current value. A
  * tap opens a pick list, a dialog or an editor. Each setting is a file in
- * filesDir, read by the keyboard, the voice input popup and the engine:
- *   - {@code model_language}: optional language hint for GGUF models.
+ * filesDir, read by the keyboard, the voice input popup and the engine.
  */
 public class SettingsActivity extends AppCompatActivity {
     private static final String TAG = "SettingsActivity";

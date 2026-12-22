@@ -5,7 +5,7 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
 
-    <!-- Enter/Return key symbol (↵) -->
+    <!-- Enter/Return key symbol -->
     <!-- Vertical line down, then horizontal left with arrowhead -->
     <path
         android:pathData="M18,6 L18,14 L7,14"

@@ -50,7 +50,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 
-    // Source sets — the Rust-built .so files land in jniLibs via cargo-ndk
+    // Source sets - the Rust-built .so files land in jniLibs via cargo-ndk
     sourceSets {
         getByName("main") {
             jniLibs.srcDirs("src/main/jniLibs")
@@ -75,7 +75,7 @@ dependencies {
 
     // Material/AppCompat transitively pull the legacy kotlin-stdlib-jdk7/jdk8:1.6.21
     // (via kotlinx-coroutines-android), whose classes were folded into
-    // kotlin-stdlib in Kotlin 1.8 — causing duplicate-class build failures.
+    // kotlin-stdlib in Kotlin 1.8 - causing duplicate-class build failures.
     // Align them with the resolved kotlin-stdlib (1.8.22), where they are empty
     // stubs. See https://kotlinlang.org/docs/whatsnew18.html#kotlin-stdlib
     constraints {
@@ -158,7 +158,7 @@ val cargoNdkBuild by tasks.registering(Exec::class) {
     }
 
     outputs.dir(jniLibsDir)
-    // No input tracking — always run and let cargo's own incremental build
+    // No input tracking - always run and let cargo's own incremental build
     // decide what to recompile (a no-op cargo invocation is fast). Without
     // this, Gradle sees unchanged outputs and skips Rust rebuilds entirely.
     outputs.upToDateWhen { false }

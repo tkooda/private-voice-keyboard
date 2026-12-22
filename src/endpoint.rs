@@ -6,7 +6,7 @@
 //! and compares each frame's energy to an adaptive noise floor: a low
 //! percentile of the last two seconds. Because the floor follows the quiet
 //! parts of whatever is recorded, it adapts to loud steady background noise
-//! (fan, car, café) as well as to quiet or loud microphones, instead of
+//! (fan, car, cafe) as well as to quiet or loud microphones, instead of
 //! relying on absolute thresholds that some devices never cross. Time is
 //! measured in audio samples, so the result doesn't depend on thread timing.
 

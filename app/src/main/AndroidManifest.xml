@@ -74,7 +74,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Speech-to-text provider for other keyboards (SwiftKey, Gboard, …).
+        <!-- Speech-to-text provider for other keyboards (SwiftKey, Gboard, ...).
              Declared in the manifest so it is always discoverable via
              SpeechRecognizer, even when the app process isn't running. -->
         <service
