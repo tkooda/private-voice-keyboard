@@ -162,6 +162,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btn_setup_download).setOnClickListener(v ->
                 openUrl(ModelStore.RECOMMENDED_URL));
         findViewById(R.id.btn_setup_other_models).setOnClickListener(v -> openOtherModels());
+        findViewById(R.id.btn_other_models).setOnClickListener(v -> openOtherModels());
         findViewById(R.id.btn_setup_mic).setOnClickListener(v -> {
             if (setup != null && setup.micBlocked) {
                 openSettings(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -216,6 +217,8 @@ public class MainActivity extends AppCompatActivity {
 
         View voiceLine = findViewById(R.id.step_voice);
         int voice = setup.step(SetupState.VOICE);
+        findViewById(R.id.btn_other_models).setVisibility(
+                setup.step(0) == SetupState.DONE ? View.VISIBLE : View.GONE);
         voiceLine.findViewById(R.id.step_help).setVisibility(
                 voice == SetupState.CURRENT ? View.VISIBLE : View.GONE);
         voiceLine.findViewById(R.id.step_skipped).setVisibility(
@@ -347,16 +350,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Step 1 "Download other models": measures the speed score on a worker
-     * thread (about 1 s, the link shows "Checking speed..." meanwhile), then
-     * opens the model site with the RAM and the score of this device.
+     * "Download other models" (step 1, and below "Import"): measures the
+     * speed score on a worker thread (about 1 s, the links show "Checking
+     * speed..." meanwhile), then opens the model site with the RAM and the
+     * score of this device.
      */
     private void openOtherModels() {
         if (checkingSpeed) return;
         checkingSpeed = true;
-        Button link = findViewById(R.id.btn_setup_other_models);
-        link.setText(R.string.setup_checking_speed);
-        link.setEnabled(false);
+        showOtherModelsLinks(R.string.setup_checking_speed, false);
         Context app = getApplicationContext();
         // This activity may be gone by then: the worker does not keep it.
         WeakReference<MainActivity> ref = new WeakReference<>(this);
@@ -386,10 +388,17 @@ public class MainActivity extends AppCompatActivity {
     private void openSite(String url) {
         if (isFinishing() || isDestroyed()) return;
         checkingSpeed = false;
-        Button link = findViewById(R.id.btn_setup_other_models);
-        link.setText(R.string.setup_other_models);
-        link.setEnabled(true);
+        showOtherModelsLinks(R.string.setup_other_models, true);
         openUrl(url);
+    }
+
+    /** Both "Download other models" links: the one of step 1 and the one below "Import". */
+    private void showOtherModelsLinks(int text, boolean enabled) {
+        for (int id : new int[] {R.id.btn_setup_other_models, R.id.btn_other_models}) {
+            Button link = findViewById(id);
+            link.setText(text);
+            link.setEnabled(enabled);
+        }
     }
 
     /** Starts an activity; false if this device has none for the intent or refuses it. */

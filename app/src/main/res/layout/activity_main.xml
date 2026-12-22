@@ -332,6 +332,16 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/models_import"/>
+
+                <!-- Shown once Setup step 1 is done; same action as its link. -->
+                <Button
+                    android:id="@+id/btn_other_models"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:text="@string/setup_other_models"
+                    android:visibility="gone"/>
             </LinearLayout>
 
             <!-- Try it card: a plain text field to test the keyboard. -->
