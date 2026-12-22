@@ -15,7 +15,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="@string/replace_rules_title" />
+            app:title="@string/setting_replace_rules" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <ScrollView
@@ -55,19 +55,29 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"/>
 
-            <LinearLayout
-                android:id="@+id/rule_list"
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/rule_card"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"/>
+                android:layout_height="wrap_content">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_add_rule"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/replace_rules_add"/>
+                <!-- Rows, added in ReplaceRulesActivity. -->
+                <LinearLayout
+                    android:id="@+id/rule_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"/>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </ScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_add_rule"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="16dp"
+        android:text="@string/replace_rules_add_button"/>
 </LinearLayout>

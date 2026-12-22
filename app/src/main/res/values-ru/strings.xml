@@ -20,19 +20,12 @@
 
 
 
-    <string name="replace_rules_title">Замены</string>
-    <string name="replace_rules_desc">Целые слова или фразы, без учёта регистра. Оставьте \"Заменить на\" пустым, чтобы удалять слова.</string>
     <string name="replace_rules_add">Добавить замену</string>
     <string name="replace_rule_edit_title">Изменить замену</string>
-    <string name="replace_rule_from">Произнесённые слова</string>
-    <string name="replace_rule_to">Заменить на</string>
     <string name="replace_rule_save">Сохранить</string>
     <string name="replace_rule_remove">Удалить</string>
     <string name="replace_rule_delete_word">(удалить)</string>
     <string name="replace_rule_mode_smart">Умное</string>
-    <string name="replace_rule_mode_always">Всегда заменять</string>
-    <string name="replace_rule_mode_desc">Умное пропускает слова после \"a\", \"the\", \"my\" и подобных или перед \"of\" (\"a period of time\").</string>
-    <string name="replace_rule_always_hint">(всегда)</string>
     <string name="extra_keys_title">Доп. клавиши</string>
     <string name="extra_keys_desc">До трёх клавиш с каждой стороны кнопки записи. Клавиши со значением \"Нет\" скрыты.</string>
     <string name="extra_key_left">Левая кнопка %1$d</string>

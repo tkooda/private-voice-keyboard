@@ -20,19 +20,12 @@
 
 
 
-    <string name="replace_rules_title">Reemplazos</string>
-    <string name="replace_rules_desc">Palabras o frases completas, sin distinguir mayúsculas. Deja \"Reemplazar por\" vacío para quitar las palabras.</string>
     <string name="replace_rules_add">Añadir reemplazo</string>
     <string name="replace_rule_edit_title">Editar reemplazo</string>
-    <string name="replace_rule_from">Palabras habladas</string>
-    <string name="replace_rule_to">Reemplazar por</string>
     <string name="replace_rule_save">Guardar</string>
     <string name="replace_rule_remove">Eliminar</string>
     <string name="replace_rule_delete_word">(quitar)</string>
     <string name="replace_rule_mode_smart">Inteligente</string>
-    <string name="replace_rule_mode_always">Reemplazar siempre</string>
-    <string name="replace_rule_mode_desc">Inteligente omite las palabras tras \"a\", \"the\", \"my\" y similares, o antes de \"of\" (\"a period of time\").</string>
-    <string name="replace_rule_always_hint">(siempre)</string>
     <string name="extra_keys_title">Teclas extra</string>
     <string name="extra_keys_desc">Hasta tres teclas a cada lado del botón de grabar. Las teclas en \"Ninguna\" se ocultan.</string>
     <string name="extra_key_left">Botón izquierdo %1$d</string>

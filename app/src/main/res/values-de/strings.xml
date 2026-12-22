@@ -20,19 +20,12 @@
 
 
 
-    <string name="replace_rules_title">Ersetzungen</string>
-    <string name="replace_rules_desc">Ganze Wörter oder Wortgruppen, Groß-/Kleinschreibung egal. \"Ersetzen durch\" leer lassen, um die Wörter zu entfernen.</string>
     <string name="replace_rules_add">Ersetzung hinzufügen</string>
     <string name="replace_rule_edit_title">Ersetzung bearbeiten</string>
-    <string name="replace_rule_from">Gesprochene Wörter</string>
-    <string name="replace_rule_to">Ersetzen durch</string>
     <string name="replace_rule_save">Speichern</string>
     <string name="replace_rule_remove">Löschen</string>
     <string name="replace_rule_delete_word">(entfernen)</string>
     <string name="replace_rule_mode_smart">Intelligent</string>
-    <string name="replace_rule_mode_always">Immer ersetzen</string>
-    <string name="replace_rule_mode_desc">Intelligent überspringt die Wörter nach \"a\", \"the\", \"my\" und ähnlichen oder vor \"of\" (\"a period of time\").</string>
-    <string name="replace_rule_always_hint">(immer)</string>
     <string name="extra_keys_title">Zusatztasten</string>
     <string name="extra_keys_desc">Bis zu drei Tasten auf jeder Seite der Aufnahmetaste. Tasten auf \"Keine\" werden ausgeblendet.</string>
     <string name="extra_key_left">Linke Taste %1$d</string>

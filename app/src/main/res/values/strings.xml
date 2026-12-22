@@ -66,19 +66,18 @@
         <item quantity="one">%1$d rule</item>
         <item quantity="other">%1$d rules</item>
     </plurals>
-    <string name="replace_rules_title">Replacements</string>
-    <string name="replace_rules_desc">Whole words or phrases, in any case. Leave \"Replace with\" empty to remove the words.</string>
+    <string name="replace_rules_desc">Whole words or phrases, in any case. Leave \"Type\" empty to remove the words.</string>
     <string name="replace_rules_add">Add replacement</string>
+    <string name="replace_rules_add_button">+ Add</string>
     <string name="replace_rule_edit_title">Edit replacement</string>
-    <string name="replace_rule_from">Spoken words</string>
-    <string name="replace_rule_to">Replace with</string>
+    <string name="replace_rule_from">Say</string>
+    <string name="replace_rule_to">Type</string>
     <string name="replace_rule_save">Save</string>
     <string name="replace_rule_remove">Delete</string>
     <string name="replace_rule_delete_word">(remove)</string>
     <string name="replace_rule_mode_smart">Smart match</string>
-    <string name="replace_rule_mode_always">Always replace</string>
-    <string name="replace_rule_mode_desc">Smart match skips the words after \"a\", \"the\", \"my\" and similar, or before \"of\" (\"a period of time\").</string>
-    <string name="replace_rule_always_hint">(always)</string>
+    <string name="replace_rule_mode_always">Always</string>
+    <string name="replace_rule_mode_desc">Smart match: skipped after a, the, my... or before of.</string>
     <string name="setting_extra_keys">Extra keyboard keys</string>
     <string name="setting_extra_keys_desc">Keys beside the mic button</string>
     <plurals name="extra_keys_count">
@@ -94,7 +93,6 @@
     <string name="extra_key_delete_word">Delete last word</string>
     <string name="extra_key_custom">Custom text...</string>
     <string name="extra_key_custom_hint">Text to type</string>
-    <string name="replace_rule_row" translatable="false">%1$s  -&gt;  %2$s</string>
 
 
     <string name="recognition_service_label">IonEcho Private Voice Keyboard</string>

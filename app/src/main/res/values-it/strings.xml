@@ -20,19 +20,12 @@
 
 
 
-    <string name="replace_rules_title">Sostituzioni</string>
-    <string name="replace_rules_desc">Parole o frasi intere, senza distinzione tra maiuscole e minuscole. Lascia vuoto \"Sostituisci con\" per rimuovere le parole.</string>
     <string name="replace_rules_add">Aggiungi sostituzione</string>
     <string name="replace_rule_edit_title">Modifica sostituzione</string>
-    <string name="replace_rule_from">Parole pronunciate</string>
-    <string name="replace_rule_to">Sostituisci con</string>
     <string name="replace_rule_save">Salva</string>
     <string name="replace_rule_remove">Elimina</string>
     <string name="replace_rule_delete_word">(rimuovi)</string>
     <string name="replace_rule_mode_smart">Intelligente</string>
-    <string name="replace_rule_mode_always">Sostituisci sempre</string>
-    <string name="replace_rule_mode_desc">Intelligente salta le parole dopo \"a\", \"the\", \"my\" e simili, o prima di \"of\" (\"a period of time\").</string>
-    <string name="replace_rule_always_hint">(sempre)</string>
     <string name="extra_keys_title">Tasti extra</string>
     <string name="extra_keys_desc">Fino a tre tasti per lato del pulsante di registrazione. I tasti impostati su \"Nessuno\" sono nascosti.</string>
     <string name="extra_key_left">Pulsante sinistro %1$d</string>
