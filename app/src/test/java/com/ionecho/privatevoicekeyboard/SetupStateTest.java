@@ -24,6 +24,18 @@ public class SetupStateTest {
     // chosen, voice default, voice skipped, hidden.
 
     @Test
+    public void onlyASecondDenialBlocksTheMic() {
+        // The first dialog dismissed (tap outside, Back): Android asks again.
+        assertFalse(SetupState.micBlockedAfterDenial(N, N));
+        // The first denial: Android shows a rationale and asks again.
+        assertFalse(SetupState.micBlockedAfterDenial(N, Y));
+        // The second denial: no rationale any more, Android will not ask.
+        assertTrue(SetupState.micBlockedAfterDenial(Y, N));
+        // The second dialog dismissed.
+        assertFalse(SetupState.micBlockedAfterDenial(Y, Y));
+    }
+
+    @Test
     public void nothingDone() {
         SetupState s = new SetupState(N, N, N, N, N, N, N, N);
         assertEquals("CLLLL", steps(s));

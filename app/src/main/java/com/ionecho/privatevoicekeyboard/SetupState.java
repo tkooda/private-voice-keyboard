@@ -56,6 +56,15 @@ final class SetupState {
         this.micBlocked = micBlocked && !micGranted;
     }
 
+    /**
+     * Whether a denied mic request means Android will not ask again. A
+     * dismissed dialog also reports a denial, with no rationale before or
+     * after; only a denial that ends the rationale (the second deny) blocks.
+     */
+    static boolean micBlockedAfterDenial(boolean rationaleBefore, boolean rationaleAfter) {
+        return rationaleBefore && !rationaleAfter;
+    }
+
     /** The state of the step at {@code index}, 0 for step 1. */
     int step(int index) {
         return steps[index];

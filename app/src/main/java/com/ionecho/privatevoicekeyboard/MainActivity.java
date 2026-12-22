@@ -50,6 +50,8 @@ import java.util.Set;
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
     private static final int PERM_REQ_CODE = 101;
+    // Android showed a mic rationale before the last request (see SetupState.micBlockedAfterDenial).
+    private boolean micRationaleBefore;
     private static final int REQ_PICK_MODEL = 301;
     // Setup markers in filesDir.
     private static final String MIC_BLOCKED = "mic_blocked";
@@ -445,6 +447,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void checkAndRequestPermissions() {
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            micRationaleBefore = shouldShowRequestPermissionRationale(
+                    android.Manifest.permission.RECORD_AUDIO);
             requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, PERM_REQ_CODE);
         }
     }
@@ -452,12 +456,13 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         if (requestCode == PERM_REQ_CODE) {
-            // Denied while Android shows no rationale: it will not ask again,
-            // so the mic is blocked. An empty result is a cancelled request.
+            // Denied and the rationale ended: Android will not ask again, so
+            // the mic is blocked. An empty result is a cancelled request.
             if (grantResults != null && grantResults.length > 0
                     && grantResults[0] != PackageManager.PERMISSION_GRANTED) {
-                ModelStore.setMarker(this, MIC_BLOCKED, !shouldShowRequestPermissionRationale(
-                        android.Manifest.permission.RECORD_AUDIO));
+                ModelStore.setMarker(this, MIC_BLOCKED, SetupState.micBlockedAfterDenial(
+                        micRationaleBefore, shouldShowRequestPermissionRationale(
+                                android.Manifest.permission.RECORD_AUDIO)));
             }
             updateSetup();
         }
