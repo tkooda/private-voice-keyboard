@@ -1,10 +1,12 @@
 package dev.notune.transcribe;
 
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -12,24 +14,35 @@ import android.speech.RecognizerIntent;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
-import androidx.core.widget.ImageViewCompat;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.io.IOException;
-import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
     private static final int PERM_REQ_CODE = 101;
-    private static final int REQ_VOICE_TEST = 202;
+    // Setup markers in filesDir.
+    private static final String MIC_BLOCKED = "mic_blocked";
+    private static final String VOICE_SKIPPED = "setup_voice_skipped";
+    private static final String SETUP_HIDDEN = "setup_hidden";
+    /** The default speech recognition service, a Settings.Secure key Android does not publish. */
+    private static final String VOICE_RECOGNITION_SERVICE = "voice_recognition_service";
+
+    /** The line, the details and the title of each Setup step, in step order. */
+    private static final int[] STEP_LINES = {R.id.step_model, R.id.step_mic,
+            R.id.step_keyboard_on, R.id.step_keyboard_pick, R.id.step_voice};
+    private static final int[] STEP_DETAILS = {R.id.step_model_details, R.id.step_mic_details,
+            R.id.step_keyboard_on_details, R.id.step_keyboard_pick_details,
+            R.id.step_voice_details};
+    private static final int[] STEP_TITLES = {R.string.setup_model, R.string.setup_mic,
+            R.string.setup_keyboard_on, R.string.setup_keyboard_pick, R.string.setup_voice};
 
     static {
         try {
@@ -41,15 +54,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private TextView statusText;
-    private TextView voiceStatusText;
-    private ImageView voiceStatusIcon;
-    private Button voiceGrantButton;
-    private Button voiceAddModelButton;
-    private Button voiceTryButton;
     private Button benchButton;
     private TextView benchResultText;
     private Button modelsButton;
     private boolean benchRunning;
+    private SetupState setup;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,39 +66,10 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         statusText = findViewById(R.id.text_status);
-        voiceStatusText = findViewById(R.id.text_voice_status);
-        voiceStatusIcon = findViewById(R.id.img_voice_status);
-        voiceGrantButton = findViewById(R.id.btn_voice_grant);
-        voiceAddModelButton = findViewById(R.id.btn_voice_add_model);
-        voiceTryButton = findViewById(R.id.btn_voice_try);
-        Button imeSettingsButton = findViewById(R.id.btn_ime_settings);
-        Button voiceHelpButton = findViewById(R.id.btn_voice_help);
-
-        voiceGrantButton.setOnClickListener(v -> checkAndRequestPermissions());
-        voiceAddModelButton.setOnClickListener(v ->
-                startActivity(new Intent(this, ModelsActivity.class)));
-        voiceTryButton.setOnClickListener(v -> launchVoiceTest());
-        voiceHelpButton.setOnClickListener(v -> showHelpDialog());
-
-        imeSettingsButton.setOnClickListener(v -> {
-             Intent intent = new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS);
-             startActivity(intent);
-        });
 
         modelsButton = findViewById(R.id.btn_models);
         modelsButton.setOnClickListener(v ->
                 startActivity(new Intent(this, ModelsActivity.class)));
-
-        findViewById(R.id.btn_first_run_browse).setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(ModelStore.BROWSE_URL)));
-            } catch (ActivityNotFoundException e) {
-                Snackbar.make(v, R.string.models_no_browser, Snackbar.LENGTH_LONG).show();
-            }
-        });
-        findViewById(R.id.btn_first_run_import).setOnClickListener(v ->
-                startActivity(new Intent(this, ModelsActivity.class)
-                        .putExtra(ModelsActivity.EXTRA_START_IMPORT, true)));
 
         benchButton = findViewById(R.id.btn_benchmark);
         benchResultText = findViewById(R.id.text_bench_result);
@@ -103,15 +83,17 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        initSetupCard();
+
         // Initial check
-        updateVoiceInputStatus();
+        updateSetup();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         // Re-check on return from the keyboard chooser, settings, or a test run.
-        updateVoiceInputStatus();
+        updateSetup();
         updateModelState();
         // (Re)load the engine: on first start, and after models were added or
         // removed. Reports "Ready" right away if it is already loaded.
@@ -124,65 +106,225 @@ public class MainActivity extends AppCompatActivity {
      */
     private void updateModelState() {
         boolean hasModel = ModelStore.hasAnyModel(this);
-        findViewById(R.id.card_first_run).setVisibility(hasModel ? View.GONE : View.VISIBLE);
         statusText.setVisibility(hasModel ? View.VISIBLE : View.GONE);
         modelsButton.setText(hasModel ? R.string.btn_models : R.string.btn_add_model);
         benchButton.setEnabled(hasModel && !benchRunning);
     }
 
-    /**
-     * Reflects whether the primary voice-input flow is ready. Apps (SwiftKey,
-     * Firefox, …) fire {@link RecognizerIntent#ACTION_RECOGNIZE_SPEECH} via
-     * {@code startActivityForResult}, which {@link RecognizeActivity} handles.
-     * The flow works when (a) the mic permission is granted, (b) a speech model
-     * is available and (c) our activity
-     * is what Android resolves that intent to — either because it is the sole
-     * handler or because the user picked us as the default. This is deliberately
-     * judged on the activity path, NOT on being the default {@code RecognitionService}.
-     */
-    private void updateVoiceInputStatus() {
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // The keyboard picker is a dialog: closing it gives the focus back
+        // without onResume.
+        if (hasFocus) updateSetup();
+    }
+
+    // --- Setup card ---------------------------------------------------------
+
+    /** The numbers and titles of the steps, and the actions of their buttons. */
+    private void initSetupCard() {
+        for (int i = 0; i < SetupState.STEPS; i++) {
+            View line = findViewById(STEP_LINES[i]);
+            ((TextView) line.findViewById(R.id.step_number)).setText(String.valueOf(i + 1));
+            ((TextView) line.findViewById(R.id.step_title)).setText(STEP_TITLES[i]);
+        }
+        findViewById(R.id.btn_setup_download).setOnClickListener(v ->
+                openUrl(ModelStore.RECOMMENDED_URL));
+        findViewById(R.id.btn_setup_other_models).setOnClickListener(v ->
+                openUrl(ModelStore.BROWSE_URL));
+        findViewById(R.id.btn_setup_mic).setOnClickListener(v -> {
+            if (setup != null && setup.micBlocked) {
+                openSettings(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", getPackageName(), null)));
+            } else {
+                checkAndRequestPermissions();
+            }
+        });
+        findViewById(R.id.btn_setup_keyboard_on).setOnClickListener(v ->
+                openSettings(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
+        findViewById(R.id.btn_setup_keyboard_pick).setOnClickListener(v -> showKeyboardPicker());
+        findViewById(R.id.btn_setup_voice).setOnClickListener(v -> openVoiceInputSettings());
+        findViewById(R.id.btn_setup_voice_try).setOnClickListener(v ->
+                VoiceInputHelp.launchTest(this));
+        findViewById(R.id.btn_setup_skip).setOnClickListener(v ->
+                setSetupMarker(VOICE_SKIPPED, true));
+        View voiceLine = findViewById(R.id.step_voice);
+        voiceLine.findViewById(R.id.step_skipped).setOnClickListener(v ->
+                setSetupMarker(VOICE_SKIPPED, false));
+        voiceLine.findViewById(R.id.step_help).setOnClickListener(v ->
+                VoiceInputHelp.showHelp(this));
+        findViewById(R.id.btn_setup_hide).setOnClickListener(v ->
+                setSetupMarker(SETUP_HIDDEN, true));
+    }
+
+    private void setSetupMarker(String marker, boolean present) {
+        ModelStore.setMarker(this, marker, present);
+        updateSetup();
+    }
+
+    /** Checks every step again and shows the result in the Setup card. */
+    private void updateSetup() {
         boolean micGranted = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 == PackageManager.PERMISSION_GRANTED;
+        if (micGranted && ModelStore.hasMarker(this, MIC_BLOCKED)) {
+            ModelStore.setMarker(this, MIC_BLOCKED, false);
+        }
+        setup = new SetupState(ModelStore.hasAnyModel(this), micGranted,
+                ModelStore.hasMarker(this, MIC_BLOCKED), isKeyboardEnabled(),
+                isKeyboardChosen(), isVoiceInputDefault(),
+                ModelStore.hasMarker(this, VOICE_SKIPPED), ModelStore.hasMarker(this, SETUP_HIDDEN));
 
-        boolean hasModel = ModelStore.hasAnyModel(this);
-        voiceAddModelButton.setVisibility(micGranted && !hasModel ? View.VISIBLE : View.GONE);
-
-        if (!micGranted) {
-            setVoiceStatus(false, getString(R.string.voice_status_need_mic));
-            voiceGrantButton.setVisibility(View.VISIBLE);
-            voiceTryButton.setEnabled(false);
-            return;
+        findViewById(R.id.card_setup).setVisibility(
+                setup.card == SetupState.CARD_HIDDEN ? View.GONE : View.VISIBLE);
+        findViewById(R.id.setup_complete).setVisibility(
+                setup.card == SetupState.CARD_COMPLETE ? View.VISIBLE : View.GONE);
+        findViewById(R.id.setup_steps).setVisibility(
+                setup.card == SetupState.CARD_STEPS ? View.VISIBLE : View.GONE);
+        for (int i = 0; i < SetupState.STEPS; i++) {
+            showStep(i, setup.step(i));
         }
 
-        voiceGrantButton.setVisibility(View.GONE);
-        voiceTryButton.setEnabled(hasModel);
+        View voiceLine = findViewById(R.id.step_voice);
+        int voice = setup.step(SetupState.VOICE);
+        voiceLine.findViewById(R.id.step_help).setVisibility(
+                voice == SetupState.CURRENT ? View.VISIBLE : View.GONE);
+        voiceLine.findViewById(R.id.step_skipped).setVisibility(
+                voice == SetupState.SKIPPED ? View.VISIBLE : View.GONE);
 
-        if (!hasModel) {
-            setVoiceStatus(false, getString(R.string.voice_status_need_model));
-        } else if (isOurAppDefaultRecognizer()) {
-            setVoiceStatus(true, getString(R.string.voice_status_ready));
-        } else {
-            setVoiceStatus(false, getString(R.string.voice_status_almost));
+        // Once blocked, only the app's Android permission page can allow the mic.
+        TextView micText = findViewById(R.id.text_setup_mic);
+        micText.setText(setup.micBlocked ? R.string.setup_mic_blocked : R.string.setup_mic_desc);
+        micText.setTextColor(themeColor(setup.micBlocked
+                ? com.google.android.material.R.attr.colorError
+                : com.google.android.material.R.attr.colorOnSurfaceVariant));
+        ((Button) findViewById(R.id.btn_setup_mic)).setText(
+                setup.micBlocked ? R.string.setup_open_settings : R.string.setup_allow);
+    }
+
+    /**
+     * A done step shows a check; the current one a blue number, a bold title
+     * and its details; a later or skipped one a grey number.
+     */
+    private void showStep(int index, int state) {
+        View line = findViewById(STEP_LINES[index]);
+        TextView number = line.findViewById(R.id.step_number);
+        TextView title = line.findViewById(R.id.step_title);
+        boolean done = state == SetupState.DONE;
+        boolean current = state == SetupState.CURRENT;
+        number.setVisibility(done ? View.GONE : View.VISIBLE);
+        line.findViewById(R.id.step_check).setVisibility(done ? View.VISIBLE : View.GONE);
+        number.setBackgroundTintList(ColorStateList.valueOf(themeColor(current
+                ? com.google.android.material.R.attr.colorPrimary
+                : com.google.android.material.R.attr.colorOutline)));
+        number.setTextColor(themeColor(current
+                ? com.google.android.material.R.attr.colorOnPrimary
+                : com.google.android.material.R.attr.colorSurface));
+        title.setTextColor(themeColor(current
+                ? com.google.android.material.R.attr.colorOnSurface
+                : com.google.android.material.R.attr.colorOnSurfaceVariant));
+        title.setTypeface(null, current ? Typeface.BOLD : Typeface.NORMAL);
+        findViewById(STEP_DETAILS[index]).setVisibility(current ? View.VISIBLE : View.GONE);
+    }
+
+    /** Step 3: this keyboard is in the list of enabled keyboards. */
+    private boolean isKeyboardEnabled() {
+        try {
+            return RecognizeActivity.isKeyboard(this, getPackageName());
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Cannot read the enabled keyboards", e);
+            return false;
         }
+    }
+
+    /** Step 4: this keyboard is the current one. */
+    private boolean isKeyboardChosen() {
+        return isOurComponent(secureSetting(Settings.Secure.DEFAULT_INPUT_METHOD));
+    }
+
+    /**
+     * Step 5: mic buttons in other apps use this app. Apps either fire
+     * RECOGNIZE_SPEECH, which RecognizeActivity handles, or call the default
+     * recognition service, which "Set up" lets the user choose; either one
+     * being ours counts.
+     */
+    private boolean isVoiceInputDefault() {
+        return isOurAppDefaultRecognizer()
+                || isOurComponent(secureSetting(VOICE_RECOGNITION_SERVICE));
     }
 
     /** True if our RecognizeActivity is what RECOGNIZE_SPEECH resolves to. */
     private boolean isOurAppDefaultRecognizer() {
-        Intent recog = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        ResolveInfo resolved = getPackageManager()
-                .resolveActivity(recog, PackageManager.MATCH_DEFAULT_ONLY);
-        return resolved != null && resolved.activityInfo != null
-                && getPackageName().equals(resolved.activityInfo.packageName);
+        try {
+            Intent recog = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            ResolveInfo resolved = getPackageManager()
+                    .resolveActivity(recog, PackageManager.MATCH_DEFAULT_ONLY);
+            return resolved != null && resolved.activityInfo != null
+                    && getPackageName().equals(resolved.activityInfo.packageName);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Cannot resolve RECOGNIZE_SPEECH", e);
+            return false;
+        }
     }
 
-    private void setVoiceStatus(boolean ready, String message) {
-        voiceStatusText.setText(message);
-        voiceStatusIcon.setImageResource(ready ? R.drawable.ic_check_circle : R.drawable.ic_error);
-        int tint = ready
-                ? ContextCompat.getColor(this, R.color.status_ok)
-                : themeColor(com.google.android.material.R.attr.colorError);
-        ImageViewCompat.setImageTintList(voiceStatusIcon, ColorStateList.valueOf(tint));
-        voiceStatusIcon.setContentDescription(message);
+    /** A Settings.Secure value, or null if it can't be read. */
+    private String secureSetting(String name) {
+        try {
+            return Settings.Secure.getString(getContentResolver(), name);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Cannot read " + name, e);
+            return null;
+        }
+    }
+
+    /** True if a flattened component name ("package/class") is in this app. */
+    private boolean isOurComponent(String flattened) {
+        ComponentName name = flattened == null ? null : ComponentName.unflattenFromString(flattened);
+        return name != null && getPackageName().equals(name.getPackageName());
+    }
+
+    private void showKeyboardPicker() {
+        try {
+            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.showInputMethodPicker();
+                return;
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Cannot show the keyboard picker", e);
+        }
+        snackbar(getString(R.string.setup_not_available));
+    }
+
+    /**
+     * Step 5 "Set up": the Android voice input settings, else the default apps
+     * settings, the closest screen, else the help.
+     */
+    private void openVoiceInputSettings() {
+        if (!tryStart(new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
+                && !tryStart(new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))) {
+            VoiceInputHelp.showHelp(this);
+        }
+    }
+
+    private void openSettings(Intent intent) {
+        if (!tryStart(intent)) snackbar(getString(R.string.setup_not_available));
+    }
+
+    private void openUrl(String url) {
+        if (!tryStart(new Intent(Intent.ACTION_VIEW, Uri.parse(url)))) {
+            snackbar(getString(R.string.models_no_browser));
+        }
+    }
+
+    /** Starts an activity; false if this device has none for the intent or refuses it. */
+    private boolean tryStart(Intent intent) {
+        try {
+            startActivity(intent);
+            return true;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Cannot open " + intent, e);
+            return false;
+        }
     }
 
     private int themeColor(int attrRes) {
@@ -191,45 +333,12 @@ public class MainActivity extends AppCompatActivity {
         return tv.resourceId != 0 ? ContextCompat.getColor(this, tv.resourceId) : tv.data;
     }
 
-    /**
-     * One-tap self-test: fires the exact intent a keyboard's mic does. If ours is
-     * the sole handler it launches straight away; if several apps handle it the
-     * system shows a chooser, where the user can pick us and "Always" — which sets
-     * the default and flips the status to ready on return.
-     */
-    private void launchVoiceTest() {
-        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        try {
-            startActivityForResult(intent, REQ_VOICE_TEST);
-        } catch (android.content.ActivityNotFoundException e) {
-            Log.w(TAG, "No RECOGNIZE_SPEECH handler", e);
-            snackbar(getString(R.string.voice_test_failed));
-        }
-    }
-
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_VOICE_TEST && resultCode == RESULT_OK && data != null) {
-            ArrayList<String> results =
-                    data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-            String heard = (results != null && !results.isEmpty()) ? results.get(0) : null;
-            snackbar(heard != null && !heard.trim().isEmpty()
-                    ? getString(R.string.voice_test_ok, heard)
-                    : getString(R.string.voice_test_empty));
-        }
+        VoiceInputHelp.showTestResult(this, requestCode, resultCode, data);
         // onResume() also refreshes, but do it here too for an immediate update.
-        updateVoiceInputStatus();
-    }
-
-    private void showHelpDialog() {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.voice_help_title)
-                .setMessage(R.string.voice_help_body)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+        updateSetup();
     }
 
     private void snackbar(String message) {
@@ -245,7 +354,14 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         if (requestCode == PERM_REQ_CODE) {
-            updateVoiceInputStatus();
+            // Denied while Android shows no rationale: it will not ask again,
+            // so the mic is blocked. An empty result is a cancelled request.
+            if (grantResults != null && grantResults.length > 0
+                    && grantResults[0] != PackageManager.PERMISSION_GRANTED) {
+                ModelStore.setMarker(this, MIC_BLOCKED, !shouldShowRequestPermissionRationale(
+                        android.Manifest.permission.RECORD_AUDIO));
+            }
+            updateSetup();
         }
     }
 

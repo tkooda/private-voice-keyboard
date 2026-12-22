@@ -230,7 +230,7 @@ public class RecognizeActivity extends AppCompatActivity {
         // still be pasted, but only after the keyboard had its chance:
         // Android 13+ shows a clipboard preview on copy, which would
         // otherwise pop up in the middle of that handover.
-        if (isKeyboard(getCallingPackage())) {
+        if (isKeyboard(this, getCallingPackage())) {
             String copy = text;
             Context app = getApplicationContext();
             new Handler(Looper.getMainLooper()).postDelayed(
@@ -241,9 +241,10 @@ public class RecognizeActivity extends AppCompatActivity {
         finish();
     }
 
-    private boolean isKeyboard(String pkg) {
+    /** True if {@code pkg} is an enabled keyboard; the Setup card of MainActivity uses it too. */
+    static boolean isKeyboard(Context ctx, String pkg) {
         if (pkg == null) return false;
-        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        InputMethodManager imm = (InputMethodManager) ctx.getSystemService(INPUT_METHOD_SERVICE);
         if (imm == null) return false;
         for (InputMethodInfo info : imm.getEnabledInputMethodList()) {
             if (pkg.equals(info.getPackageName())) return true;

@@ -4,8 +4,6 @@
     <string name="welcome_subtitle">Полностью офлайн, приватно и быстро.</string>
 
     <string name="section_ime">Альтернатива: голосовая клавиатура</string>
-    <string name="desc_ime">Предпочитаете отдельную клавиатуру? Включите клавиатуру Private Voice Keyboard и переключайтесь на неё через переключатель клавиатур, когда хотите голосовой ввод как отдельную клавиатуру.</string>
-    <string name="btn_ime_settings">Открыть настройки клавиатуры</string>
 
 
     <string name="status_label">Статус:</string>
@@ -66,12 +64,8 @@
     <string name="models_threads_auto">Автоматически</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Речевая модель не установлена</string>
-    <string name="first_run_title">Речевой модели пока нет</string>
-    <string name="first_run_desc">Скачайте речевую модель в браузере, затем импортируйте файл здесь.</string>
     <string name="btn_browse_models">Найти модели</string>
-    <string name="btn_import_model_file">Импортировать файл модели</string>
     <string name="btn_add_model">Добавить речевую модель</string>
-    <string name="voice_status_need_model">Для голосового ввода нужна речевая модель.</string>
     <string name="no_model_short">Речевая модель не установлена. Откройте Private Voice Keyboard, чтобы добавить её.</string>
     <string name="voice_no_model">Речевая модель ещё не установлена. Нажмите здесь, чтобы добавить её.</string>
     <string name="ime_no_model_hint">Нажмите, чтобы открыть настройки моделей</string>
@@ -83,12 +77,7 @@
     <string name="bench_result">%1$s с аудио за %2$s с: %3$s× реального времени</string>
     <string name="bench_error">Тест не выполнен: %1$s</string>
 
-    <string name="section_voice">Голосовой ввод</string>
-    <string name="voice_status_ready">Готово. В любом приложении нажмите микрофон на поддерживаемой клавиатуре, и ваша речь будет введена в текстовое поле.</string>
-    <string name="voice_status_need_mic">Для голосового ввода нужен доступ к микрофону.</string>
-    <string name="voice_status_almost">Почти готово. Когда вы нажмёте микрофон на клавиатуре, выберите «Private Voice Keyboard», затем «Всегда». Нажмите «Проверить голосовой ввод» ниже, чтобы настроить это сейчас.</string>
     <string name="btn_voice_try">Проверить голосовой ввод</string>
-    <string name="btn_voice_grant">Предоставить доступ к микрофону</string>
     <string name="btn_voice_help">Помощь по настройке</string>
 
     <string name="voice_test_ok">Работает! Распознано: %1$s</string>
@@ -96,7 +85,6 @@
     <string name="voice_test_failed">Не удалось запустить голосовой ввод на этом устройстве.</string>
 
     <string name="voice_help_title">Настройка голосового ввода</string>
-    <string name="voice_help_body">Как использовать\n• Откройте любое приложение и нажмите микрофон на поддерживаемой клавиатуре/в приложении. Появится небольшая панель, вы говорите, нажимаете для остановки, и текст вставляется. (Включите «Автостоп при тишине» в настройках, чтобы она останавливалась сама.)\n\nКакие клавиатуры открывают голосовую панель\n• Microsoft SwiftKey (не с открытым кодом) и голосовой поиск на сайтах открывают панель напрямую.\n• AnySoftKeyboard — путь к панели с открытым кодом: его клавиша микрофона открывает её, пока в системе не включена ни одна голосовая клавиатура.\n\nДругие клавиатуры с открытым кодом\n• HeliBoard, FlorisBoard, OpenBoard, Fossify Keyboard и Unexpected Keyboard панель не открывают: их клавиша микрофона переключает на клавиатуру «Private Voice Keyboard». Включите её один раз (см. «Альтернатива: голосовая клавиатура»), говорите там и возвращайтесь клавишей переключения клавиатур. FUTO Keyboard содержит собственный голосовой ввод.\n• Gboard использует только голосовой ввод Google и вообще не может использовать это приложение.\n\nЕсли открывается собственный голосовой ввод SwiftKey\n• Настройки → Расширенный ввод → отключите «Мультимодальный голосовой ввод».\n• Затем снова нажмите микрофон и выберите «Private Voice Keyboard».\n\nЕсли Android спрашивает, какое приложение использовать\n• Выберите «Private Voice Keyboard» и нажмите «Всегда».\n\nЕсли всегда открывается другое приложение\n• Откройте Настройки → Приложения → это приложение → «Открывать по умолчанию» → Очистить настройки по умолчанию, и попробуйте снова.</string>
 
     <!-- Voice panel and keyboard -->
     <string name="voice_listening">Слушаю… (нажмите, чтобы остановить)</string>

@@ -46,8 +46,6 @@ import java.util.List;
 public class ModelsActivity extends AppCompatActivity {
     private static final String TAG = "ModelsActivity";
     private static final int REQ_PICK_MODEL = 301;
-    /** Boolean extra: open the file picker for the import right away. */
-    public static final String EXTRA_START_IMPORT = "start_import";
     /** Keep this much free space beyond the model file itself. */
     private static final long FREE_SPACE_MARGIN = 64L * 1024 * 1024;
 
@@ -132,11 +130,6 @@ public class ModelsActivity extends AppCompatActivity {
         });
 
         refreshList();
-
-        if (savedInstanceState == null
-                && getIntent().getBooleanExtra(EXTRA_START_IMPORT, false)) {
-            pickModelFile();
-        }
     }
 
     private void pickModelFile() {

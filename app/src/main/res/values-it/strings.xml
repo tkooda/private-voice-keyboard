@@ -4,8 +4,6 @@
     <string name="welcome_subtitle">Completamente offline, privato e veloce.</string>
 
     <string name="section_ime">Alternativa: tastiera vocale</string>
-    <string name="desc_ime">Preferisci una tastiera dedicata? Attiva la tastiera Private Voice Keyboard, poi passa a essa dal selettore delle tastiere quando vuoi l\'immissione vocale come tastiera a sé.</string>
-    <string name="btn_ime_settings">Apri impostazioni tastiera</string>
 
 
     <string name="status_label">Stato:</string>
@@ -66,12 +64,8 @@
     <string name="models_threads_auto">Automatico</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Nessun modello vocale installato</string>
-    <string name="first_run_title">Nessun modello vocale per ora</string>
-    <string name="first_run_desc">Scarica un modello vocale nel browser, poi importa il file qui.</string>
     <string name="btn_browse_models">Sfoglia i modelli</string>
-    <string name="btn_import_model_file">Importa un file di modello</string>
     <string name="btn_add_model">Aggiungi un modello vocale</string>
-    <string name="voice_status_need_model">Per l\'immissione vocale è necessario un modello vocale.</string>
     <string name="no_model_short">Nessun modello vocale installato. Apri Private Voice Keyboard per aggiungerne uno.</string>
     <string name="voice_no_model">Ancora nessun modello vocale installato. Tocca qui per aggiungerne uno.</string>
     <string name="ime_no_model_hint">Tocca per aprire le impostazioni dei modelli</string>
@@ -83,12 +77,7 @@
     <string name="bench_result">%1$s s di audio in %2$s s: %3$s× tempo reale</string>
     <string name="bench_error">Benchmark non riuscito: %1$s</string>
 
-    <string name="section_voice">Immissione vocale</string>
-    <string name="voice_status_ready">Pronto. In qualsiasi app, tocca il microfono di una tastiera supportata e il tuo parlato viene digitato nel campo di testo.</string>
-    <string name="voice_status_need_mic">Per l\'immissione vocale è necessario l\'accesso al microfono.</string>
-    <string name="voice_status_almost">Ci sei quasi. Quando tocchi il microfono della tastiera, scegli «Private Voice Keyboard» e poi «Sempre». Tocca «Prova immissione vocale» qui sotto per configurarlo ora.</string>
     <string name="btn_voice_try">Prova immissione vocale</string>
-    <string name="btn_voice_grant">Concedi accesso al microfono</string>
     <string name="btn_voice_help">Guida alla configurazione</string>
 
     <string name="voice_test_ok">Funziona! Sentito: %1$s</string>
@@ -96,7 +85,6 @@
     <string name="voice_test_failed">Impossibile avviare l\'immissione vocale su questo dispositivo.</string>
 
     <string name="voice_help_title">Configurazione dell\'immissione vocale</string>
-    <string name="voice_help_body">Come usarlo\n• Apri qualsiasi app e tocca il microfono di una tastiera/app supportata. Appare un piccolo pannello, parli, tocchi per fermare e il testo viene inserito. (Attiva «Arresto automatico dopo il silenzio» nelle impostazioni per farlo fermare da solo.)\n\nQuali tastiere aprono il pannello vocale\n• Microsoft SwiftKey (non open source) e la ricerca vocale dei siti web aprono il pannello direttamente.\n• AnySoftKeyboard è la via open source al pannello: il suo tasto microfono lo apre finché nessuna tastiera vocale è attivata sul sistema.\n\nAltre tastiere open source\n• HeliBoard, FlorisBoard, OpenBoard, Fossify Keyboard e Unexpected Keyboard non aprono il pannello: il loro tasto microfono passa alla tastiera «Private Voice Keyboard». Attivala una volta (vedi «Alternativa: tastiera vocale»), parla lì e torna indietro con il suo tasto di cambio tastiera. FUTO Keyboard include una propria immissione vocale.\n• Gboard usa solo l\'immissione vocale di Google e non può usare affatto questa app.\n\nSe si apre l\'immissione vocale di SwiftKey\n• Impostazioni → Immissione avanzata → disattiva «Immissione vocale multimodale».\n• Poi tocca di nuovo il microfono e scegli «Private Voice Keyboard».\n\nSe Android chiede quale app usare\n• Scegli «Private Voice Keyboard» e tocca «Sempre».\n\nSe si apre sempre un\'altra app\n• Apri Impostazioni → App → quell\'app → «Apri per impostazione predefinita» → Cancella impostazioni predefinite, e riprova.</string>
 
     <!-- Voice panel and keyboard -->
     <string name="voice_listening">In ascolto… (tocca per fermare)</string>

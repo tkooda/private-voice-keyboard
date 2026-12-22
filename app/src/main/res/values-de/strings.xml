@@ -4,8 +4,6 @@
     <string name="welcome_subtitle">Vollständig offline, privat und schnell.</string>
 
     <string name="section_ime">Alternative: Sprach-Tastatur</string>
-    <string name="desc_ime">Lieber eine eigene Tastatur? Aktiviere die Offline-Voice-Input-Tastatur und wechsle über den Tastaturumschalter zu ihr, wenn du Spracheingabe als eigene Tastatur nutzen möchtest.</string>
-    <string name="btn_ime_settings">Tastatureinstellungen öffnen</string>
 
 
     <string name="status_label">Status:</string>
@@ -66,12 +64,8 @@
     <string name="models_threads_auto">Automatisch</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Kein Sprachmodell installiert</string>
-    <string name="first_run_title">Noch kein Sprachmodell</string>
-    <string name="first_run_desc">Lade ein Sprachmodell in deinem Browser herunter und importiere die Datei dann hier.</string>
     <string name="btn_browse_models">Modelle durchsuchen</string>
-    <string name="btn_import_model_file">Modelldatei importieren</string>
     <string name="btn_add_model">Sprachmodell hinzufügen</string>
-    <string name="voice_status_need_model">Für die Spracheingabe wird ein Sprachmodell benötigt.</string>
     <string name="no_model_short">Kein Sprachmodell installiert. Öffne Private Voice Keyboard, um eines hinzuzufügen.</string>
     <string name="voice_no_model">Noch kein Sprachmodell installiert. Tippe hier, um eines hinzuzufügen.</string>
     <string name="ime_no_model_hint">Tippen, um die Modelleinstellungen zu öffnen</string>
@@ -83,12 +77,7 @@
     <string name="bench_result">%1$s s Audio in %2$s s: %3$s× Echtzeit</string>
     <string name="bench_error">Benchmark fehlgeschlagen: %1$s</string>
 
-    <string name="section_voice">Spracheingabe</string>
-    <string name="voice_status_ready">Bereit. Tippe in einer beliebigen App auf das Mikrofon einer unterstützten Tastatur, und deine Sprache wird ins Textfeld getippt.</string>
-    <string name="voice_status_need_mic">Für die Spracheingabe wird Mikrofonzugriff benötigt.</string>
-    <string name="voice_status_almost">Fast geschafft. Wenn du auf das Mikrofon deiner Tastatur tippst, wähle „Private Voice Keyboard“ und dann „Immer“. Tippe unten auf „Spracheingabe testen“, um das jetzt einzurichten.</string>
     <string name="btn_voice_try">Spracheingabe testen</string>
-    <string name="btn_voice_grant">Mikrofonzugriff erteilen</string>
     <string name="btn_voice_help">Einrichtungshilfe</string>
 
     <string name="voice_test_ok">Es funktioniert! Verstanden: %1$s</string>
@@ -96,7 +85,6 @@
     <string name="voice_test_failed">Spracheingabe konnte auf diesem Gerät nicht gestartet werden.</string>
 
     <string name="voice_help_title">Einrichtung der Spracheingabe</string>
-    <string name="voice_help_body">So funktioniert es\n• Öffne eine beliebige App und tippe auf das Mikrofon einer unterstützten Tastatur/App. Ein kleines Panel erscheint, du sprichst, tippst zum Stoppen, und der Text wird eingefügt. (Aktiviere „Auto-Stopp bei Stille“ in den Einstellungen, damit es von selbst stoppt.)\n\nWelche Tastaturen öffnen das Sprach-Panel\n• Microsoft SwiftKey (nicht Open Source) und die Sprachsuche auf Websites öffnen das Panel direkt.\n• AnySoftKeyboard ist der Open-Source-Weg zum Panel: Seine Mikrofontaste öffnet es, solange auf deinem System keine Sprach-Tastatur aktiviert ist.\n\nAndere Open-Source-Tastaturen\n• HeliBoard, FlorisBoard, OpenBoard, Fossify Keyboard und Unexpected Keyboard öffnen das Panel nicht: Ihre Mikrofontaste wechselt stattdessen zur „Private Voice Keyboard“-Tastatur. Aktiviere sie einmal (siehe „Alternative: Sprach-Tastatur“), sprich dort und kehre über deren Tastaturwechsel-Taste zurück. FUTO Keyboard bringt eine eigene Spracheingabe mit.\n• Gboard nutzt nur Googles eigene Spracheingabe und kann diese App gar nicht verwenden.\n\nFalls SwiftKeys eigene Spracheingabe öffnet\n• Einstellungen → Rich-Eingabe → „Multimodale Spracheingabe“ deaktivieren.\n• Tippe dann erneut auf das Mikrofon und wähle „Private Voice Keyboard“.\n\nFalls Android fragt, welche App verwendet werden soll\n• Wähle „Private Voice Keyboard“ und tippe auf „Immer“.\n\nFalls immer eine andere App öffnet\n• Öffne Einstellungen → Apps → diese App → „Standardmäßig öffnen“ → Standardeinstellungen löschen, und versuche es erneut.</string>
 
     <!-- Voice panel and keyboard -->
     <string name="voice_listening">Ich höre zu… (zum Beenden tippen)</string>

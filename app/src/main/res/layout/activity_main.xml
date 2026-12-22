@@ -55,54 +55,10 @@
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="16dp"/>
 
-            <!-- First-run card: shown only while no speech model exists. -->
+            <!-- Setup card: the five setup steps, or one "Setup complete" line.
+                 MainActivity shows the state of each step (SetupState). -->
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/card_first_run"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:visibility="gone"
-                app:contentPadding="16dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/first_run_title"
-                        android:textAppearance="?attr/textAppearanceTitleLarge"
-                        android:layout_marginBottom="8dp"/>
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/first_run_desc"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginBottom="16dp"/>
-
-                    <Button
-                        android:id="@+id/btn_first_run_browse"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_browse_models"/>
-
-                    <Button
-                        android:id="@+id/btn_first_run_import"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_import_model_file"/>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- 1. Voice input readiness card (primary flow: keyboard mic / web voice
-                 search fire RECOGNIZE_SPEECH, which RecognizeActivity handles). The
-                 status text/icon and button visibility are set in MainActivity. -->
-            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_setup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
@@ -114,76 +70,208 @@
                     android:orientation="vertical">
 
                     <LinearLayout
+                        android:id="@+id/setup_complete"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:layout_marginBottom="8dp">
+                        android:visibility="gone">
 
                         <ImageView
                             android:layout_width="24dp"
                             android:layout_height="24dp"
-                            android:src="@drawable/ic_mic"
-                            android:contentDescription="@string/section_voice"
-                            app:tint="?attr/colorPrimary"
-                            android:layout_marginEnd="12dp"/>
+                            android:layout_marginEnd="12dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_check_circle"
+                            app:tint="@color/status_ok"/>
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/section_voice"
-                            android:textAppearance="?attr/textAppearanceTitleLarge"/>
+                            android:text="@string/setup_complete"
+                            android:textAppearance="?attr/textAppearanceTitleMedium"/>
 
-                        <ImageView
-                            android:id="@+id/img_voice_status"
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:src="@drawable/ic_check_circle"
-                            android:contentDescription="@string/section_voice"
-                            app:tint="@color/status_ok"/>
+                        <Button
+                            android:id="@+id/btn_setup_hide"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/setup_hide"/>
                     </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/text_voice_status"
+                    <LinearLayout
+                        android:id="@+id/setup_steps"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/voice_status_ready"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginBottom="16dp"/>
+                        android:orientation="vertical">
 
-                    <!-- Shown only when RECORD_AUDIO is missing. -->
-                    <Button
-                        android:id="@+id/btn_voice_grant"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_voice_grant"
-                        android:visibility="gone"
-                        android:layout_marginBottom="8dp"/>
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            android:text="@string/setup_title"
+                            android:textAppearance="?attr/textAppearanceTitleLarge"/>
 
-                    <!-- Shown only while no speech model is available. -->
-                    <Button
-                        android:id="@+id/btn_voice_add_model"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_add_model"
-                        android:visibility="gone"
-                        android:layout_marginBottom="8dp"/>
+                        <include
+                            android:id="@+id/step_model"
+                            layout="@layout/item_setup_step"/>
 
-                    <!-- One-tap self-test: fires the real RECOGNIZE_SPEECH intent. -->
-                    <Button
-                        android:id="@+id/btn_voice_try"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_voice_try"/>
+                        <LinearLayout
+                            android:id="@+id/step_model_details"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingBottom="8dp">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_voice_help"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_voice_help"/>
+                            <Button
+                                android:id="@+id/btn_setup_download"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/btn_download_recommended"/>
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_horizontal"
+                                android:text="@string/setup_model_caption"
+                                android:textAppearance="?attr/textAppearanceBodySmall"
+                                android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                            <Button
+                                android:id="@+id/btn_setup_other_models"
+                                style="@style/Widget.Material3.Button.TextButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/setup_other_models"/>
+                        </LinearLayout>
+
+                        <include
+                            android:id="@+id/step_mic"
+                            layout="@layout/item_setup_step"/>
+
+                        <LinearLayout
+                            android:id="@+id/step_mic_details"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingStart="36dp"
+                            android:paddingBottom="8dp">
+
+                            <!-- The sub text, or "Microphone blocked." in red. -->
+                            <TextView
+                                android:id="@+id/text_setup_mic"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"/>
+
+                            <!-- "Allow", or "Open settings" when blocked. -->
+                            <Button
+                                android:id="@+id/btn_setup_mic"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"/>
+                        </LinearLayout>
+
+                        <include
+                            android:id="@+id/step_keyboard_on"
+                            layout="@layout/item_setup_step"/>
+
+                        <LinearLayout
+                            android:id="@+id/step_keyboard_on_details"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingStart="36dp"
+                            android:paddingBottom="8dp">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/setup_keyboard_on_desc"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                            <Button
+                                android:id="@+id/btn_setup_keyboard_on"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/setup_open_settings"/>
+                        </LinearLayout>
+
+                        <include
+                            android:id="@+id/step_keyboard_pick"
+                            layout="@layout/item_setup_step"/>
+
+                        <LinearLayout
+                            android:id="@+id/step_keyboard_pick_details"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingStart="36dp"
+                            android:paddingBottom="8dp">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/setup_keyboard_pick_desc"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                            <Button
+                                android:id="@+id/btn_setup_keyboard_pick"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/setup_choose"/>
+                        </LinearLayout>
+
+                        <include
+                            android:id="@+id/step_voice"
+                            layout="@layout/item_setup_step"/>
+
+                        <LinearLayout
+                            android:id="@+id/step_voice_details"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingStart="36dp">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/setup_voice_desc"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal">
+
+                                <Button
+                                    android:id="@+id/btn_setup_voice"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="8dp"
+                                    android:text="@string/setup_set_up"/>
+
+                                <!-- The test of the other-apps panel. -->
+                                <Button
+                                    android:id="@+id/btn_setup_voice_try"
+                                    style="@style/Widget.Material3.Button.OutlinedButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/btn_voice_try"/>
+                            </LinearLayout>
+
+                            <!-- On its own line, so the buttons fit narrow screens. -->
+                            <Button
+                                android:id="@+id/btn_setup_skip"
+                                style="@style/Widget.Material3.Button.TextButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/setup_skip"/>
+                        </LinearLayout>
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -246,59 +334,6 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/btn_models"/>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- 4. Dedicated Voice keyboard (IME): an optional way to use voice
-                 input, kept above the settings so it stays easy to find. -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                app:contentPadding="16dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginBottom="8dp">
-
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_keyboard_switch"
-                            android:contentDescription="@string/section_ime"
-                            app:tint="?attr/colorPrimary"
-                            android:layout_marginEnd="12dp"/>
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/section_ime"
-                            android:textAppearance="?attr/textAppearanceTitleLarge"/>
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/desc_ime"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginBottom="16dp"/>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_ime_settings"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_ime_settings"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
