@@ -333,7 +333,7 @@ final class TextRules {
 
     // --- Settings files ----------------------------------------------------
 
-    static String readStripChars(File dir) {
+    private static String readStripChars(File dir) {
         String s = readFile(new File(dir, STRIP_CHARS));
         return s == null ? DEFAULT_STRIP_CHARS : s;
     }

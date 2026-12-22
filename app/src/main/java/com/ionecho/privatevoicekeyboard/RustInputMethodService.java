@@ -5,7 +5,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.ProgressBar;
@@ -474,7 +473,7 @@ public class RustInputMethodService extends InputMethodService {
                 pendingSwitchBack = false;
                 switchAwayFromVoiceKeyboard();
             }
-            if (status != null && status.startsWith("Error")) {
+            if (status.startsWith("Error")) {
                 releaseAudioFocus();
                 dictation.clearComposing();
             }
@@ -491,12 +490,10 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     private void updateUiState() {
-        boolean isLoading = lastStatus.contains("Loading") || lastStatus.contains("Initializing");
         boolean isWaiting = lastStatus.contains("Waiting");
         boolean isTranscribing = awaitingResult
                 || lastStatus.contains("Transcribing") || lastStatus.contains("Processing");
         boolean isError = lastStatus.startsWith("Error");
-        boolean isReady = lastStatus.equals("Ready");
         boolean noModel = !isRecording && !ModelStore.hasAnyModel(this);
 
         // Don't show internal loading states to the user: model loading

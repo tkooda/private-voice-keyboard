@@ -68,21 +68,9 @@ final class Dictation {
         this.textRules = textRules;
     }
 
-    private InputConnection getCurrentInputConnection() {
-        return connection.get();
-    }
-
-    private boolean inputActive() {
-        return active.getAsBoolean();
-    }
-
-    private TextRules rules() {
-        return textRules.get();
-    }
-
     void deleteBackward() {
         keepLive();
-        InputConnection ic = getCurrentInputConnection();
+        InputConnection ic = connection.get();
         if (ic != null) {
             ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
             ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
@@ -91,7 +79,7 @@ final class Dictation {
 
     void insertSpace() {
         keepLive();
-        InputConnection ic = getCurrentInputConnection();
+        InputConnection ic = connection.get();
         if (ic != null) {
             ic.commitText(" ", 1);
         }
@@ -207,7 +195,7 @@ final class Dictation {
                 return;
         }
         keepLive();
-        InputConnection ic = getCurrentInputConnection();
+        InputConnection ic = connection.get();
         if (ic == null) return;
         if (key.equals(ExtraKeys.NEWLINE)) {
             // A plain line break, never the editor's action (Send, Go, ...).
@@ -233,10 +221,10 @@ final class Dictation {
 
     /** Shows the text recognized so far (streaming models only) as live text. */
     void showPartial(String partial) {
-        InputConnection ic = getCurrentInputConnection();
-        if (!inputActive() || ic == null) return;
+        InputConnection ic = connection.get();
+        if (!active.getAsBoolean() || ic == null) return;
         if (!composingActive) composingBefore = textBefore(ic);
-        String applied = rules().apply(afterFrozen(partial), composingBefore);
+        String applied = textRules.get().apply(afterFrozen(partial), composingBefore);
         String text = ExtraKeys.dropRepeated(applied, composingBefore);
         if (!composingActive) {
             if (text.isEmpty()) {
@@ -263,7 +251,7 @@ final class Dictation {
     void keepLive() {
         if (!composingActive) return;
         composingActive = false;
-        InputConnection ic = getCurrentInputConnection();
+        InputConnection ic = connection.get();
         if (ic != null) ic.finishComposingText();
         frozenText = liveShown;
     }
@@ -273,7 +261,7 @@ final class Dictation {
         frozenText = "";
         if (!composingActive) return;
         composingActive = false;
-        InputConnection ic = getCurrentInputConnection();
+        InputConnection ic = connection.get();
         if (ic != null) {
             ic.commitText("", 1);
         }
@@ -291,10 +279,10 @@ final class Dictation {
         frozenText = "";
         boolean recognized = text != null && !text.trim().isEmpty();
         if (text != null) {
-            InputConnection ic = getCurrentInputConnection();
+            InputConnection ic = connection.get();
             CharSequence before = composingActive ? composingBefore
-                    : inputActive() && ic != null ? textBefore(ic) : "";
-            text = ExtraKeys.dropRepeated(rules().apply(text, before), before);
+                    : active.getAsBoolean() && ic != null ? textBefore(ic) : "";
+            text = ExtraKeys.dropRepeated(textRules.get().apply(text, before), before);
         }
         if (text == null || text.trim().isEmpty()) {
             // Nothing recognized - don't insert a stray space.
