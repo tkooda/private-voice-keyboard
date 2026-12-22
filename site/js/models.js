@@ -181,7 +181,6 @@
       streamPill: m.streaming ? 'Streaming' : '',
       archText: m.arch,
       paramsText: paramsText(m.params),
-      licenseText: m.license ? 'License: ' + m.license : 'License: unknown',
       nc: /(^|-)nc(-|$)/i.test(m.license),
       langNames: names,
       langText: names.length > 8 ? names.slice(0, 8).join(', ') + ' and ' + (names.length - 8) + ' more' : names.join(', '),
