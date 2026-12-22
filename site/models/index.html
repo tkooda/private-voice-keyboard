@@ -39,7 +39,7 @@
       <p class="muted small" x-text="r.note"></p>
       <div class="meta small">
         <a :href="r.url" class="button">Download</a>
-        <span x-text="r.sizeText"></span>
+        <span x-text="r.choiceText"></span>
         <a :href="r.pageUrl" x-text="r.file"></a>
         <span class="pill" :class="r.sizeCls" x-show="r.sizePill" x-text="r.sizePill"></span>
       </div>
@@ -120,21 +120,21 @@
         <span class="pill" :class="m.speedCls" x-show="m.speedPill" x-text="m.speedPill"></span>
         <span class="actions">
           <a :href="m.pageUrl">Source</a>
-          <span x-show="m.sizeText" x-text="m.sizeText"></span>
           <a :href="m.fileUrl" class="button">Download</a>
         </span>
       </div>
+      <p class="small muted" x-show="m.mainText" x-text="m.mainText"></p>
       <details @toggle="opened" x-show="m.showFiles">
-        <summary>Files</summary>
+        <summary>Other sizes</summary>
+        <p class="small">Same model. Smaller is faster; bigger is a little more accurate.</p>
         <p class="small" x-show="m.loading">Loading files...</p>
         <p class="small notice" x-show="m.error" x-text="m.error"></p>
         <template x-for="f in m.files" :key="f.path">
           <div class="file">
             <div class="meta small">
               <a :href="f.url">Download</a>
-              <span x-text="f.sizeText"></span>
+              <span x-text="f.text"></span>
               <span x-text="f.path"></span>
-              <span class="pill" x-show="f.label" x-text="f.label"></span>
             </div>
             <div class="meta small">
               <span>SHA-256:</span> <code class="sha" x-text="f.sha256"></code>

@@ -115,6 +115,27 @@
     return byName(/q4_k_m/i) || byName(/q8_0/i) || files[0] || null;
   }
 
+  // The quantization of a file for display: a known one, else an IQ one, else ''.
+  function quantName(name) {
+    var q = Fit.quantOf(name);
+    var m = q ? null : /(?:^|[^A-Z0-9])(IQ\d[A-Z0-9_]*)(?![A-Z0-9])/.exec(String(name).toUpperCase());
+    return q || (m ? m[1] : '');
+  }
+
+  // "<label> - <QUANT> - <size>" for a file of a model. The label comes from
+  // the size among the sizes of all files of the model (0 = unknown); a model
+  // with one file has no label.
+  function choiceText(name, size, sizeText, sizes) {
+    var label = '';
+    if (sizes.length > 1 && size > 0) {
+      var known = sizes.filter(function (s) { return s > 0; });
+      if (size <= Math.min.apply(null, known)) label = 'Smallest, fastest';
+      else if (size >= Math.max.apply(null, known)) label = 'Most accurate, slowest';
+      else label = 'Balanced';
+    }
+    return [label, quantName(name), sizeText].filter(Boolean).join(' - ');
+  }
+
   function decorate(m) {
     var names = m.langs.map(langName).filter(Boolean);
     var file = pickFile(m.ggufs);
@@ -133,6 +154,7 @@
       langText: names.length > 8 ? names.slice(0, 8).join(', ') + ' and ' + (names.length - 8) + ' more' : names.join(', '),
       search: (m.id + ' ' + m.arch + ' ' + m.license + ' ' + m.langs.join(' ') + ' ' + names.join(' ')).toLowerCase(),
       showFiles: m.ggufs.length > 1,
+      mainText: '',
       unsupported: false,
       loading: false,
       error: '',
@@ -161,18 +183,18 @@
       });
       files.sort(function (a, b) { return a.size - b.size; });
       m.files = files.map(function (f) {
-        return Object.assign({}, f, { label: '', sizeText: Fit.sizeText(f.size), url: fileUrl(m.id, f.path) });
+        return Object.assign({}, f, { text: '', sizeText: Fit.sizeText(f.size), url: fileUrl(m.id, f.path) });
       });
       // The featured file is the file behind Download, so that its size and
       // SHA-256 are those of the download; the tree sorted by size picks one
       // only when it lacks that file.
       var file = m.files.filter(function (f) { return f.path === m.file; })[0];
       m.rec = file || pickFile(m.files);
-      // One list: the recommended file first, each file once.
-      if (m.rec) {
-        m.rec.label = 'Recommended';
-        m.files = [m.rec].concat(m.files.filter(function (f) { return f !== m.rec; }));
-      }
+      var sizes = m.files.map(function (f) { return f.size; });
+      m.files.forEach(function (f) { f.text = choiceText(f.path, f.size, f.sizeText, sizes); });
+      if (file) m.mainText = file.text;
+      m.files = m.files.filter(function (f) { return f.path !== m.file; });
+      if (m.rec && !m.files.length) m.showFiles = false;
       if (!m.rec) m.error = 'No .gguf file found in this repository.';
       // The exact size of the file behind Download replaces the estimate in
       // the size pill; the order and the filter keep the estimate.
@@ -224,6 +246,7 @@
               var cls = Fit.sizeClass(Fit.memoryOf(r.size), dev.ram);
               return Object.assign({}, r, {
                 url: fileUrl(r.repo, r.file),
+                choiceText: choiceText(r.file, r.size, Fit.sizeText(r.size), [r.size]),
                 pageUrl: HF + '/' + repoPath(r.repo),
                 sizeText: Fit.sizeText(r.size),
                 sizeCls: cls,
@@ -268,6 +291,8 @@
               m.sizeCls = m.fit;
               m.sizePill = Fit.sizePill(m.fit);
               m.sizeText = size ? '~' + Fit.sizeText(size) : '';
+              var est = m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); });
+              m.mainText = choiceText(m.file, size, m.sizeText, est);
               m.speedCls = Fit.speedClass(m.params, m.streaming, dev.bench, cal);
               m.speedPill = Fit.speedPill(m.speedCls);
               m.rank = Fit.rank(m.fit, m.speedCls);

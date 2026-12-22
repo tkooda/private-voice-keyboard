@@ -51,24 +51,37 @@ async function openFiles(app, m) {
   await tick();
 }
 
-test('Files lists each file once, the file that Download gives first and marked, not the smallest of several Q4_K_M files', async () => {
+test('Other sizes lists the other files, not the file behind Download, each with a label, quant and size', async () => {
   const app = await load(
-    ['a-Q4_K_M.gguf', 'b-Q4_K_M.gguf', 'c-Q8_0.gguf'],
-    [entry('a-Q4_K_M.gguf', 900), entry('b-Q4_K_M.gguf', 400), entry('c-Q8_0.gguf', 700)]
+    ['a-Q4_K_M.gguf', 'b-Q4_K_M.gguf', 'c-Q8_0.gguf', 'd-Q2_K.gguf'],
+    [entry('a-Q4_K_M.gguf', 900), entry('b-Q4_K_M.gguf', 400), entry('c-Q8_0.gguf', 1700), entry('d-Q2_K.gguf', 300)]
   );
   const m = app.all[0];
   assert.equal(m.file, 'a-Q4_K_M.gguf');
   await openFiles(app, m);
   assert.equal(m.rec.path, 'a-Q4_K_M.gguf');
-  assert.equal(m.rec.url, m.fileUrl);
   assert.equal(m.rec.sha256, 'sha-a-Q4_K_M.gguf');
-  assert.equal(m.files.map((f) => f.path).join(), 'a-Q4_K_M.gguf,b-Q4_K_M.gguf,c-Q8_0.gguf');
-  assert.equal(m.files.map((f) => f.label).join(), 'Recommended,,');
-  assert.equal(new Set(m.files.map((f) => f.path)).size, m.files.length);
+  assert.equal(m.files.map((f) => f.path).join(), 'd-Q2_K.gguf,b-Q4_K_M.gguf,c-Q8_0.gguf');
+  assert.equal(m.mainText, 'Balanced - Q4_K_M - ' + Fit.sizeText(900));
+  assert.equal(m.files[0].text, 'Smallest, fastest - Q2_K - ' + Fit.sizeText(300));
+  assert.equal(m.files[1].text, 'Balanced - Q4_K_M - ' + Fit.sizeText(400));
+  assert.equal(m.files[2].text, 'Most accurate, slowest - Q8_0 - ' + Fit.sizeText(1700));
   assert.equal(m.error, '');
 });
 
-test('Files picks from its own tree when the tree lacks the file that Download gives', async () => {
+test('Labels: smallest, largest, single file, IQ and unknown quant', async () => {
+  const two = (await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [entry('a-Q4_K_M.gguf', 900), entry('b-Q8_0.gguf', 1700)])).all[0];
+  // Before the files load, the label uses the estimates of the file names.
+  assert.match(two.mainText, /^Smallest, fastest - Q4_K_M - ~/);
+  const big = (await load(['a-Q8_0.gguf', 'b-Q2_K.gguf'], [])).all[0];
+  assert.match(big.mainText, /^Most accurate, slowest - Q8_0 - ~/);
+  const one = (await load(['a-IQ4_XS.gguf'], [])).all[0];
+  assert.equal(one.mainText, 'IQ4_XS');
+  const none = (await load(['model.gguf'], [])).all[0];
+  assert.equal(none.mainText, '');
+});
+
+test('Other sizes picks from its own tree when the tree lacks the file that Download gives', async () => {
   const app = await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [entry('b-Q8_0.gguf', 700), entry('c.gguf', 300)]);
   const m = app.all[0];
   assert.equal(m.file, 'a-Q4_K_M.gguf');
