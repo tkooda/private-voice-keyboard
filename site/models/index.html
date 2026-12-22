@@ -49,12 +49,8 @@
       </div>
       <details>
         <summary>Details</summary>
-        <div class="file"><span x-text="r.fileText"></span></div>
-        <div class="meta small info">
-          <span x-text="r.ownerText"></span>
-          <span x-show="r.archText" x-text="r.archText"></span>
-          <a :href="r.pageUrl">Source</a>
-        </div>
+        <div class="file info" x-show="r.familyText"><span x-text="r.familyText"></span></div>
+        <div class="file info"><a :href="r.pageUrl">Source</a></div>
       </details>
     </div>
   </template>
@@ -165,13 +161,10 @@
         <template x-for="x in m.extras" :key="x.url">
           <div class="file"><span x-text="x.text"></span><a :href="x.url">Download</a></div>
         </template>
-        <div class="meta small info">
-          <span x-text="m.ownerText"></span>
-          <span x-show="m.paramsText" x-text="m.paramsText"></span>
-          <span x-show="m.archText" x-text="m.archText"></span>
-          <a :href="m.pageUrl">Source</a>
-        </div>
-        <p class="small muted" x-show="m.langText" x-text="m.langText"></p>
+        <div class="file info" x-show="m.familyText"><span x-text="m.familyText"></span></div>
+        <div class="file info" x-show="m.paramsText"><span x-text="m.paramsText"></span></div>
+        <div class="file info" x-show="m.langText"><span x-text="m.langText"></span></div>
+        <div class="file info"><a :href="m.pageUrl">Source</a></div>
       </details>
     </div>
   </template>

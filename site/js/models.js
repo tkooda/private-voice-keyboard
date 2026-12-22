@@ -102,8 +102,8 @@
 
   function paramsText(n) {
     if (!n) return '';
-    if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B params';
-    return Math.round(n / 1e6) + 'M params';
+    if (n >= 5e8) return 'Parameters: ' + (n / 1e9).toFixed(1) + 'B';
+    return 'Parameters: ' + Math.round(n / 1e6) + 'M';
   }
 
   function repoPath(id) {
@@ -259,6 +259,10 @@
     });
   }
 
+  function familyText(arch) {
+    return arch ? 'Family: ' + arch.charAt(0).toUpperCase() + arch.slice(1) : '';
+  }
+
   function decorate(m) {
     var names = m.langs.map(langName).filter(Boolean);
     var file = pickFile(m.ggufs);
@@ -272,9 +276,8 @@
       file: file,
       fileUrl: fileUrl(m.id, file),
       official: m.author === OFFICIAL,
-      ownerText: 'Owner: ' + m.id.split('/')[0],
       streamPill: m.streaming ? 'Streaming' : '',
-      archText: m.arch ? 'Arch: ' + m.arch : '',
+      familyText: familyText(m.arch),
       paramsText: paramsText(m.params),
       nc: /(^|-)nc(-|$)/i.test(m.license),
       langNames: names,
@@ -384,9 +387,7 @@
               var cls = Fit.sizeClass(Fit.memoryOf(r.size), dev.ram);
               return Object.assign({}, r, {
                 url: fileUrl(r.repo, r.file),
-                fileText: [quantName(r.file), Fit.sizeText(r.size)].filter(Boolean).join(' - '),
-                ownerText: 'Owner: ' + r.repo.split('/')[0],
-                archText: r.arch ? 'Arch: ' + r.arch : '',
+                familyText: familyText(r.arch),
                 pageUrl: HF + '/' + repoPath(r.repo),
                 sizeText: Fit.sizeText(r.size),
                 sizeCls: cls,

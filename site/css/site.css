@@ -209,7 +209,7 @@ details { font-size: 0.9rem; margin-top: 0.2rem; }
 .file span, .meta span, .card .head h3 { min-width: 0; overflow-wrap: anywhere; }
 .file a { flex: none; }
 
-.info { margin-top: 0.5rem; color: var(--muted); }
+.info { color: var(--muted); }
 
 ol.steps { padding-left: 1.4rem; }
 

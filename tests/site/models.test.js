@@ -99,12 +99,11 @@ test('A card shows a size text, and More versions only for a model with 2 or mor
   assert.equal(two.moreText, 'More versions');
 });
 
-test('Expand holds the owner, parameters, arch, Source link and all languages', async () => {
+test('Expand holds the family, parameters, Source link and all languages', async () => {
   const m = (await load(['a-Q4_K_M.gguf'], [])).all[0];
   assert.equal(m.name, 'Model');
-  assert.equal(m.ownerText, 'Owner: acme');
-  assert.equal(m.paramsText, '600M params');
-  assert.equal(m.archText, 'Arch: whisper');
+  assert.equal(m.paramsText, 'Parameters: 0.6B');
+  assert.equal(m.familyText, 'Family: Whisper');
   assert.equal(m.pageUrl, 'https://huggingface.co/acme/model');
   assert.equal(m.extras.length, 0);
 });
