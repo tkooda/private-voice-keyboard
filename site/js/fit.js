@@ -73,8 +73,9 @@ var Fit = (function () {
     return memory * 100 <= total * 15 ? 'ok' : memory * 100 <= total * 30 ? 'likely' : 'too';
   }
 
-  // Speed estimate on a device from its speed score alone (the app's CPU bench
-  // number; no test results leave the device):
+  // Speed scores a model needs, from the app's speed score alone (the CPU
+  // bench number; no test results leave the device). The estimated speed on
+  // a device with score bench is
   //   x = SPEED_C * bench / (cost * archCost)
   // x is audio time / run time. cost is the weight count at Q8_0 bits: the
   // estimated file size * 8 / BPW.Q8_0, else the parameter count (taken as
@@ -86,33 +87,48 @@ var Fit = (function () {
   // AR_COST for every other arch: an autoregressive decoder runs once per
   // token. An unknown arch takes AR_COST, so new models are not overrated.
   // Data: one device with score 27 (arm64, 16 GB), app model test:
-  //   parakeet-tdt_ctc-110m Q8_0      0.11B  27.2x  (fit 29.5x)
-  //   SenseVoiceSmall Q8_0            0.23B  14.4x  (fit 14.1x)
-  //   parakeet-tdt-0.6b-v3 Q4_K_M     0.63B   7.2x  (fit 6.9x)
+  //   parakeet-tdt_ctc-110m Q8_0      0.11B  27.2x  (fit 29.5x, +8%)
+  //   SenseVoiceSmall Q8_0            0.23B  14.4x  (fit 14.1x, -2%)
+  //   parakeet-tdt-0.6b-v3 Q4_K_M     0.63B   7.2x  (fit 6.9x, -4%)
   //   whisper-large-v3-turbo Q8_0     0.81B  stopped at 10 s, so under 1.09x
   //                                          (fit 1.0x)
   //   nemotron streaming 473 MB       parakeet arch, works live (fit 7.1x)
   // SPEED_C is the least squares fit in log space of the first three (1.195e8,
   // rounded). AR_COST is the smallest round factor that puts whisper turbo
   // under the app's stop line.
+  // Solved for bench at the limits of the app's Speed colors
+  // (ModelTest.speedColor: streaming green from 2x, orange from 1.3x; batch
+  // 10x and 4x), x gives the score each limit needs. WINDOW widens the
+  // orange band by 10% on both sides, so a score near a limit rates the
+  // cautious 'likely': the largest fit error above is 8%.
   var SPEED_C = 1.2e8;
   var AR_COST = 4;
+  var WINDOW = 0.1;
   var NON_AR = ['parakeet', 'sensevoice', 'gigaam', 'medasr', 'granite_speech5_ctc', 'granite_speech_nar'];
 
-  // Estimated x of a model, or 0 without a speed score or a size.
-  function speedOf(params, size, arch, bench) {
+  // {ok, likely}: the lowest speed score for 'ok' and for 'likely', windows
+  // included; null without a parameter count and a size.
+  function benchNeeded(params, size, arch, streaming) {
     var cost = num(size) ? size * 8 / BPW.Q8_0 : num(params) ? params : 0;
-    if (!cost || !num(bench)) return 0;
-    return SPEED_C * bench / (cost * (NON_AR.indexOf(arch) >= 0 ? 1 : AR_COST));
+    if (!cost) return null;
+    var bench1x = cost * (NON_AR.indexOf(arch) >= 0 ? 1 : AR_COST) / SPEED_C;
+    return {
+      ok: bench1x * (streaming ? 2 : 10) * (1 + WINDOW),
+      likely: bench1x * (streaming ? 1.3 : 4) * (1 - WINDOW)
+    };
   }
 
-  // Speed class from speedOf, with the limits of the app's Speed colors
-  // (ModelTest.speedColor): streaming 'ok' from 2x, 'likely' from 1.3x; batch
-  // 10x and 4x. '' without a speed score or a size.
-  function speedClass(params, size, arch, streaming, bench) {
-    var x = speedOf(params, size, arch, bench);
-    if (!x) return '';
-    return x >= (streaming ? 2 : 10) ? 'ok' : x >= (streaming ? 1.3 : 4) ? 'likely' : 'too';
+  // Speed class on a device with speed score bench, from benchNeeded; ''
+  // without a score or a needed score.
+  function speedClass(need, bench) {
+    if (!need || !num(bench)) return '';
+    return bench >= need.ok ? 'ok' : bench >= need.likely ? 'likely' : 'too';
+  }
+
+  // The card note for a visit without a score: "Needs speed score 20+", the
+  // score for 'ok'; '' without a needed score.
+  function needText(need) {
+    return need ? 'Needs speed score ' + Math.ceil(need.ok) + '+' : '';
   }
 
   // Relative speed without device data, from the model size alone. The size
@@ -189,8 +205,9 @@ var Fit = (function () {
     estimateSize: estimateSize,
     memoryOf: memoryOf,
     sizeClass: sizeClass,
-    speedOf: speedOf,
+    benchNeeded: benchNeeded,
     speedClass: speedClass,
+    needText: needText,
     relSpeed: relSpeed,
     relSpeedPill: relSpeedPill,
     rank: rank,

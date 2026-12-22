@@ -160,6 +160,7 @@ test('A card shows the relative speed pill, and the Speed filter matches it', as
   assert.equal(m.rel, 'fast');
   assert.equal(m.speedPill, 'Fast');
   assert.equal(m.speedCls, '');
+  assert.equal(m.needText, 'Needs speed score 165+');
   const n = (v) => { app.setSpeed({ target: { value: v } }); return app.filtered.length; };
   assert.equal(n(''), 1);
   assert.equal(n('fast'), 1);
@@ -176,6 +177,7 @@ test('With a device score, cards show the calibrated pill and the Speed filter u
   const m = app.all[0];
   assert.equal(m.speedCls, 'likely');
   assert.equal(m.speedPill, 'Likely too slow');
+  assert.equal(m.needText, '');
   assert.equal(app.calibrated, true);
   assert.equal(app.banner, 'Your device: 16 GB memory, speed score 120. Filters for your device are on.');
   const n = (v) => { app.setSpeed({ target: { value: v } }); return app.filtered.length; };

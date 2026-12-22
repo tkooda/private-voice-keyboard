@@ -311,7 +311,9 @@
               m.dlSize = size;
               var est = m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); });
               m.mainText = choiceText(m.file, size, m.sizeText, est);
-              m.speedCls = Fit.speedClass(m.params, size, m.arch, m.streaming, dev.bench);
+              var need = Fit.benchNeeded(m.params, size, m.arch, m.streaming);
+              m.speedCls = Fit.speedClass(need, dev.bench);
+              m.needText = dev.bench ? '' : Fit.needText(need);
               // Without a calibrated class, the pill shows the relative speed.
               m.rel = Fit.relSpeed(m.params, size, m.streaming);
               m.speedPill = Fit.speedPill(m.speedCls) || Fit.relSpeedPill(m.rel);

@@ -161,55 +161,78 @@ test('showingText', () => {
   assert.equal(Fit.showingText(0, 0), 'Showing 0 of 0');
 });
 
-test('speedClass reproduces the app verdicts of the measured device, score 27', () => {
-  const c = (params, quant, arch, streaming) => Fit.speedClass(params, Fit.estimateSize(params, 'm-' + quant + '.gguf'), arch, streaming, 27);
-  assert.equal(c(1.1e8, 'Q8_0', 'parakeet', false), 'ok'); // 27.2x, green
-  assert.equal(c(2.3e8, 'Q8_0', 'sensevoice', false), 'ok'); // 14.4x, green
-  assert.equal(c(6.3e8, 'Q4_K_M', 'parakeet', false), 'likely'); // 7.2x, orange
-  assert.equal(c(8.1e8, 'Q8_0', 'whisper', false), 'too'); // stopped: Too slow
-  assert.ok(Fit.speedOf(8.1e8, Fit.estimateSize(8.1e8, 'm-Q8_0.gguf'), 'whisper', 27) < 10.85 / 10);
-  assert.equal(Fit.speedClass(0, 473 * 1048576, 'parakeet', true, 27), 'ok'); // nemotron streaming, works live
+test('benchNeeded and speedClass reproduce the app verdicts of the measured device, score 27', () => {
+  const need = (params, quant, arch) => Fit.benchNeeded(params, Fit.estimateSize(params, 'm-' + quant + '.gguf'), arch, false);
+  assert.equal(Fit.speedClass(need(1.1e8, 'Q8_0', 'parakeet'), 27), 'ok'); // 27.2x, green
+  assert.equal(Fit.speedClass(need(2.3e8, 'Q8_0', 'sensevoice'), 27), 'ok'); // 14.4x, green
+  assert.equal(Fit.speedClass(need(6.3e8, 'Q4_K_M', 'parakeet'), 27), 'likely'); // 7.2x, orange
+  assert.equal(Fit.speedClass(need(8.1e8, 'Q8_0', 'whisper'), 27), 'too'); // stopped: Too slow
+  // Under the stop line (10.85 s clip in 10 s): 1x at 27 needs more than 27 / 1.085.
+  assert.ok(need(8.1e8, 'Q8_0', 'whisper').likely / 0.9 / 4 > 27 / 1.085);
+  assert.equal(Fit.speedClass(Fit.benchNeeded(0, 473 * 1048576, 'parakeet', true), 27), 'ok'); // nemotron streaming, works live
 });
 
-test('speedOf grows with the score and falls with the size', () => {
+test('benchNeeded grows with the size and the quantization bits', () => {
   let last = 0;
-  for (const bench of [1, 5, 27, 100, 9999]) {
-    const x = Fit.speedOf(6e8, 0, 'parakeet', bench);
-    assert.ok(x > last);
-    last = x;
-  }
-  last = Infinity;
   for (const params of [1e7, 1e8, 6e8, 2e9, 8e9]) {
-    const x = Fit.speedOf(params, 0, 'whisper', 27);
-    assert.ok(x < last);
-    last = x;
+    const n = Fit.benchNeeded(params, 0, 'whisper', false);
+    assert.ok(n.ok > last && n.likely < n.ok);
+    last = n.ok;
   }
-  // A smaller quantization runs faster; the size, when known, sets the cost.
-  assert.ok(Fit.speedOf(6e8, Fit.estimateSize(6e8, 'a-Q4_K_M.gguf'), 'parakeet', 27) >
-    Fit.speedOf(6e8, Fit.estimateSize(6e8, 'a-F16.gguf'), 'parakeet', 27));
-  assert.equal(Fit.speedOf(6e8, 0, 'parakeet', 27), Fit.speedOf(0, 6e8 * 8.7 / 8, 'parakeet', 27));
+  assert.ok(Fit.benchNeeded(6e8, Fit.estimateSize(6e8, 'a-Q4_K_M.gguf'), 'parakeet', false).ok <
+    Fit.benchNeeded(6e8, Fit.estimateSize(6e8, 'a-F16.gguf'), 'parakeet', false).ok);
+  // The size, when known, sets the cost; else the parameter count at Q8_0.
+  assert.deepEqual(Fit.benchNeeded(6e8, 0, 'parakeet', false), Fit.benchNeeded(0, 6e8 * 8.7 / 8, 'parakeet', false));
+  assert.equal(Fit.benchNeeded(0, 0, 'parakeet', false), null);
 });
 
-test('speedClass treats an unknown arch as autoregressive', () => {
-  assert.equal(Fit.speedOf(6e8, 0, 'new_arch', 27), Fit.speedOf(6e8, 0, 'whisper', 27));
-  assert.equal(Fit.speedOf(6e8, 0, '', 27), Fit.speedOf(6e8, 0, 'whisper', 27));
-  assert.ok(Fit.speedOf(6e8, 0, 'new_arch', 27) < Fit.speedOf(6e8, 0, 'parakeet', 27));
+test('speedClass rises with the speed score', () => {
+  const need = Fit.benchNeeded(6e8, 0, 'whisper', false);
+  const order = ['too', 'likely', 'ok'];
+  let last = 0;
+  for (let bench = 1; bench <= 9999; bench += 7) {
+    const i = order.indexOf(Fit.speedClass(need, bench));
+    assert.ok(i >= last);
+    last = i;
+  }
+  assert.equal(last, 2);
 });
 
-test('speedClass limits as the app colors Speed', () => {
-  // Parakeet at 1.2e9 Q8_0 parameters per score point gives x = bench / 10.
-  const c = (bench, streaming) => Fit.speedClass(1.2e9, 0, 'parakeet', streaming, bench);
-  assert.equal(c(100, false), 'ok');
-  assert.equal(c(99, false), 'likely');
-  assert.equal(c(40, false), 'likely');
-  assert.equal(c(39, false), 'too');
-  assert.equal(c(20, true), 'ok');
-  assert.equal(c(19, true), 'likely');
-  assert.equal(c(13, true), 'likely');
-  assert.equal(c(12, true), 'too');
-  // No device score, or no parameter count and no size.
-  assert.equal(Fit.speedClass(6e8, 0, 'parakeet', false, 0), '');
-  assert.equal(Fit.speedClass(0, 0, 'parakeet', false, 40), '');
+test('benchNeeded treats an unknown arch as autoregressive', () => {
+  const ar = Fit.benchNeeded(6e8, 0, 'whisper', false);
+  assert.deepEqual(Fit.benchNeeded(6e8, 0, 'new_arch', false), ar);
+  assert.deepEqual(Fit.benchNeeded(6e8, 0, '', false), ar);
+  assert.ok(Fit.benchNeeded(6e8, 0, 'parakeet', false).ok < ar.ok);
+});
+
+test('benchNeeded limits as the app colors Speed, with a 10% window', () => {
+  // 1.2e9 Q8_0 parameters of parakeet run at bench / 10 x.
+  const batch = Fit.benchNeeded(1.2e9, 0, 'parakeet', false);
+  const stream = Fit.benchNeeded(1.2e9, 0, 'parakeet', true);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ~ ' + b);
+  near(batch.ok, 100 * 1.1); // 10x
+  near(batch.likely, 40 * 0.9); // 4x
+  near(stream.ok, 20 * 1.1); // 2x
+  near(stream.likely, 13 * 0.9); // 1.3x
+  // Within 10% of a limit rates 'likely'.
+  assert.equal(Fit.speedClass(batch, 111), 'ok');
+  assert.equal(Fit.speedClass(batch, 105), 'likely');
+  assert.equal(Fit.speedClass(batch, 95), 'likely');
+  assert.equal(Fit.speedClass(batch, 37), 'likely');
+  assert.equal(Fit.speedClass(batch, 35), 'too');
+  assert.equal(Fit.speedClass(stream, 22), 'ok');
+  assert.equal(Fit.speedClass(stream, 21), 'likely');
+  assert.equal(Fit.speedClass(stream, 12), 'likely');
+  assert.equal(Fit.speedClass(stream, 11), 'too');
+  // No device score, or no needed score.
+  assert.equal(Fit.speedClass(batch, 0), '');
+  assert.equal(Fit.speedClass(null, 40), '');
+});
+
+test('needText shows the score for Speed OK, rounded up', () => {
+  assert.equal(Fit.needText(Fit.benchNeeded(1.2e9, 0, 'parakeet', false)), 'Needs speed score 111+');
+  assert.equal(Fit.needText({ ok: 20, likely: 7 }), 'Needs speed score 20+');
+  assert.equal(Fit.needText(null), '');
 });
 
 test('sizeText uses binary units, as the app', () => {
