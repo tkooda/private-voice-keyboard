@@ -5,6 +5,8 @@
          automatically, so only the IME's explicit colors need night variants. -->
     <!-- Brighter "ready" green so it reads on dark surfaces. -->
     <color name="status_ok">#81C784</color>
+    <!-- Orange of a measured line of a model test. -->
+    <color name="status_warn">#FFB74D</color>
 
     <color name="ime_bg">#1E1E1E</color>
     <color name="ime_card_bg">#2A2A2A</color>

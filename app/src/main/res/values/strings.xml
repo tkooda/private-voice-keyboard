@@ -151,6 +151,14 @@
     <string name="model_too_slow_speed">Too slow: %1$s</string>
     <string name="model_accuracy">%1$d%%</string>
     <string name="model_accuracy_na">n/a (English clip)</string>
+    <!-- Measured part of a model's details, and its test -->
+    <string name="model_speed_label">Speed:</string>
+    <string name="model_accuracy_label">Accuracy:</string>
+    <string name="model_memory_label">Memory:</string>
+    <string name="model_retest">Re-test</string>
+    <string name="model_testing">Testing model...</string>
+    <string name="model_test_no_memory">Not enough memory to test</string>
+    <string name="model_cant_load">Can\'t load this model</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">No speech model installed</string>
     <string name="btn_download_recommended">Download recommended model (473 MB)</string>

@@ -152,4 +152,74 @@ public class ModelTestTest {
         assertEquals(ModelTest.GREEN, ModelTest.memoryColor(624640, 4L << 30));
         assertEquals(ModelTest.ORANGE, ModelTest.memoryColor(1258291, 4L << 30));
     }
+
+    @Test
+    public void busyErrorsAreTheTwoOfTheNativeTest() {
+        assertTrue(ModelTest.isBusy("a model test is already running"));
+        assertTrue(ModelTest.isBusy("the active model is in use"));
+        assertFalse(ModelTest.isBusy(null));
+        assertFalse(ModelTest.isBusy(""));
+        assertFalse(ModelTest.isBusy("no test audio"));
+        assertFalse(ModelTest.isBusy("the model test failed unexpectedly"));
+    }
+
+    @Test
+    public void enoughMemoryIsTheFileTimes1Point2Plus150Megabytes() {
+        long file = 495831520L;
+        long need = file + file / 5 + 150L * 1048576;
+        assertTrue(ModelTest.enoughMemory(need, file));
+        assertFalse(ModelTest.enoughMemory(need - 1, file));
+        assertTrue(ModelTest.enoughMemory(150L * 1048576, 0));
+        assertFalse(ModelTest.enoughMemory(150L * 1048576 - 1, 0));
+    }
+
+    @Test
+    public void runIsTimedFromItsFirstProgress() {
+        ModelTest.Run run = new ModelTest.Run("/m.gguf", 1000);
+        // Loading: no countdown, and no stop however long it takes.
+        assertEquals(-1, run.secondsLeft(60000));
+        assertFalse(run.stopNow(60000));
+        assertEquals(-1, run.percent());
+        // A streaming run reports 0% first.
+        assertFalse(run.progress(0, 61000));
+        assertEquals(10, run.secondsLeft(61000));
+        // Half done after 3 s: 3 s left.
+        assertFalse(run.progress(50, 64000));
+        assertEquals(50, run.percent());
+        assertEquals(3, run.secondsLeft(64000));
+    }
+
+    @Test
+    public void slowStreamingRunStopsOnceFromTenPercent() {
+        ModelTest.Run run = new ModelTest.Run("/m.gguf", 0);
+        assertFalse(run.progress(0, 1000));
+        // Below 10% there is no projection.
+        assertFalse(run.progress(5, 3000));
+        // 10% in 2001 ms: 20 s projected.
+        assertTrue(run.progress(10, 3001));
+        assertFalse(run.progress(11, 3200));
+        assertFalse(run.stopNow(20000));
+    }
+
+    @Test
+    public void batchRunStopsAtTheLimitOnTheTimer() {
+        ModelTest.Run run = new ModelTest.Run("/m.gguf", 0);
+        assertFalse(run.progress(-1, 2000));
+        assertEquals(-1, run.percent());
+        assertEquals(10, run.secondsLeft(2000));
+        assertEquals(1, run.secondsLeft(11000));
+        assertFalse(run.stopNow(12000));
+        assertTrue(run.stopNow(12001));
+        assertFalse(run.stopNow(13000));
+        assertEquals(0, run.secondsLeft(13000));
+    }
+
+    @Test
+    public void watchdogCountsFromTheStartNotTheFirstProgress() {
+        ModelTest.Run run = new ModelTest.Run("/m.gguf", 5000);
+        assertFalse(run.timedOut(95000));
+        assertTrue(run.timedOut(95001));
+        run.progress(0, 90000);
+        assertTrue(run.timedOut(95001));
+    }
 }

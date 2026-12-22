@@ -1,5 +1,6 @@
 package dev.notune.transcribe;
 
+import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -10,6 +11,7 @@ import android.database.Cursor;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
@@ -30,11 +32,14 @@ import androidx.core.content.ContextCompat;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -53,6 +58,9 @@ public class MainActivity extends AppCompatActivity {
     private static final String SETUP_HIDDEN = "setup_hidden";
     /** The default speech recognition service, a Settings.Secure key Android does not publish. */
     private static final String VOICE_RECOGNITION_SERVICE = "voice_recognition_service";
+    /** The test clip of the model test and its reference text (assets). */
+    private static final String TEST_CLIP = "bench_clip.wav";
+    private static final String TEST_CLIP_TEXT = "bench_clip.txt";
 
     /** The line, the details and the title of each Setup step, in step order. */
     private static final int[] STEP_LINES = {R.id.step_model, R.id.step_mic,
@@ -83,6 +91,8 @@ public class MainActivity extends AppCompatActivity {
     private Button importButton;
     /** The file names of the models whose details are shown. */
     private final Set<String> expanded = new HashSet<>();
+    /** The reference text of the test clip, once read. */
+    private static String clipText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -112,6 +122,19 @@ public class MainActivity extends AppCompatActivity {
 
         // Initial check
         updateSetup();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        // The model tests outlive this activity: their changes come here while it shows.
+        ModelJobs.attach(this);
+    }
+
+    @Override
+    protected void onStop() {
+        ModelJobs.detach(this);
+        super.onStop();
     }
 
     @Override
@@ -407,6 +430,7 @@ public class MainActivity extends AppCompatActivity {
     private void addModelRow(String fileName, boolean active) {
         View row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
         File file = new File(ModelStore.modelsDir(this), fileName);
+        row.setTag(file);
         String size = ModelImport.sizeText(file.length());
         row.findViewById(R.id.model_divider).setVisibility(
                 modelList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
@@ -423,6 +447,7 @@ public class MainActivity extends AppCompatActivity {
             showDetails(row, file, active);
         });
         showDetails(row, file, active);
+        showStatus(row);
         modelList.addView(row);
     }
 
@@ -438,6 +463,7 @@ public class MainActivity extends AppCompatActivity {
         details.setVisibility(open ? View.VISIBLE : View.GONE);
         if (!open || details.getTag() != null) return;
         details.setTag(file);
+        showMeasured(row, file);
 
         long added = file.lastModified();
         setLine(row, R.id.line_model_added, R.id.txt_model_added, added <= 0 ? ""
@@ -460,6 +486,121 @@ public class MainActivity extends AppCompatActivity {
     private static void setLine(View row, int lineId, int valueId, String value) {
         ((TextView) row.findViewById(valueId)).setText(value);
         row.findViewById(lineId).setVisibility(value.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * The measured part of the details: Speed, Accuracy and Memory of the
+     * kept test result, and Re-test; without a result only Re-test. Hidden
+     * while the model is tested; Re-test is hidden while any test runs.
+     */
+    private void showMeasured(View row, File file) {
+        row.findViewById(R.id.model_measured).setVisibility(
+                ModelJobs.run(file.getPath()) != null ? View.GONE : View.VISIBLE);
+        View retest = row.findViewById(R.id.btn_model_retest);
+        retest.setVisibility(ModelJobs.canTest() ? View.VISIBLE : View.GONE);
+        retest.setOnClickListener(v -> ModelJobs.retest(this, file));
+
+        ModelInfo info = ModelInfo.read(ModelInfo.file(file));
+        if (info == null) return;
+        String reference = clipReference();
+        int words = Accuracy.words(reference);
+        if (words > 0) {
+            setMeasured(row, R.id.line_model_speed, R.id.txt_model_speed,
+                    ModelTest.speedText(info, words, getString(R.string.model_speed),
+                            getString(R.string.model_too_slow),
+                            getString(R.string.model_too_slow_speed)),
+                    ModelTest.speedColor(info));
+        }
+        int percent = Accuracy.percent(reference, info.text);
+        setMeasured(row, R.id.line_model_accuracy, R.id.txt_model_accuracy,
+                ModelTest.accuracyText(info, percent, getString(R.string.model_accuracy),
+                        getString(R.string.model_accuracy_na)),
+                info.hasEnglish() ? ModelTest.accuracyColor(percent) : -1);
+        if (info.memKb > 0) {
+            ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(this);
+            setMeasured(row, R.id.line_model_memory, R.id.txt_model_memory,
+                    ModelImport.sizeText(info.memKb * 1024),
+                    memory != null && memory.totalMem > 0
+                            ? ModelTest.memoryColor(info.memKb, memory.totalMem) : -1);
+        }
+    }
+
+    /**
+     * Shows a measured line in the color of its class (ModelTest.GREEN ...;
+     * -1 keeps the text color), or hides it when there is no value.
+     */
+    private void setMeasured(View row, int lineId, int valueId, String value, int color) {
+        setLine(row, lineId, valueId, value != null ? value : "");
+        if (color < 0) return;
+        ((TextView) row.findViewById(valueId)).setTextColor(
+                color == ModelTest.GREEN ? ContextCompat.getColor(this, R.color.status_ok)
+                        : color == ModelTest.ORANGE ? ContextCompat.getColor(this, R.color.status_warn)
+                        : themeColor(com.google.android.material.R.attr.colorError));
+    }
+
+    /** The reference text of the test clip; "" when it can't be read. */
+    private String clipReference() {
+        if (clipText == null) {
+            try (BufferedReader in = new BufferedReader(new InputStreamReader(
+                    getAssets().open(TEST_CLIP_TEXT), StandardCharsets.UTF_8))) {
+                String line = in.readLine();
+                clipText = line != null ? line.trim() : "";
+            } catch (IOException e) {
+                Log.e(TAG, "Failed to read the test clip text", e);
+                return "";
+            }
+        }
+        return clipText;
+    }
+
+    /**
+     * The status of a row: "Testing model...", the seconds left and the
+     * progress while its model is tested, or its red note.
+     */
+    private void showStatus(View row) {
+        File file = (File) row.getTag();
+        ModelTest.Run run = ModelJobs.run(file.getPath());
+        int note = ModelJobs.note(file.getName());
+        if (run != null) {
+            long left = run.secondsLeft(SystemClock.elapsedRealtime());
+            setStatus(row, getString(R.string.model_testing),
+                    left < 0 ? "" : getString(R.string.auto_stop_seconds, left), run.percent(),
+                    false);
+        } else {
+            setStatus(row, note != 0 ? getString(note) : null, "", -1, true);
+        }
+    }
+
+    /**
+     * Shows the status of a row: a text with a value at its end over a
+     * progress bar at {@code percent} (moving when below 0), or an error in
+     * red without the bar; nothing when {@code text} is null.
+     */
+    private void setStatus(View row, String text, String value, int percent, boolean error) {
+        View status = row.findViewById(R.id.model_status);
+        status.setVisibility(text != null ? View.VISIBLE : View.GONE);
+        if (text == null) return;
+        TextView line = row.findViewById(R.id.txt_model_status);
+        line.setText(text);
+        line.setTextColor(themeColor(error ? com.google.android.material.R.attr.colorError
+                : com.google.android.material.R.attr.colorOnSurfaceVariant));
+        ((TextView) row.findViewById(R.id.txt_model_status_value)).setText(value);
+        ProgressBar bar = row.findViewById(R.id.model_progress);
+        bar.setVisibility(error ? View.GONE : View.VISIBLE);
+        bar.setIndeterminate(percent < 0);
+        if (percent >= 0) bar.setProgress(percent);
+    }
+
+    /** A change of the model tests: the rows follow it. */
+    void onModelJobsChanged() {
+        refreshList();
+    }
+
+    /** Progress of a model test: the status of the rows follows it. */
+    void onModelJobProgress() {
+        for (int i = 0; i < modelList.getChildCount(); i++) {
+            showStatus(modelList.getChildAt(i));
+        }
     }
 
     /** Translate to English: an On/Off row in the details of the active model. */
@@ -508,6 +649,7 @@ public class MainActivity extends AppCompatActivity {
                     // Its test result and its typed language.
                     ModelInfo.file(file).delete();
                     new File(file.getPath() + ".translate").delete();
+                    ModelJobs.modelDeleted(fileName);
                     if (fileName.equals(ModelStore.activeModel(this))) {
                         selectModel(null);
                     } else {
@@ -733,11 +875,28 @@ public class MainActivity extends AppCompatActivity {
         Log.d(TAG, "engine: " + status);
     }
 
+    /** Tests a model file with the test clip; the native test reports to this activity. */
+    void startModelTest(String path) {
+        new Thread(() -> {
+            float[] samples;
+            try {
+                samples = readWavAsset(TEST_CLIP);
+            } catch (IOException | RuntimeException e) {
+                Log.e(TAG, "Failed to read the test clip", e);
+                // No result: the row leaves the testing state.
+                ModelJobs.onTestResult(path, "", "");
+                return;
+            }
+            testModelNative(path, samples, samples.length);
+        }, "model-test-start").start();
+    }
+
     // Called from Rust while a model test runs: the percent of the clip done,
     // -1 when not known (batch model). The first call marks the start of the
-    // timed run.
+    // timed run. This activity may be gone by then: ModelJobs takes it.
     public void onModelTestProgress(String modelPath, int percent) {
         Log.d(TAG, "model test " + modelPath + ": " + percent + "%");
+        ModelJobs.onTestProgress(modelPath, percent);
     }
 
     // Called from Rust once per testModelNative call: the info lines that
@@ -745,6 +904,7 @@ public class MainActivity extends AppCompatActivity {
     public void onModelTestResult(String modelPath, String info, String error) {
         Log.i(TAG, "model test " + modelPath + ": "
                 + (error != null && !error.isEmpty() ? error : info));
+        ModelJobs.onTestResult(modelPath, info, error);
     }
 
     private native void initNative(MainActivity activity);
@@ -755,5 +915,5 @@ public class MainActivity extends AppCompatActivity {
 
     private native void testModelNative(String modelPath, float[] samples, int length);
 
-    private native void cancelModelTestNative();
+    native void cancelModelTestNative();
 }

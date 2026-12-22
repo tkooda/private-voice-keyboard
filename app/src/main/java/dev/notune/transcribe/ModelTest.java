@@ -1,10 +1,10 @@
 package dev.notune.transcribe;
 
 /**
- * The model test as a model's row shows it: when to stop a slow test, the
- * seconds left, and the texts and colors of the Speed, Accuracy and Memory
- * lines. The Memory text is ModelImport.sizeText(memKb * 1024), like the
- * file sizes.
+ * The model test as a model's row shows it: whether it can run, when to stop
+ * a slow test, the seconds left, and the texts and colors of the Speed,
+ * Accuracy and Memory lines. The Memory text is ModelImport.sizeText(memKb *
+ * 1024), like the file sizes.
  */
 final class ModelTest {
 
@@ -12,6 +12,16 @@ final class ModelTest {
     static final long STOP_MS = 10000;
     /** The progress in percent from which the run time is projected. */
     static final int PROJECT_PERCENT = 10;
+    /** A test without a result this long after its start is given up. */
+    static final long WATCHDOG_MS = 90000;
+
+    /**
+     * The errors of a test that did not run, which say nothing about the
+     * model: another test runs, or a dictation holds the active model
+     * (src/model_test.rs).
+     */
+    private static final String[] BUSY = {"a model test is already running",
+            "the active model is in use"};
 
     /** Color classes of the measured lines. */
     static final int GREEN = 0;
@@ -19,6 +29,22 @@ final class ModelTest {
     static final int RED = 2;
 
     private ModelTest() {}
+
+    /** Whether a test error only says that the test could not run now. */
+    static boolean isBusy(String error) {
+        for (String busy : BUSY) {
+            if (busy.equals(error)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether there is the memory to test a model file of {@code fileSize}
+     * bytes with {@code availMem} bytes free: 1.2 times its size + 150 MB.
+     */
+    static boolean enoughMemory(long availMem, long fileSize) {
+        return availMem >= fileSize + fileSize / 5 + 150 * ModelImport.MB;
+    }
 
     /**
      * Whether to stop a running test: after STOP_MS, or from PROJECT_PERCENT
@@ -94,6 +120,58 @@ final class ModelTest {
     /** The color of the Accuracy line: green from 95%, orange from 85%. */
     static int accuracyColor(int percent) {
         return percent >= 95 ? GREEN : percent >= 85 ? ORANGE : RED;
+    }
+
+    /**
+     * A running test as its row follows it: timed from its first progress
+     * report, stopped once when {@link #shouldStop} says so, and given up
+     * WATCHDOG_MS after its start when no result came.
+     */
+    static final class Run {
+        /** The model file under test. */
+        final String path;
+        private final long startMs;
+        /** When the first progress came, or -1: the timed run starts then. */
+        private long firstMs = -1;
+        private int percent = -1;
+        private boolean stopping;
+
+        Run(String path, long nowMs) {
+            this.path = path;
+            startMs = nowMs;
+        }
+
+        /** A progress report at {@code nowMs}; true when the test must stop now. */
+        boolean progress(int percent, long nowMs) {
+            if (firstMs < 0) firstMs = nowMs;
+            this.percent = percent;
+            return stopNow(nowMs);
+        }
+
+        /** True once, when the timed run reaches the stop decision. */
+        boolean stopNow(long nowMs) {
+            if (stopping || firstMs < 0 || !shouldStop(percent, nowMs - firstMs)) return false;
+            stopping = true;
+            return true;
+        }
+
+        /** Whether WATCHDOG_MS passed since the start. */
+        boolean timedOut(long nowMs) {
+            return nowMs - startMs > WATCHDOG_MS;
+        }
+
+        /** The percent of the clip done; -1 before the run and for a batch model. */
+        int percent() {
+            return percent;
+        }
+
+        /**
+         * The seconds left ({@link #remainingSeconds}; a model that reports
+         * its percent streams), or -1 before the timed run.
+         */
+        long secondsLeft(long nowMs) {
+            return firstMs < 0 ? -1 : remainingSeconds(percent >= 0, percent, nowMs - firstMs);
+        }
     }
 
     /**
