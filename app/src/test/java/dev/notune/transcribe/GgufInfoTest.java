@@ -251,6 +251,24 @@ public class GgufInfoTest {
     }
 
     @Test
+    public void typeText() {
+        GgufInfo info = read(model(3));
+        assertEquals("nemotron, Q4_K_M",
+                info.typeText("nemotron-3.5-asr-streaming-0.6b-Q4_K_M.gguf"));
+        assertEquals("nemotron, Q4_K", info.typeText("model.gguf"));
+        // Without 2-D tensors there is no quantization, except in the file name.
+        info = read(header(3, 1, 1).kv("general.architecture", 8).str("nemotron")
+                .tensor("w", 0, 5).get());
+        assertEquals("nemotron", info.typeText("model.gguf"));
+        assertEquals("nemotron, Q8_0", info.typeText("model-q8_0.gguf"));
+        info = read(header(3, 1, 0).tensor("w", 1, 10, 20).get());
+        assertEquals("F16", info.typeText("model.gguf"));
+        info = read(header(3, 1, 0).tensor("w", 0, 5).get());
+        assertEquals("", info.typeText("model.gguf"));
+        assertEquals("", info.typeText(null));
+    }
+
+    @Test
     public void typeNames() {
         assertEquals("F32", GgufInfo.typeName(0));
         assertEquals("Q8_0", GgufInfo.typeName(8));

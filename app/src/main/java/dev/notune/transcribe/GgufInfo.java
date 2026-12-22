@@ -107,6 +107,16 @@ final class GgufInfo {
         return label != null ? label.toUpperCase(Locale.ROOT) : typeName(tensorType);
     }
 
+    /**
+     * The Type line of a model: architecture and quantization, "nemotron, Q4_K_M";
+     * one of them alone when the other is not known; "" when neither is.
+     */
+    String typeText(String fileName) {
+        String quantization = quantization(fileName);
+        if (architecture.isEmpty()) return quantization;
+        return quantization.isEmpty() ? architecture : architecture + ", " + quantization;
+    }
+
     /** The name of a ggml tensor type ("Q4_K"), or "" when not known. */
     static String typeName(int type) {
         String s = type >= 0 && type < TYPE_NAMES.length ? TYPE_NAMES[type] : null;
