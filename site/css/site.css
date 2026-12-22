@@ -8,11 +8,20 @@
   --accent-fg: #ffffff;
   --warn: #8a4b00;
   --warn-bg: #fff3e0;
-  --ok: #1e6b2e;
-  --ok-bg: #e3f4e6;
-  --bad: #a8201a;
-  --bad-bg: #fde8e7;
   --info-bg: #e5f0fb;
+  /* The 5-step rating ramp, best to worst (text on background, all at
+     least 4.5:1): strong green, lighter green, light orange, lighter red,
+     strong red. The app uses the same steps (colors.xml rating_1..5). */
+  --r1: #ffffff;
+  --r1-bg: #2e7d32;
+  --r2: #3b7a1e;
+  --r2-bg: #edf7e3;
+  --r3: #9a5200;
+  --r3-bg: #fff1dd;
+  --r4: #b23a2a;
+  --r4-bg: #fdeae6;
+  --r5: #ffffff;
+  --r5-bg: #b71c1c;
   color-scheme: light dark;
 }
 
@@ -27,11 +36,17 @@
     --accent-fg: #0d1117;
     --warn: #ffcc80;
     --warn-bg: #3a2a12;
-    --ok: #8fd99c;
-    --ok-bg: #173320;
-    --bad: #ff9d96;
-    --bad-bg: #3d1a18;
     --info-bg: #16283b;
+    --r1: #102a14;
+    --r1-bg: #66bb6a;
+    --r2: #b9e19a;
+    --r2-bg: #1f3317;
+    --r3: #ffc07a;
+    --r3-bg: #3a2a12;
+    --r4: #ff9e8f;
+    --r4-bg: #3d1d18;
+    --r5: #ffffff;
+    --r5-bg: #c62828;
   }
 }
 
@@ -149,9 +164,11 @@ button.small { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
   white-space: nowrap;
 }
 
-.pill.ok { background: var(--ok-bg); color: var(--ok); }
-.pill.likely { background: var(--warn-bg); color: var(--warn); }
-.pill.too { background: var(--bad-bg); color: var(--bad); }
+.pill.vsmall { background: var(--r1-bg); color: var(--r1); }
+.pill.small { background: var(--r2-bg); color: var(--r2); }
+.pill.medium { background: var(--r3-bg); color: var(--r3); }
+.pill.large { background: var(--r4-bg); color: var(--r4); }
+.pill.too { background: var(--r5-bg); color: var(--r5); }
 
 .meta .actions { display: flex; gap: 0.6rem; align-items: center; margin-left: auto; }
 

@@ -8,7 +8,15 @@ var Fit = (function () {
   var MIB = 1048576;
   var GIB = 1073741824;
   var VERSION = /^\d{1,4}(\.\d{1,4}){0,3}$/;
-  var CLASSES = ['ok', 'likely', 'too'];
+  // Size classes by the memory to run a model as a share of the device RAM.
+  // SIZE_LIMITS are the upper limits in percent (inclusive) of the first four
+  // classes; above the last one a model is 'too' big. 15% and 30% are the old
+  // 'Size OK' and 'Likely too big' limits, so 'Fits my device' still hides
+  // only models over 30%. The app rates the measured memory of a model test
+  // with the same limits and words (ModelTest.MEMORY_LIMITS).
+  var CLASSES = ['vsmall', 'small', 'medium', 'large', 'too'];
+  var SIZE_LIMITS = [5, 10, 15, 30];
+  var SIZE_LABELS = ['Very small', 'Small', 'Medium', 'Large', 'Too big'];
 
   // Bits per weight of a whole .gguf file by the quantization label in its
   // name. Q4_K_M and Q8_0 match the curated files; the others are their
@@ -64,12 +72,15 @@ var Fit = (function () {
     return num(size) ? size + size / 5 + 150 * MIB : 0;
   }
 
-  // 'ok' when the memory is up to 15% of the device RAM (ram GB of 2^30
-  // bytes), 'likely' (too big) up to 30%, else 'too'; '' when unknown.
+  // The size class (CLASSES) of memory bytes on a device with ram GB of 2^30
+  // bytes; '' when either is unknown.
   function sizeClass(memory, ram) {
     if (!num(memory) || !num(ram)) return '';
     var total = ram * GIB;
-    return memory * 100 <= total * 15 ? 'ok' : memory * 100 <= total * 30 ? 'likely' : 'too';
+    for (var i = 0; i < SIZE_LIMITS.length; i++) {
+      if (memory * 100 <= total * SIZE_LIMITS[i]) return CLASSES[i];
+    }
+    return 'too';
   }
 
   // Speed scores a model needs, from the app's speed score alone (the CPU
@@ -95,10 +106,10 @@ var Fit = (function () {
   // SPEED_C is the least squares fit in log space of the first three (1.195e8,
   // rounded). AR_COST is the smallest round factor that puts whisper turbo
   // under the app's stop line.
-  // Solved for bench at the limits of the app's Speed colors
-  // (ModelTest.speedColor: streaming green from 2x, orange from 1.3x; batch
+  // Solved for bench at the app's Medium and Slow speed limits
+  // (ModelTest.speedLevel: streaming Medium from 2x, Slow from 1.3x; batch
   // 10x and 4x), x gives the score each limit needs. WINDOW widens the
-  // orange band by 10% on both sides, so a score near a limit rates the
+  // Slow band by 10% on both sides, so a score near a limit rates the
   // cautious 'likely': the largest fit error above is 8%.
   var SPEED_C = 1.2e8;
   var AR_COST = 4;
@@ -120,7 +131,8 @@ var Fit = (function () {
   // Device-independent speed class of a model, from the score it needs for
   // 'ok' (benchNeeded(...).ok; a lower need is a faster model). SPEED_LIMITS
   // are the upper limits of the first four classes; a need at or above the
-  // last limit is 'Very slow'.
+  // last limit is 'Very slow'. The app rates a measured speed with the same
+  // words (ModelTest.speedLevel).
   var SPEED_LIMITS = [12, 25, 50, 100];
   var SPEED_LABELS = ['Very fast', 'Fast', 'Medium', 'Slow', 'Very slow'];
 
@@ -136,7 +148,7 @@ var Fit = (function () {
     return SPEED_LABELS[level] || '';
   }
 
-  // The Speed filter preset for a device with speed score bench: the index of
+  // The Model speed filter preset for a device with speed score bench: the index of
   // the slowest class whose upper limit is at most bench, so that class and
   // the faster ones reach Speed OK; 0 below the first limit; -1 without a score.
   function speedPreset(bench) {
@@ -146,7 +158,7 @@ var Fit = (function () {
     return n;
   }
 
-  // Speed filter: filter is '' (any) or a class index as text; a model passes
+  // Model speed filter: filter is '' (any) or a class index as text; a model passes
   // when its class is that one or a faster one. An unknown class (-1) is
   // hidden whenever a filter is set.
   function speedFilter(filter, level) {
@@ -154,10 +166,12 @@ var Fit = (function () {
   }
 
   function level(cls) {
-    return cls === 'ok' ? 0 : cls === 'likely' ? 1 : cls === 'too' ? 3 : 2;
+    var i = CLASSES.indexOf(cls);
+    return i < 0 ? 2 : i < 3 ? 0 : i === 3 ? 1 : 3;
   }
 
-  // Sort rank: Size OK first, then likely, then an unknown size, then too big.
+  // Sort rank: up to Medium (the old Size OK) first, then Large, then an
+  // unknown size, then too big.
   function rank(size) {
     return level(size);
   }
@@ -192,8 +206,15 @@ var Fit = (function () {
       speedLabel(speedPreset(bench)) + '" or better.';
   }
 
+  // Pill texts name what they rate, as the app's Memory and Speed lines.
   function sizePill(cls) {
-    return ['Size OK', 'Likely too big', 'Too big'][CLASSES.indexOf(cls)] || '';
+    var label = SIZE_LABELS[CLASSES.indexOf(cls)];
+    return label ? 'Memory: ' + label : '';
+  }
+
+  function speedPill(level) {
+    var label = speedLabel(level);
+    return label ? 'Speed: ' + label : '';
   }
 
   return {
@@ -206,6 +227,7 @@ var Fit = (function () {
     benchNeeded: benchNeeded,
     speedLevel: speedLevel,
     speedLabel: speedLabel,
+    speedPill: speedPill,
     speedPreset: speedPreset,
     speedFilter: speedFilter,
     rank: rank,

@@ -102,22 +102,28 @@ test('memoryOf is 1.2 times the size + 150 MB', () => {
   }
 });
 
-test('sizeClass borders are 15% and 30% of ram * 2^30', () => {
+test('sizeClass borders are 5%, 10%, 15% and 30% of ram * 2^30', () => {
+  // 20 GB: 5% = 1 GiB, 10% = 2 GiB, 15% = 3 GiB, 30% = 6 GiB.
+  assert.equal(Fit.sizeClass(1 * GIB, 20), 'vsmall');
+  assert.equal(Fit.sizeClass(1 * GIB + 1, 20), 'small');
+  assert.equal(Fit.sizeClass(2 * GIB, 20), 'small');
+  assert.equal(Fit.sizeClass(2 * GIB + 1, 20), 'medium');
+  assert.equal(Fit.sizeClass(3 * GIB, 20), 'medium');
+  assert.equal(Fit.sizeClass(3 * GIB + 1, 20), 'large');
+  assert.equal(Fit.sizeClass(6 * GIB, 20), 'large');
+  assert.equal(Fit.sizeClass(6 * GIB + 1, 20), 'too');
   // 8 GB: 15% = 1288490188.8 bytes, 30% = 2576980377.6 bytes.
-  assert.equal(Fit.sizeClass(1288490188, 8), 'ok');
-  assert.equal(Fit.sizeClass(1288490189, 8), 'likely');
-  assert.equal(Fit.sizeClass(2576980377, 8), 'likely');
+  assert.equal(Fit.sizeClass(1288490188, 8), 'medium');
+  assert.equal(Fit.sizeClass(1288490189, 8), 'large');
+  assert.equal(Fit.sizeClass(2576980377, 8), 'large');
   assert.equal(Fit.sizeClass(2576980378, 8), 'too');
   // 4 GB: 15% = 644245094.4 bytes, 30% = 1288490188.8 bytes.
-  assert.equal(Fit.sizeClass(644245094, 4), 'ok');
-  assert.equal(Fit.sizeClass(644245095, 4), 'likely');
-  assert.equal(Fit.sizeClass(1288490188, 4), 'likely');
+  assert.equal(Fit.sizeClass(644245094, 4), 'medium');
+  assert.equal(Fit.sizeClass(644245095, 4), 'large');
+  assert.equal(Fit.sizeClass(1288490188, 4), 'large');
   assert.equal(Fit.sizeClass(1288490189, 4), 'too');
-  // 20 GB: 15% is exactly 3 GiB.
-  assert.equal(Fit.sizeClass(3 * GIB, 20), 'ok');
-  assert.equal(Fit.sizeClass(3 * GIB + 1, 20), 'likely');
   // Binary GB: whisper-large-v3-turbo Q8_0 at 8 GB is 14.2% (15.3% with 10^9).
-  assert.equal(Fit.sizeClass(Fit.memoryOf(886381728), 8), 'ok');
+  assert.equal(Fit.sizeClass(Fit.memoryOf(886381728), 8), 'medium');
   assert.equal(Fit.sizeClass(0, 8), '');
   assert.equal(Fit.sizeClass(1000, 0), '');
   assert.equal(Fit.sizeClass(NaN, 8), '');
@@ -126,15 +132,16 @@ test('sizeClass borders are 15% and 30% of ram * 2^30', () => {
 
 test('Fits my device hides only models that are too big', () => {
   assert.equal(Fit.fitsFilter(true, 'too'), false);
-  assert.equal(Fit.fitsFilter(true, 'likely'), true);
-  assert.equal(Fit.fitsFilter(true, 'ok'), true);
+  for (const cls of ['vsmall', 'small', 'medium', 'large']) assert.equal(Fit.fitsFilter(true, cls), true);
   assert.equal(Fit.fitsFilter(true, ''), true);
   assert.equal(Fit.fitsFilter(false, 'too'), true);
 });
 
 test('rank puts the best fit first', () => {
-  assert.equal(Fit.rank('ok'), 0);
-  assert.equal(Fit.rank('likely'), 1);
+  assert.equal(Fit.rank('vsmall'), 0);
+  assert.equal(Fit.rank('small'), 0);
+  assert.equal(Fit.rank('medium'), 0);
+  assert.equal(Fit.rank('large'), 1);
   assert.equal(Fit.rank(''), 2);
   assert.equal(Fit.rank('too'), 3);
 });
@@ -246,6 +253,15 @@ test('bannerText with and without device data', () => {
 });
 
 test('pill texts', () => {
-  assert.deepEqual(['ok', 'likely', 'too', ''].map(Fit.sizePill), ['Size OK', 'Likely too big', 'Too big', '']);
+  assert.deepEqual(['vsmall', 'small', 'medium', 'large', 'too', ''].map(Fit.sizePill),
+    ['Memory: Very small', 'Memory: Small', 'Memory: Medium', 'Memory: Large', 'Memory: Too big', '']);
+  assert.deepEqual([0, 4, -1].map(Fit.speedPill), ['Speed: Very fast', 'Speed: Very slow', '']);
   assert.equal(Fit.sizePill('constructor'), '');
+});
+
+test('every size class has a pill color in site.css', () => {
+  const css = fs.readFileSync(path.join(SITE, 'css', 'site.css'), 'utf8');
+  for (const cls of ['vsmall', 'small', 'medium', 'large', 'too']) {
+    assert.match(css, new RegExp('\\.pill\\.' + cls + ' \\{ background: var\\(--r[1-5]-bg\\)'));
+  }
 });

@@ -308,7 +308,7 @@
               var est = m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); });
               m.mainText = choiceText(m.file, size, m.sizeText, est);
               m.speedLevel = Fit.speedLevel(Fit.benchNeeded(m.params, size, m.arch, m.streaming));
-              m.speedPill = Fit.speedLabel(m.speedLevel);
+              m.speedPill = Fit.speedPill(m.speedLevel);
               m.rank = Fit.rank(m.fit);
             });
             items.sort(Fit.byFit);

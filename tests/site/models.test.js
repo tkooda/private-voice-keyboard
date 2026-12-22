@@ -154,11 +154,11 @@ test('A visit from the app presets Fits my device and shows one device message',
   assert.equal(app.fits, false);
 });
 
-test('A card shows the speed class pill, and the Speed filter is at-least', async () => {
+test('A card shows the speed class pill, and the Model speed filter is at-least', async () => {
   const app = await load(['a-Q4_K_M.gguf'], []); // 6e8 whisper Q4_K_M: needs about 233
   const m = app.all[0];
   assert.equal(m.speedLevel, 4);
-  assert.equal(m.speedPill, 'Very slow');
+  assert.equal(m.speedPill, 'Speed: Very slow');
   assert.equal(app.speed, '');
   const n = (v) => { app.setSpeed({ target: { value: v } }); return app.filtered.length; };
   assert.equal(n(''), 1);
@@ -171,13 +171,13 @@ test('A card shows the speed class pill, and the Speed filter is at-least', asyn
   assert.equal(n('3'), 0);
 });
 
-test('With a device score, the Speed filter is preset and cards show no per-device speed pill', async () => {
+test('With a device score, the Model speed filter is preset and cards show no per-device speed pill', async () => {
   const cal = { archs: ['whisper'] };
   const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16&bench=27', cal);
   assert.equal(app.speed, '1');
   assert.equal(app.banner, 'Your device has 16 GB RAM, and its CPU score (27) likely needs models that are "Fast" or better.');
   assert.equal(app.all[0].speedCls, undefined);
-  assert.equal(app.all[0].speedPill, 'Very slow');
+  assert.equal(app.all[0].speedPill, 'Speed: Very slow');
   const none = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16', cal);
   assert.equal(none.speed, '');
 });
