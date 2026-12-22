@@ -273,16 +273,16 @@ test('Recommended cards show Streaming, Speed and RAM pills; RAM amount when the
   assert.match(known.recommended[2].sizePill, /^RAM: Very small \(0\.\d GB\)$/);
 });
 
-const copy = (id, downloads) => ({
+const copy = (id, downloads, file = 'm-Q4_K_M.gguf', total = 6e8) => ({
   id,
   tags: ['license:mit'],
-  gguf: { architecture: 'whisper', total: 6e8 },
-  siblings: [{ rfilename: 'm-Q4_K_M.gguf' }],
+  gguf: { architecture: 'whisper', total },
+  siblings: [{ rfilename: file }],
   downloads
 });
 
 test('Copies of one repository name from other owners give one card, the official one', async () => {
-  const app = await load(['m-Q4_K_M.gguf'], [], '', [], [], [copy('handy-computer/Model', 1), copy('zed/model', 99), copy('acme/other', 5)]);
+  const app = await load(['m-Q4_K_M.gguf'], [], '', [], [], [copy('handy-computer/Model', 1), copy('zed/model', 99), copy('acme/other', 5, 'o-Q4_K_M.gguf')]);
   assert.equal(app.all.length, 2);
   const m = app.all.find((x) => x.id.toLowerCase().endsWith('/model'));
   assert.equal(m.id, 'handy-computer/Model');
@@ -290,6 +290,18 @@ test('Copies of one repository name from other owners give one card, the officia
   assert.equal(m.others[0].url, 'https://huggingface.co/acme/model');
   assert.equal(m.hasOthers, true);
   assert.equal(app.all.find((x) => x.id === 'acme/other').hasOthers, false);
+});
+
+test('Copies under other repository names with the same arch, parameters and main file give one card', async () => {
+  const app = await load(['m-Q4_K_M.gguf'], [], '', [], [], [
+    copy('zed/m-gguf', 3, 'z-Q4_K_M.gguf'), copy('handy-computer/m-gguf', 1),
+    copy('xix3r/voxix-m-gguf', 9, 'sub/M-Q4_K_M.gguf'), copy('acme/big', 5, 'm-Q4_K_M.gguf', 9e8)
+  ]);
+  // acme/model and xix3r share the file with handy-computer, zed shares the
+  // name, so handy-computer joins two groups into one.
+  assert.equal(app.all.map((x) => x.id).sort().join(), 'acme/big,handy-computer/m-gguf');
+  const m = app.all.find((x) => x.id === 'handy-computer/m-gguf');
+  assert.equal(m.others.map((o) => o.owner).sort().join(), 'acme,xix3r,zed');
 });
 
 test('Without an official copy, the copy with more downloads stays', async () => {

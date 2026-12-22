@@ -142,18 +142,34 @@
     return [label, quantName(name), sizeText].filter(Boolean).join(' - ');
   }
 
-  // One entry per repository name, whatever the owner: the official one, else
-  // the one with more downloads, else the first. It lists the other owners.
+  // One entry per model, whatever the owner: the official one, else the one
+  // with more downloads, else the first. It lists the other owners. Entries
+  // are the same model when they share the repository name, or the arch, the
+  // parameter count and the name of the main file (the list has no file
+  // hashes).
   function dedupe(items) {
-    var groups = {};
-    var order = [];
+    var groupOf = {};
+    var groups = [];
     items.forEach(function (m) {
-      var key = m.id.split('/').pop().toLowerCase();
-      if (!groups[key]) { groups[key] = []; order.push(key); }
-      groups[key].push(m);
+      var keys = ['n:' + m.id.split('/').pop().toLowerCase()];
+      var file = pickFile(m.ggufs);
+      if (m.arch && m.params > 0 && file) keys.push('f:' + m.arch + ':' + m.params + ':' + file.split('/').pop().toLowerCase());
+      var g = null;
+      keys.forEach(function (k) {
+        var h = groupOf[k];
+        if (!h || h === g) return;
+        if (!g) { g = h; return; }
+        // Both keys name a group: merge the later group into the first.
+        h.items.forEach(function (x) { g.items.push(x); });
+        h.keys.forEach(function (x) { groupOf[x] = g; g.keys.push(x); });
+        groups.splice(groups.indexOf(h), 1);
+      });
+      if (!g) { g = { items: [], keys: [] }; groups.push(g); }
+      g.items.push(m);
+      keys.forEach(function (k) { if (groupOf[k] !== g) { groupOf[k] = g; g.keys.push(k); } });
     });
-    return order.map(function (key) {
-      var g = groups[key];
+    return groups.map(function (grp) {
+      var g = grp.items;
       var best = g[0];
       g.forEach(function (m) {
         var a = m.author === OFFICIAL;
