@@ -1,0 +1,4 @@
+New in v0.0.8:
+
+- "Try it" for voice input in other apps now sits in Setup step 6, once that step is done.
+- Settings no longer has "Try voice input".
