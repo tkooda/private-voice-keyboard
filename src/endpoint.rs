@@ -101,12 +101,6 @@ pub struct Endpointer {
     last_voice_frame: u64,
 }
 
-impl Default for Endpointer {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl Endpointer {
     pub fn new() -> Self {
         Endpointer {

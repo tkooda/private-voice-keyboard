@@ -337,12 +337,7 @@ pub fn get_engine() -> Option<Arc<Mutex<Engine>>> {
     GLOBAL_ENGINE.lock().unwrap().clone()
 }
 
-/// Transcribes for someone waiting on the result (voice input).
-pub fn transcribe_shared(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<String, String> {
-    transcribe_guarded(engine, samples)
-}
-
-/// [`transcribe_shared`] for a recording: long quiet stretches
+/// Transcribes a recording for someone waiting on the result (voice input): long quiet stretches
 /// before and after the speech are left out (see
 /// [`crate::endpoint::speech_range`]).
 pub fn transcribe_speech(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<String, String> {
@@ -362,7 +357,7 @@ pub fn transcribe_speech(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Resu
     } else {
         samples
     };
-    transcribe_shared(engine, samples)
+    transcribe_guarded(engine, samples)
 }
 
 /// Opens a streaming run and hands it to `f`, holding the engine meanwhile.
@@ -490,17 +485,6 @@ fn notify_status(env: &mut JNIEnv, obj: &JObject, msg: &str) {
             &[(&jmsg).into()],
         );
     }
-}
-
-/// Ensures the engine is loaded. Safe to call from multiple threads
-/// concurrently; reports status via the target's `onStatusUpdate` callback.
-///
-/// Convenience wrapper around [`ensure_loaded_from_thread`] for JNI entry
-/// points that already hold an attached `JNIEnv`.
-pub fn ensure_loaded(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
-    let jvm = Arc::new(env.get_java_vm().map_err(|e| e.to_string())?);
-    let context_ref = env.new_global_ref(context).map_err(|e| e.to_string())?;
-    ensure_loaded_from_thread(&jvm, &context_ref)
 }
 
 /// Ensures the engine is loaded. Safe to call from multiple threads concurrently.

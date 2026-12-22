@@ -16,7 +16,6 @@ const AUTO_STOP_NO_SPEECH_MS: u64 = 8000;
 
 pub struct SendStream(#[allow(dead_code)] pub cpal::Stream);
 unsafe impl Send for SendStream {}
-unsafe impl Sync for SendStream {}
 
 /// Input to the live-dictation worker.
 enum LiveMsg {
@@ -313,7 +312,7 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
         // Wait for the engine if it is still loading, or reload it if the
         // model settings changed since it was loaded.
         if !engine::is_current() {
-            if let Err(_) = engine::ensure_loaded(&mut env, obj) {
+            if let Err(_) = engine::ensure_loaded_from_thread(&jvm, &target_ref) {
                 return;
             }
         }
