@@ -185,7 +185,6 @@ button.small { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
 }
 
 .filters label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--muted); }
-.filters label.check { flex-direction: row; gap: 0.4rem; align-items: center; }
 
 input, select {
   font: inherit;

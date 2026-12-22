@@ -130,11 +130,18 @@ test('sizeClass borders are 5%, 10%, 15% and 30% of ram * 2^30', () => {
   assert.equal(Fit.sizeClass(1000, '8'), '');
 });
 
-test('Fits my device hides only models that are too big', () => {
-  assert.equal(Fit.fitsFilter(true, 'too'), false);
-  for (const cls of ['vsmall', 'small', 'medium', 'large']) assert.equal(Fit.fitsFilter(true, cls), true);
-  assert.equal(Fit.fitsFilter(true, ''), true);
-  assert.equal(Fit.fitsFilter(false, 'too'), true);
+test('memoryLevel uses the device RAM, else 8 GB', () => {
+  assert.equal(Fit.memoryLevel(3 * GIB, 20), 2);
+  assert.equal(Fit.memoryLevel(6 * GIB + 1, 20), 4);
+  // 8 GB: 5% = 429496729.6 bytes, 30% = 2576980377.6 bytes.
+  assert.equal(Fit.memoryLevel(429496729, 0), 0);
+  assert.equal(Fit.memoryLevel(429496730, 0), 1);
+  assert.equal(Fit.memoryLevel(2576980377, NaN), 3);
+  assert.equal(Fit.memoryLevel(2576980378, undefined), 4);
+  assert.equal(Fit.memoryLevel(0, 8), -1);
+  // Large or less hides only Too big.
+  assert.equal(Fit.levelFilter('3', Fit.memoryLevel(2576980377, 8)), true);
+  assert.equal(Fit.levelFilter('3', Fit.memoryLevel(2576980378, 8)), false);
 });
 
 test('rank puts the best fit first', () => {
@@ -181,16 +188,16 @@ test('speed class bands on the needed score', () => {
 });
 
 test('speed filter has at-least semantics and hides unknown classes only when set', () => {
-  assert.equal(Fit.speedFilter('', -1), true);
-  assert.equal(Fit.speedFilter('', 4), true);
-  assert.equal(Fit.speedFilter('0', 0), true);
-  assert.equal(Fit.speedFilter('0', 1), false);
-  assert.equal(Fit.speedFilter('1', 0), true);
-  assert.equal(Fit.speedFilter('1', 1), true);
-  assert.equal(Fit.speedFilter('1', 2), false);
-  assert.equal(Fit.speedFilter('3', 3), true);
-  assert.equal(Fit.speedFilter('3', 4), false);
-  assert.equal(Fit.speedFilter('3', -1), false);
+  assert.equal(Fit.levelFilter('', -1), true);
+  assert.equal(Fit.levelFilter('', 4), true);
+  assert.equal(Fit.levelFilter('0', 0), true);
+  assert.equal(Fit.levelFilter('0', 1), false);
+  assert.equal(Fit.levelFilter('1', 0), true);
+  assert.equal(Fit.levelFilter('1', 1), true);
+  assert.equal(Fit.levelFilter('1', 2), false);
+  assert.equal(Fit.levelFilter('3', 3), true);
+  assert.equal(Fit.levelFilter('3', 4), false);
+  assert.equal(Fit.levelFilter('3', -1), false);
 });
 
 test('speed preset is the slowest class whose limit the device score reaches', () => {

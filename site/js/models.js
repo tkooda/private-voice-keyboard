@@ -240,7 +240,7 @@
         source: '',
         kind: '',
         speed: '',
-        fits: false,
+        memory: '',
         ram: 0,
         banner: '',
         limit: PAGE,
@@ -252,7 +252,10 @@
           var engine = Fit.engineName(dev.e) || new URLSearchParams(location.search).get('engine') || '';
           // A visit from the app presets the filters for the device.
           self.ram = dev.ram;
-          self.fits = dev.ram > 0;
+          if (dev.ram > 0) self.memory = '3'; // Large or less: hides only Too big
+          // English unless the link names a language (?lang=de; ?lang= for any).
+          var lang = new URLSearchParams(location.search).get('lang');
+          self.lang = lang === null ? 'en' : lang;
           self.banner = Fit.bannerText(dev.ram, dev.bench);
           if (dev.bench > 0) self.speed = String(Fit.speedPreset(dev.bench));
           fetch('/recommended.json').then(function (r) { return r.json(); }).then(function (list) {
@@ -310,14 +313,17 @@
               m.speedLevel = Fit.speedLevel(Fit.benchNeeded(m.params, size, m.arch, m.streaming));
               m.speedPill = Fit.speedPill(m.speedLevel);
               m.rank = Fit.rank(m.fit);
+              m.memLevel = Fit.memoryLevel(Fit.memoryOf(size), dev.ram);
             });
             items.sort(Fit.byFit);
             var counts = {};
             items.forEach(function (m) {
               m.langs.forEach(function (c) { if (langName(c)) counts[c] = (counts[c] || 0) + 1; });
             });
+            // A language no model lists filters on nothing (Any).
+            if (!counts[self.lang]) self.lang = '';
             self.languages = Object.keys(counts).map(function (c) {
-              return { code: c, label: langName(c) + ' (' + counts[c] + ')' };
+              return { code: c, label: langName(c) + ' (' + counts[c] + ')', selected: c === self.lang };
             }).sort(function (a, b) { return a.label.localeCompare(b.label); });
             self.all = items;
           }, function (e) {
@@ -334,7 +340,7 @@
           var words = this.q.toLowerCase().split(/\s+/).filter(Boolean);
           return this.all.filter(function (m) {
             if (m.unsupported) return false;
-            if (!Fit.fitsFilter(self.fits, m.fit)) return false;
+            if (!Fit.levelFilter(self.memory, m.memLevel)) return false;
             if (self.lang && m.langs.indexOf(self.lang) < 0) return false;
             if (!inRange(m.params, self.params)) return false;
             if (!inRange(m.dlSize, self.dl)) return false;
@@ -342,7 +348,7 @@
             if (self.source === 'community' && m.official) return false;
             if (self.kind === 'streaming' && !m.streaming) return false;
             if (self.kind === 'batch' && m.streaming) return false;
-            if (!Fit.speedFilter(self.speed, m.speedLevel)) return false;
+            if (!Fit.levelFilter(self.speed, m.speedLevel)) return false;
             return words.every(function (w) { return m.search.indexOf(w) >= 0; });
           });
         },
@@ -364,7 +370,7 @@
         setSource: function (e) { this.source = e.target.value; this.limit = PAGE; },
         setKind: function (e) { this.kind = e.target.value; this.limit = PAGE; },
         setSpeed: function (e) { this.speed = e.target.value; this.limit = PAGE; },
-        setFits: function (e) { this.fits = e.target.checked; this.limit = PAGE; },
+        setMemory: function (e) { this.memory = e.target.value; this.limit = PAGE; },
         more: function () { this.limit += PAGE; },
 
         opened: function (e) {

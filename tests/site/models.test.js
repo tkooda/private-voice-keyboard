@@ -141,17 +141,62 @@ test('The Download size filter uses the estimate, then the exact size', async ()
 test('A direct visit has no device message and no device presets', async () => {
   const app = await load(['a-Q4_K_M.gguf'], []);
   assert.equal(app.banner, '');
-  assert.equal(app.fits, false);
+  assert.equal(app.memory, '');
   assert.equal(app.ram, 0);
 });
 
-test('A visit from the app presets Fits my device and shows one device message', async () => {
+test('A visit from the app presets Memory required to Large or less and shows one device message', async () => {
   const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8&bench=42');
   assert.equal(app.banner, 'Your device has 8 GB RAM, and its CPU score (42) likely needs models that are "Fast" or better.');
-  assert.equal(app.fits, true);
+  assert.equal(app.memory, '3');
   assert.equal(app.ram, 8);
-  app.setFits({ target: { checked: false } });
-  assert.equal(app.fits, false);
+  app.setMemory({ target: { value: '' } });
+  assert.equal(app.memory, '');
+});
+
+test('The Memory required filter is at-least, on the device RAM or else 8 GB', async () => {
+  const app = await load(['a-Q4_K_M.gguf'], []); // about 640 MB of memory: Small at 8 GB
+  const m = app.all[0];
+  assert.equal(m.memLevel, Fit.memoryLevel(Fit.memoryOf(Fit.estimateSize(6e8, 'a-Q4_K_M.gguf')), 8));
+  const n = (v) => { app.setMemory({ target: { value: v } }); return app.filtered.length; };
+  assert.equal(n(''), 1);
+  assert.equal(n('0'), m.memLevel <= 0 ? 1 : 0);
+  assert.equal(n('3'), 1);
+  m.memLevel = 4;
+  assert.equal(n('3'), 0);
+  m.memLevel = -1;
+  assert.equal(n(''), 1);
+  assert.equal(n('3'), 0);
+  const big = (await load(['a-Q4_K_M.gguf'], [], '#ram=1')).all[0];
+  assert.equal(big.memLevel, Fit.memoryLevel(Fit.memoryOf(Fit.estimateSize(6e8, 'a-Q4_K_M.gguf')), 1));
+});
+
+test('The Language filter is English unless the link names one, and Any when no model lists it', async () => {
+  const run = async (search, langs) => {
+    let alpineInit;
+    let make;
+    const repo = { id: 'acme/model', tags: ['license:mit'].concat(langs), gguf: { architecture: 'whisper', total: 6e8 },
+      siblings: [{ rfilename: 'a-Q4_K_M.gguf' }], downloads: 1 };
+    vm.runInNewContext(SOURCE, {
+      Fit, URLSearchParams,
+      location: { hash: '', search },
+      localStorage: { getItem: () => null, setItem: () => {} },
+      document: { addEventListener: (type, fn) => { alpineInit = fn; } },
+      window: { Alpine: { data: (name, fn) => { make = fn; } } },
+      fetch: (url) => reply(/\/api\/models\?/.test(url) ? [repo] : [])
+    });
+    alpineInit();
+    const app = make();
+    app.init();
+    await tick();
+    return app;
+  };
+  const en = await run('', ['en', 'de']);
+  assert.equal(en.lang, 'en');
+  assert.equal(en.languages.filter((l) => l.selected).map((l) => l.code).join(), 'en');
+  assert.equal((await run('?lang=de', ['en', 'de'])).lang, 'de');
+  assert.equal((await run('?lang=', ['en', 'de'])).lang, '');
+  assert.equal((await run('', ['de'])).lang, '');
 });
 
 test('A card shows the speed class pill, and the Model speed filter is at-least', async () => {

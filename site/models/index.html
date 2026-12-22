@@ -50,47 +50,12 @@
   <p class="notice" x-show="engineNote" x-text="engineNote" x-cloak></p>
 
   <div class="filters">
-    <label>Search
-      <input type="search" placeholder="Name, type, language" @input="setQ">
-    </label>
     <label>Language
       <select @change="setLang">
         <option value="">Any</option>
         <template x-for="l in languages" :key="l.code">
-          <option :value="l.code" x-text="l.label"></option>
+          <option :value="l.code" :selected="l.selected" x-text="l.label"></option>
         </template>
-      </select>
-    </label>
-    <label>Parameters
-      <select @change="setParams">
-        <option value="">Any</option>
-        <option value="-300000000">Under 300M parameters</option>
-        <option value="-1000000000">Under 1B parameters</option>
-        <option value="-3000000000">Under 3B parameters</option>
-        <option value="3000000000-">3B or more parameters</option>
-      </select>
-    </label>
-    <label>Download size
-      <select @change="setDl">
-        <option value="">Any</option>
-        <option value="-314572800">Under 300 MB</option>
-        <option value="314572800-1073741824">300 MB to 1 GB</option>
-        <option value="1073741824-2147483648">1 to 2 GB</option>
-        <option value="2147483648-">Over 2 GB</option>
-      </select>
-    </label>
-    <label>Source
-      <select @change="setSource">
-        <option value="">Any</option>
-        <option value="official">Official (handy-computer)</option>
-        <option value="community">Community</option>
-      </select>
-    </label>
-    <label>Type
-      <select @change="setKind">
-        <option value="">Any</option>
-        <option value="streaming">Streaming (live text)</option>
-        <option value="batch">Batch</option>
       </select>
     </label>
     <label>Model speed
@@ -102,8 +67,49 @@
         <option value="3">Slow or faster</option>
       </select>
     </label>
-    <label class="check" x-show="ram" x-cloak>
-      <input type="checkbox" :checked="fits" @change="setFits"> Fits my device
+    <label>Memory required
+      <select @change="setMemory" :value="memory">
+        <option value="">Any</option>
+        <option value="0">Very small</option>
+        <option value="1">Small or less</option>
+        <option value="2">Medium or less</option>
+        <option value="3">Large or less</option>
+      </select>
+    </label>
+    <label>Download size
+      <select @change="setDl">
+        <option value="">Any</option>
+        <option value="-314572800">Under 300 MB</option>
+        <option value="314572800-1073741824">300 MB to 1 GB</option>
+        <option value="1073741824-2147483648">1 to 2 GB</option>
+        <option value="2147483648-">Over 2 GB</option>
+      </select>
+    </label>
+    <label>Parameters
+      <select @change="setParams">
+        <option value="">Any</option>
+        <option value="-300000000">Under 300M parameters</option>
+        <option value="-1000000000">Under 1B parameters</option>
+        <option value="-3000000000">Under 3B parameters</option>
+        <option value="3000000000-">3B or more parameters</option>
+      </select>
+    </label>
+    <label>Type
+      <select @change="setKind">
+        <option value="">Any</option>
+        <option value="streaming">Streaming (live text)</option>
+        <option value="batch">Batch</option>
+      </select>
+    </label>
+    <label>Source
+      <select @change="setSource">
+        <option value="">Any</option>
+        <option value="official">Official (handy-computer)</option>
+        <option value="community">Community</option>
+      </select>
+    </label>
+    <label>Search
+      <input type="search" placeholder="Name, type, language" @input="setQ">
     </label>
   </div>
 

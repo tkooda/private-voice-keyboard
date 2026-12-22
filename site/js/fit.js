@@ -11,12 +11,17 @@ var Fit = (function () {
   // Size classes by the memory to run a model as a share of the device RAM.
   // SIZE_LIMITS are the upper limits in percent (inclusive) of the first four
   // classes; above the last one a model is 'too' big. 15% and 30% are the old
-  // 'Size OK' and 'Likely too big' limits, so 'Fits my device' still hides
-  // only models over 30%. The app rates the measured memory of a model test
+  // 'Size OK' and 'Likely too big' limits; the Memory required preset of a
+  // visit from the app (Large or less) hides only models over 30%, as the
+  // old 'Fits my device' did. The app rates the measured memory of a model test
   // with the same limits and words (ModelTest.MEMORY_LIMITS).
   var CLASSES = ['vsmall', 'small', 'medium', 'large', 'too'];
   var SIZE_LIMITS = [5, 10, 15, 30];
   var SIZE_LABELS = ['Very small', 'Small', 'Medium', 'Large', 'Too big'];
+  // The RAM in GB the Memory required filter assumes when the device RAM is
+  // unknown: a typical phone, so the limits are 410 MB, 819 MB, 1.2 GB and
+  // 2.4 GB of memory.
+  var REF_RAM = 8;
 
   // Bits per weight of a whole .gguf file by the quantization label in its
   // name. Q4_K_M and Q8_0 match the curated files; the others are their
@@ -81,6 +86,13 @@ var Fit = (function () {
       if (memory * 100 <= total * SIZE_LIMITS[i]) return CLASSES[i];
     }
     return 'too';
+  }
+
+  // Index of the size class of memory bytes in CLASSES, on a device with ram
+  // GB, else REF_RAM; -1 when the memory is unknown. For the Memory required
+  // filter.
+  function memoryLevel(memory, ram) {
+    return CLASSES.indexOf(sizeClass(memory, num(ram) ? ram : REF_RAM));
   }
 
   // Speed scores a model needs, from the app's speed score alone (the CPU
@@ -158,10 +170,10 @@ var Fit = (function () {
     return n;
   }
 
-  // Model speed filter: filter is '' (any) or a class index as text; a model passes
-  // when its class is that one or a faster one. An unknown class (-1) is
-  // hidden whenever a filter is set.
-  function speedFilter(filter, level) {
+  // Model speed and Memory required filters: filter is '' (any) or a class
+  // index as text; a model passes when its class is that one or a better one.
+  // An unknown class (-1) is hidden whenever a filter is set.
+  function levelFilter(filter, level) {
     return filter === '' || (level >= 0 && level <= Number(filter));
   }
 
@@ -179,11 +191,6 @@ var Fit = (function () {
   // List order: rank, then downloads.
   function byFit(a, b) {
     return a.rank - b.rank || b.downloads - a.downloads;
-  }
-
-  // "Fits my device": when on, a model is hidden only when it is too big.
-  function fitsFilter(on, size) {
-    return !on || size !== 'too';
   }
 
   // The text of a file size in binary units, as in the app (MB of 2^20 bytes):
@@ -224,15 +231,15 @@ var Fit = (function () {
     estimateSize: estimateSize,
     memoryOf: memoryOf,
     sizeClass: sizeClass,
+    memoryLevel: memoryLevel,
     benchNeeded: benchNeeded,
     speedLevel: speedLevel,
     speedLabel: speedLabel,
     speedPill: speedPill,
     speedPreset: speedPreset,
-    speedFilter: speedFilter,
+    levelFilter: levelFilter,
     rank: rank,
     byFit: byFit,
-    fitsFilter: fitsFilter,
     sizeText: sizeText,
     showingText: showingText,
     bannerText: bannerText,
