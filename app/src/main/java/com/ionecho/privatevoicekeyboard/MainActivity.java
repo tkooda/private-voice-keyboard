@@ -520,12 +520,13 @@ public class MainActivity extends AppCompatActivity {
         row.findViewById(R.id.model_divider).setVisibility(
                 modelList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(ModelJobs.importName());
-        for (int id : new int[] {R.id.txt_model_active, R.id.btn_model_use, R.id.txt_model_size,
-                R.id.img_model_expand}) {
+        for (int id : new int[] {R.id.model_use_slot, R.id.img_model_expand}) {
             row.findViewById(id).setVisibility(View.GONE);
         }
+        // The empty size keeps the trash at the end of its line.
+        row.findViewById(R.id.model_actions).setVisibility(
+                ModelJobs.phase() == ModelJobs.FAILED ? View.VISIBLE : View.GONE);
         View trash = row.findViewById(R.id.btn_model_delete);
-        trash.setVisibility(ModelJobs.phase() == ModelJobs.FAILED ? View.VISIBLE : View.GONE);
         trash.setOnClickListener(v -> ModelJobs.dismissImport());
         row.findViewById(R.id.model_header).setClickable(false);
         showStatus(row);
@@ -544,11 +545,13 @@ public class MainActivity extends AppCompatActivity {
                 modelList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(fileName);
         ((TextView) row.findViewById(R.id.txt_model_size)).setText(size);
-        row.findViewById(R.id.txt_model_active).setVisibility(active ? View.VISIBLE : View.GONE);
+        // Invisible, not gone: the slot keeps the width of the wider one.
+        row.findViewById(R.id.txt_model_active).setVisibility(
+                active ? View.VISIBLE : View.INVISIBLE);
         row.findViewById(R.id.txt_model_streaming).setVisibility(
                 info != null && info.streaming ? View.VISIBLE : View.GONE);
         View use = row.findViewById(R.id.btn_model_use);
-        use.setVisibility(active ? View.GONE : View.VISIBLE);
+        use.setVisibility(active ? View.INVISIBLE : View.VISIBLE);
         use.setOnClickListener(v -> selectModel(fileName));
         row.findViewById(R.id.btn_model_delete).setOnClickListener(v ->
                 confirmDelete(fileName, size));

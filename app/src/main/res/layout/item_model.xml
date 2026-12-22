@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A row of the Your models card: name, Active or Use, Streaming, size,
-     trash and chevron, with a divider above it (hidden on the first row). A
-     tap shows the details read from the file and the measured part.
+<!-- A row of the Your models card: name and chevron, then Active or Use,
+     Streaming, size and trash, with a divider above it (hidden on the first
+     row). A tap shows the details read from the file and the measured part.
      MainActivity fills it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -15,98 +15,123 @@
         android:layout_height="1dp"
         android:background="?attr/colorOutlineVariant"/>
 
+    <!-- Line 1: the name and the chevron. Line 2: Active or Use, Streaming,
+         size and trash. Active and Use share one slot: the hidden one stays
+         invisible, so the slot takes the wider of the two and both fill it,
+         the same on every row. -->
     <LinearLayout
         android:id="@+id/model_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="56dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingTop="8dp"
         android:background="?attr/selectableItemBackground"
         android:clickable="true"
         android:focusable="true">
 
-        <TextView
-            android:id="@+id/txt_model_name"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
-            android:textStyle="bold"/>
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-        <TextView
-            android:id="@+id/txt_model_active"
-            android:layout_width="wrap_content"
+            <TextView
+                android:id="@+id/txt_model_name"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textStyle="bold"/>
+
+            <!-- As wide as the trash below it, so the two line up. -->
+            <ImageView
+                android:id="@+id/img_model_expand"
+                android:layout_width="48dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="8dp"
+                android:importantForAccessibility="no"
+                android:rotation="90"
+                android:src="@drawable/ic_chevron_right"
+                app:tint="?attr/colorOnSurfaceVariant"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/model_actions"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
-            android:background="@drawable/bg_rule_tag"
-            android:backgroundTint="@color/model_active_pill"
-            android:text="@string/models_active"
-            android:textAppearance="?attr/textAppearanceLabelMedium"
-            android:textColor="@color/status_ok"/>
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-        <!-- Left and right padding: the button style sets them, and without
-             RTL support they win over start and end. -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_model_use"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:minWidth="0dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:text="@string/models_use"/>
+            <FrameLayout
+                android:id="@+id/model_use_slot"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
 
-        <!-- The model shows text while it listens (its test result says so). -->
-        <TextView
-            android:id="@+id/txt_model_streaming"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
-            android:background="@drawable/bg_rule_tag"
-            android:backgroundTint="@color/model_streaming_pill"
-            android:text="@string/models_streaming"
-            android:textAppearance="?attr/textAppearanceLabelMedium"
-            android:textColor="?attr/colorPrimary"
-            android:visibility="gone"/>
+                <TextView
+                    android:id="@+id/txt_model_active"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2dp"
+                    android:background="@drawable/bg_rule_tag"
+                    android:backgroundTint="@color/model_active_pill"
+                    android:text="@string/models_active"
+                    android:textAppearance="?attr/textAppearanceLabelMedium"
+                    android:textColor="@color/status_ok"/>
 
-        <TextView
-            android:id="@+id/txt_model_size"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:maxLines="1"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorOnSurfaceVariant"/>
+                <!-- Left and right padding: the button style sets them, and
+                     without RTL support they win over start and end. -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_model_use"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minWidth="0dp"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
+                    android:text="@string/models_use"/>
+            </FrameLayout>
 
-        <ImageButton
-            android:id="@+id/btn_model_delete"
-            android:layout_width="40dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/models_delete"
-            android:src="@drawable/ic_delete"
-            app:tint="?attr/colorError"/>
+            <!-- The model shows text while it listens (its test result says so). -->
+            <TextView
+                android:id="@+id/txt_model_streaming"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:background="@drawable/bg_rule_tag"
+                android:backgroundTint="@color/model_streaming_pill"
+                android:text="@string/models_streaming"
+                android:textAppearance="?attr/textAppearanceLabelMedium"
+                android:textColor="?attr/colorPrimary"
+                android:visibility="gone"/>
 
-        <ImageView
-            android:id="@+id/img_model_expand"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:importantForAccessibility="no"
-            android:rotation="90"
-            android:src="@drawable/ic_chevron_right"
-            app:tint="?attr/colorOnSurfaceVariant"/>
+            <TextView
+                android:id="@+id/txt_model_size"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:maxLines="1"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorOnSurfaceVariant"/>
+
+            <ImageButton
+                android:id="@+id/btn_model_delete"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/models_delete"
+                android:src="@drawable/ic_delete"
+                app:tint="?attr/colorError"/>
+        </LinearLayout>
     </LinearLayout>
 
     <!-- The details; a line without a value stays hidden. The labels of both
