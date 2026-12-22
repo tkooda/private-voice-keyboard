@@ -156,30 +156,32 @@ test('A direct visit has no device message and no device presets', async () => {
   assert.equal(app.ram, 0);
 });
 
-test('A visit from the app presets RAM required to Large or less and shows one device message', async () => {
+test('A visit from the app presets RAM required to the largest limit under 30% of the device RAM and shows one device message', async () => {
   const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8&bench=42');
   assert.equal(app.banner, 'Your device has 8 GB RAM, and its CPU score (42) likely needs models that are "Fast" or better.');
-  assert.equal(app.memory, '3');
+  assert.equal(app.memory, '2');
   assert.equal(app.ram, 8);
+  assert.equal((await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16')).memory, '4');
+  assert.equal((await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=1')).memory, '0.5');
   app.setMemory({ target: { value: '' } });
   assert.equal(app.memory, '');
 });
 
-test('The RAM required filter is at-least, on the device RAM or else 8 GB', async () => {
-  const app = await load(['a-Q4_K_M.gguf'], []); // about 640 MB of memory: Small at 8 GB
+test('The RAM required filter is an up-to limit on the model memory', async () => {
+  const app = await load(['a-Q4_K_M.gguf'], []); // about 0.7 GB of memory
   const m = app.all[0];
-  assert.equal(m.memLevel, Fit.memoryLevel(Fit.memoryOf(Fit.estimateSize(6e8, 'a-Q4_K_M.gguf')), 8));
+  assert.equal(m.memBytes, Fit.memoryOf(Fit.estimateSize(6e8, 'a-Q4_K_M.gguf')));
   const n = (v) => { app.setMemory({ target: { value: v } }); return app.filtered.length; };
   assert.equal(n(''), 1);
-  assert.equal(n('0'), m.memLevel <= 0 ? 1 : 0);
-  assert.equal(n('3'), 1);
-  m.memLevel = 4;
-  assert.equal(n('3'), 0);
-  m.memLevel = -1;
+  assert.equal(n('0.5'), 0);
+  assert.equal(n('1'), 1);
+  assert.equal(n('4'), 1);
+  m.memBytes = 0;
   assert.equal(n(''), 1);
-  assert.equal(n('3'), 0);
-  const big = (await load(['a-Q4_K_M.gguf'], [], '#ram=1')).all[0];
-  assert.equal(big.memLevel, Fit.memoryLevel(Fit.memoryOf(Fit.estimateSize(6e8, 'a-Q4_K_M.gguf')), 1));
+  assert.equal(n('4'), 0);
+  assert.match(m.sizePill, /^RAM: ~\d+ MB$/);
+  const known = (await load(['a-Q4_K_M.gguf'], [], '#ram=8')).all[0];
+  assert.match(known.sizePill, /^RAM: Small \(0\.\d GB\)$/);
 });
 
 test('The Language filter is English unless the link names one, and Any when no model lists it', async () => {
@@ -249,5 +251,5 @@ test('Recommended cards show Streaming, Speed and RAM pills; RAM amount when the
   assert.equal(p.speedPill, 'Speed: Very fast');
   assert.match(n.speedPill, /^Speed: /);
   const known = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8', [], list);
-  assert.equal(known.recommended[2].sizePill, 'RAM: Very small');
+  assert.match(known.recommended[2].sizePill, /^RAM: Very small \(0\.\d GB\)$/);
 });

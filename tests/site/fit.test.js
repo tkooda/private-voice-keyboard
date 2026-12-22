@@ -130,18 +130,25 @@ test('sizeClass borders are 5%, 10%, 15% and 30% of ram * 2^30', () => {
   assert.equal(Fit.sizeClass(1000, '8'), '');
 });
 
-test('memoryLevel uses the device RAM, else 8 GB', () => {
-  assert.equal(Fit.memoryLevel(3 * GIB, 20), 2);
-  assert.equal(Fit.memoryLevel(6 * GIB + 1, 20), 4);
-  // 8 GB: 5% = 429496729.6 bytes, 30% = 2576980377.6 bytes.
-  assert.equal(Fit.memoryLevel(429496729, 0), 0);
-  assert.equal(Fit.memoryLevel(429496730, 0), 1);
-  assert.equal(Fit.memoryLevel(2576980377, NaN), 3);
-  assert.equal(Fit.memoryLevel(2576980378, undefined), 4);
-  assert.equal(Fit.memoryLevel(0, 8), -1);
-  // Large or less hides only Too big.
-  assert.equal(Fit.levelFilter('3', Fit.memoryLevel(2576980377, 8)), true);
-  assert.equal(Fit.levelFilter('3', Fit.memoryLevel(2576980378, 8)), false);
+test('ramPreset is the largest RAM limit at most 30% of the device RAM', () => {
+  assert.equal(Fit.ramPreset(16), '4');
+  assert.equal(Fit.ramPreset(14), '4');
+  assert.equal(Fit.ramPreset(13), '2');
+  assert.equal(Fit.ramPreset(8), '2');
+  assert.equal(Fit.ramPreset(4), '1');
+  assert.equal(Fit.ramPreset(2), '0.5');
+  assert.equal(Fit.ramPreset(1), '0.5');
+  assert.equal(Fit.ramPreset(0), '');
+  assert.equal(Fit.ramPreset(NaN), '');
+});
+
+test('ramFilter keeps models at or under the limit and hides unknown ones only when set', () => {
+  assert.equal(Fit.ramFilter('', 0), true);
+  assert.equal(Fit.ramFilter('0.5', GIB / 2), true);
+  assert.equal(Fit.ramFilter('0.5', GIB / 2 + 1), false);
+  assert.equal(Fit.ramFilter('4', 4 * GIB), true);
+  assert.equal(Fit.ramFilter('4', 4 * GIB + 1), false);
+  assert.equal(Fit.ramFilter('4', 0), false);
 });
 
 test('comparator orders best first, fastest and smallest RAM, unknown last', () => {
@@ -254,8 +261,11 @@ test('bannerText with and without device data', () => {
 });
 
 test('pill texts', () => {
-  assert.deepEqual(['vsmall', 'small', 'medium', 'large', 'too', ''].map(Fit.sizePill),
+  assert.deepEqual(['vsmall', 'small', 'medium', 'large', 'too', ''].map((c) => Fit.sizePill(c)),
     ['RAM: Very small', 'RAM: Small', 'RAM: Medium', 'RAM: Large', 'RAM: Too big', '']);
+  assert.equal(Fit.sizePill('small', 0.9 * GIB), 'RAM: Small (0.9 GB)');
+  assert.equal(Fit.sizePill('', 0.9 * GIB), 'RAM: ~922 MB');
+  assert.equal(Fit.sizePill('', 0), '');
   assert.deepEqual([0, 4, -1].map(Fit.speedPill), ['Speed: Very fast', 'Speed: Very slow', '']);
   assert.equal(Fit.sizePill('constructor'), '');
 });

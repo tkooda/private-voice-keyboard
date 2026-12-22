@@ -211,7 +211,7 @@
       var cls = file ? Fit.sizeClass(Fit.memoryOf(file.size), ram) : '';
       if (cls) {
         m.sizeCls = cls;
-        m.sizePill = Fit.sizePill(cls);
+        m.sizePill = Fit.sizePill(cls, Fit.memoryOf(file.size));
       }
     }, function (e) {
       m.error = e.message;
@@ -250,7 +250,7 @@
           var engine = Fit.engineName(dev.e) || new URLSearchParams(location.search).get('engine') || '';
           // A visit from the app presets the filters for the device.
           self.ram = dev.ram;
-          if (dev.ram > 0) self.memory = '3'; // Large or less: hides only Too big
+          self.memory = Fit.ramPreset(dev.ram); // the largest limit under the Too big boundary
           // English unless the link names a language (?lang=de; ?lang= for any).
           var lang = new URLSearchParams(location.search).get('lang');
           self.lang = lang === null ? 'en' : lang;
@@ -265,8 +265,7 @@
                 pageUrl: HF + '/' + repoPath(r.repo),
                 sizeText: Fit.sizeText(r.size),
                 sizeCls: cls,
-                // RAM class when the device RAM is known, else the amount.
-                sizePill: Fit.sizePill(cls) || 'RAM: ~' + Fit.sizeText(Fit.memoryOf(r.size)),
+                sizePill: Fit.sizePill(cls, Fit.memoryOf(r.size)),
                 speedPill: Fit.speedPill(Fit.speedLevel(Fit.benchNeeded(null, r.size, r.arch, r.streaming))),
                 streamPill: r.streaming ? 'Streaming' : ''
               });
@@ -306,7 +305,7 @@
               var size = Fit.estimateSize(m.params, m.file);
               m.fit = Fit.sizeClass(Fit.memoryOf(size), dev.ram);
               m.sizeCls = m.fit;
-              m.sizePill = Fit.sizePill(m.fit);
+              m.sizePill = Fit.sizePill(m.fit, Fit.memoryOf(size));
               m.sizeText = size ? '~' + Fit.sizeText(size) : '';
               m.dlSize = size;
               var est = m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); });
@@ -316,7 +315,6 @@
               m.speedNeed = need ? need.ok : 0;
               m.memBytes = Fit.memoryOf(size);
               m.speedPill = Fit.speedPill(m.speedLevel);
-              m.memLevel = Fit.memoryLevel(Fit.memoryOf(size), dev.ram);
             });
             var counts = {};
             items.forEach(function (m) {
@@ -342,7 +340,7 @@
           var words = this.q.toLowerCase().split(/\s+/).filter(Boolean);
           return this.all.filter(function (m) {
             if (m.unsupported) return false;
-            if (!Fit.levelFilter(self.memory, m.memLevel)) return false;
+            if (!Fit.ramFilter(self.memory, m.memBytes)) return false;
             if (self.lang && m.langs.indexOf(self.lang) < 0) return false;
             if (!under(m.params, self.params)) return false;
             if (!under(m.dlSize, self.dl)) return false;

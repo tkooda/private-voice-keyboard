@@ -18,11 +18,6 @@ var Fit = (function () {
   var CLASSES = ['vsmall', 'small', 'medium', 'large', 'too'];
   var SIZE_LIMITS = [5, 10, 15, 30];
   var SIZE_LABELS = ['Very small', 'Small', 'Medium', 'Large', 'Too big'];
-  // The RAM in GB the RAM required filter assumes when the device RAM is
-  // unknown: a typical phone, so the limits are 410 MB, 819 MB, 1.2 GB and
-  // 2.4 GB of memory.
-  var REF_RAM = 8;
-
   // Bits per weight of a whole .gguf file by the quantization label in its
   // name. Q4_K_M and Q8_0 match the curated files; the others are their
   // nominal bits with the same share of tensors left at 16 bits as those
@@ -88,11 +83,25 @@ var Fit = (function () {
     return 'too';
   }
 
-  // Index of the size class of memory bytes in CLASSES, on a device with ram
-  // GB, else REF_RAM; -1 when the memory is unknown. For the RAM required
-  // filter.
-  function memoryLevel(memory, ram) {
-    return CLASSES.indexOf(sizeClass(memory, num(ram) ? ram : REF_RAM));
+  // The RAM required filter limits in GB: a model passes when its estimated
+  // memory is at most the limit.
+  var RAM_LIMITS = [0.5, 1, 2, 4];
+
+  // The RAM required filter value (text of a limit in GB) for a device with ram
+  // GB: the largest limit at most the 'Too big' boundary (the last size limit
+  // of ram); the smallest limit if none fits; '' (any) without a device RAM.
+  function ramPreset(ram) {
+    if (!num(ram)) return '';
+    var max = ram * SIZE_LIMITS[SIZE_LIMITS.length - 1] / 100;
+    var n = RAM_LIMITS[0];
+    for (var i = 0; i < RAM_LIMITS.length; i++) if (RAM_LIMITS[i] <= max) n = RAM_LIMITS[i];
+    return String(n);
+  }
+
+  // The RAM required filter: filter is '' (any) or a limit in GB as text. A
+  // model of unknown memory (0) is hidden whenever a limit is set.
+  function ramFilter(filter, memory) {
+    return filter === '' || (num(memory) && memory <= Number(filter) * GIB);
   }
 
   // Speed scores a model needs, from the app's speed score alone (the CPU
@@ -170,9 +179,9 @@ var Fit = (function () {
     return n;
   }
 
-  // Model speed and RAM required filters: filter is '' (any) or a class
-  // index as text; a model passes when its class is that one or a better one.
-  // An unknown class (-1) is hidden whenever a filter is set.
+  // Model speed filter: filter is '' (any) or a class index as text; a model
+  // passes when its class is that one or a better one. An unknown class (-1)
+  // is hidden whenever a filter is set.
   function levelFilter(filter, level) {
     return filter === '' || (level >= 0 && level <= Number(filter));
   }
@@ -223,9 +232,12 @@ var Fit = (function () {
   }
 
   // Pill texts name what they rate, as the app's RAM and Speed lines.
-  function sizePill(cls) {
+  // With the class (known device RAM): "RAM: Small (0.9 GB)"; else the amount
+  // of memory in bytes: "RAM: ~922 MB"; '' when both are unknown.
+  function sizePill(cls, memory) {
     var label = SIZE_LABELS[CLASSES.indexOf(cls)];
-    return label ? 'RAM: ' + label : '';
+    if (label) return 'RAM: ' + label + (num(memory) ? ' (' + (memory / GIB).toFixed(1) + ' GB)' : '');
+    return num(memory) ? 'RAM: ~' + sizeText(memory) : '';
   }
 
   function speedPill(level) {
@@ -240,7 +252,8 @@ var Fit = (function () {
     estimateSize: estimateSize,
     memoryOf: memoryOf,
     sizeClass: sizeClass,
-    memoryLevel: memoryLevel,
+    ramPreset: ramPreset,
+    ramFilter: ramFilter,
     benchNeeded: benchNeeded,
     speedLevel: speedLevel,
     speedLabel: speedLabel,
