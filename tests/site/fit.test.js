@@ -133,16 +133,10 @@ test('Fits my device hides only models that are too big', () => {
 });
 
 test('rank puts the best fit first', () => {
-  assert.equal(Fit.rank('ok', ''), 0);
-  assert.equal(Fit.rank('ok', 'ok'), 0);
-  assert.equal(Fit.rank('likely', ''), 1);
-  assert.equal(Fit.rank('ok', 'likely'), 1);
-  assert.equal(Fit.rank('likely', 'likely'), 1);
-  assert.equal(Fit.rank('', ''), 2);
-  assert.equal(Fit.rank('', 'likely'), 2);
-  assert.equal(Fit.rank('too', ''), 3);
-  assert.equal(Fit.rank('ok', 'too'), 3);
-  assert.equal(Fit.rank('', 'too'), 3);
+  assert.equal(Fit.rank('ok'), 0);
+  assert.equal(Fit.rank('likely'), 1);
+  assert.equal(Fit.rank(''), 2);
+  assert.equal(Fit.rank('too'), 3);
 });
 
 test('byFit orders by rank, then downloads', () => {
@@ -161,15 +155,49 @@ test('showingText', () => {
   assert.equal(Fit.showingText(0, 0), 'Showing 0 of 0');
 });
 
-test('benchNeeded and speedClass reproduce the app verdicts of the measured device, score 27', () => {
-  const need = (params, quant, arch) => Fit.benchNeeded(params, Fit.estimateSize(params, 'm-' + quant + '.gguf'), arch, false);
-  assert.equal(Fit.speedClass(need(1.1e8, 'Q8_0', 'parakeet'), 27), 'ok'); // 27.2x, green
-  assert.equal(Fit.speedClass(need(2.3e8, 'Q8_0', 'sensevoice'), 27), 'ok'); // 14.4x, green
-  assert.equal(Fit.speedClass(need(6.3e8, 'Q4_K_M', 'parakeet'), 27), 'likely'); // 7.2x, orange
-  assert.equal(Fit.speedClass(need(8.1e8, 'Q8_0', 'whisper'), 27), 'too'); // stopped: Too slow
-  // Under the stop line (10.85 s clip in 10 s): 1x at 27 needs more than 27 / 1.085.
-  assert.ok(need(8.1e8, 'Q8_0', 'whisper').likely / 0.9 / 4 > 27 / 1.085);
-  assert.equal(Fit.speedClass(Fit.benchNeeded(0, 473 * 1048576, 'parakeet', true), 27), 'ok'); // nemotron streaming, works live
+test('speed classes of the measured models, from the needed score', () => {
+  const lvl = (params, quant, arch, streaming) =>
+    Fit.speedLabel(Fit.speedLevel(Fit.benchNeeded(params, Fit.estimateSize(params, 'm-' + quant + '.gguf'), arch, streaming)));
+  assert.equal(lvl(1.1e8, 'Q8_0', 'parakeet', false), 'Very fast'); // 10.1
+  assert.equal(lvl(2.3e8, 'Q8_0', 'sensevoice', false), 'Fast'); // 21.1
+  assert.equal(lvl(6.3e8, 'Q4_K_M', 'parakeet', false), 'Medium'); // 43.1
+  assert.equal(lvl(8.1e8, 'Q8_0', 'whisper', false), 'Very slow'); // 297
+  assert.equal(Fit.speedLabel(Fit.speedLevel(Fit.benchNeeded(0, 473 * 1048576, 'parakeet', true))), 'Very fast'); // 8.4
+});
+
+test('speed class bands on the needed score', () => {
+  const lvl = (ok) => Fit.speedLevel({ ok });
+  assert.deepEqual([0.1, 11.9, 12, 24.9, 25, 49.9, 50, 99.9, 100, 5000].map(lvl), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+  assert.equal(Fit.speedLevel(null), -1);
+  assert.equal(Fit.speedLabel(-1), '');
+  assert.deepEqual([0, 1, 2, 3, 4].map(Fit.speedLabel), ['Very fast', 'Fast', 'Medium', 'Slow', 'Very slow']);
+});
+
+test('speed filter has at-least semantics and hides unknown classes only when set', () => {
+  assert.equal(Fit.speedFilter('', -1), true);
+  assert.equal(Fit.speedFilter('', 4), true);
+  assert.equal(Fit.speedFilter('0', 0), true);
+  assert.equal(Fit.speedFilter('0', 1), false);
+  assert.equal(Fit.speedFilter('1', 0), true);
+  assert.equal(Fit.speedFilter('1', 1), true);
+  assert.equal(Fit.speedFilter('1', 2), false);
+  assert.equal(Fit.speedFilter('3', 3), true);
+  assert.equal(Fit.speedFilter('3', 4), false);
+  assert.equal(Fit.speedFilter('3', -1), false);
+});
+
+test('speed preset is the slowest class whose limit the device score reaches', () => {
+  assert.equal(Fit.speedPreset(0), -1);
+  assert.equal(Fit.speedPreset(5), 0);
+  assert.equal(Fit.speedPreset(12), 0);
+  assert.equal(Fit.speedPreset(24), 0);
+  assert.equal(Fit.speedPreset(25), 1);
+  assert.equal(Fit.speedPreset(27), 1);
+  assert.equal(Fit.speedPreset(49), 1);
+  assert.equal(Fit.speedPreset(50), 2);
+  assert.equal(Fit.speedPreset(99), 2);
+  assert.equal(Fit.speedPreset(100), 3);
+  assert.equal(Fit.speedPreset(9999), 3);
 });
 
 test('benchNeeded grows with the size and the quantization bits', () => {
@@ -184,18 +212,6 @@ test('benchNeeded grows with the size and the quantization bits', () => {
   // The size, when known, sets the cost; else the parameter count at Q8_0.
   assert.deepEqual(Fit.benchNeeded(6e8, 0, 'parakeet', false), Fit.benchNeeded(0, 6e8 * 8.7 / 8, 'parakeet', false));
   assert.equal(Fit.benchNeeded(0, 0, 'parakeet', false), null);
-});
-
-test('speedClass rises with the speed score', () => {
-  const need = Fit.benchNeeded(6e8, 0, 'whisper', false);
-  const order = ['too', 'likely', 'ok'];
-  let last = 0;
-  for (let bench = 1; bench <= 9999; bench += 7) {
-    const i = order.indexOf(Fit.speedClass(need, bench));
-    assert.ok(i >= last);
-    last = i;
-  }
-  assert.equal(last, 2);
 });
 
 test('benchNeeded treats an unknown arch as autoregressive', () => {
@@ -214,19 +230,6 @@ test('benchNeeded limits as the app colors Speed, with a 10% window', () => {
   near(batch.likely, 40 * 0.9); // 4x
   near(stream.ok, 20 * 1.1); // 2x
   near(stream.likely, 13 * 0.9); // 1.3x
-  // Within 10% of a limit rates 'likely'.
-  assert.equal(Fit.speedClass(batch, 111), 'ok');
-  assert.equal(Fit.speedClass(batch, 105), 'likely');
-  assert.equal(Fit.speedClass(batch, 95), 'likely');
-  assert.equal(Fit.speedClass(batch, 37), 'likely');
-  assert.equal(Fit.speedClass(batch, 35), 'too');
-  assert.equal(Fit.speedClass(stream, 22), 'ok');
-  assert.equal(Fit.speedClass(stream, 21), 'likely');
-  assert.equal(Fit.speedClass(stream, 12), 'likely');
-  assert.equal(Fit.speedClass(stream, 11), 'too');
-  // No device score, or no needed score.
-  assert.equal(Fit.speedClass(batch, 0), '');
-  assert.equal(Fit.speedClass(null, 40), '');
 });
 
 test('sizeText uses binary units, as the app', () => {
@@ -238,34 +241,10 @@ test('sizeText uses binary units, as the app', () => {
 
 test('bannerText with and without device data', () => {
   assert.equal(Fit.bannerText(8), 'Your device: 8 GB memory. Filters for your device are on.');
-  assert.equal(Fit.bannerText(8, 'Fast'), 'Your device: 8 GB memory, speed Fast. Filters for your device are on.');
   assert.equal(Fit.bannerText(0), '');
-  assert.equal(Fit.bannerText(0, 'Fast'), '');
-});
-
-test('relSpeed borders are 250 MB and 1 GB of size, half for streaming', () => {
-  assert.equal(Fit.relSpeed(0, 250 * MIB - 1, false), 'fastest');
-  assert.equal(Fit.relSpeed(0, 250 * MIB, false), 'fast');
-  assert.equal(Fit.relSpeed(0, GIB - 1, false), 'fast');
-  assert.equal(Fit.relSpeed(0, GIB, false), 'slower');
-  assert.equal(Fit.relSpeed(0, 499 * MIB, true), 'fastest');
-  assert.equal(Fit.relSpeed(0, GIB, true), 'fast');
-  assert.equal(Fit.relSpeed(0, 2 * GIB, true), 'slower');
-  // The size wins over the parameter count; without a size, params at Q4_K_M.
-  assert.equal(Fit.relSpeed(3e9, 100 * MIB, false), 'fastest');
-  assert.equal(Fit.relSpeed(2e8, 0, false), 'fastest');
-  assert.equal(Fit.relSpeed(6e8, 0, false), 'fast');
-  assert.equal(Fit.relSpeed(6e8, 0, true), 'fastest');
-  assert.equal(Fit.relSpeed(2e9, 0, false), 'slower');
-  assert.equal(Fit.relSpeed(0, 0, false), '');
-  assert.equal(Fit.relSpeed(NaN, -1, true), '');
 });
 
 test('pill texts', () => {
   assert.deepEqual(['ok', 'likely', 'too', ''].map(Fit.sizePill), ['Size OK', 'Likely too big', 'Too big', '']);
-  assert.deepEqual(['ok', 'likely', 'too', ''].map(Fit.speedPill), ['Speed OK', 'Likely too slow', 'Too slow', '']);
   assert.equal(Fit.sizePill('constructor'), '');
-  assert.equal(Fit.speedPill(undefined), '');
-  assert.deepEqual(['fastest', 'fast', 'slower', ''].map(Fit.relSpeedPill), ['Fastest', 'Fast', 'Slower', '']);
-  assert.equal(Fit.relSpeedPill('constructor'), '');
 });

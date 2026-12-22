@@ -9,7 +9,6 @@ var Fit = (function () {
   var GIB = 1073741824;
   var VERSION = /^\d{1,4}(\.\d{1,4}){0,3}$/;
   var CLASSES = ['ok', 'likely', 'too'];
-  var REL = ['fastest', 'fast', 'slower'];
 
   // Bits per weight of a whole .gguf file by the quantization label in its
   // name. Q4_K_M and Q8_0 match the curated files; the others are their
@@ -118,42 +117,49 @@ var Fit = (function () {
     };
   }
 
-  // Speed class on a device with speed score bench, from benchNeeded; ''
-  // without a score or a needed score.
-  function speedClass(need, bench) {
-    if (!need || !num(bench)) return '';
-    return bench >= need.ok ? 'ok' : bench >= need.likely ? 'likely' : 'too';
+  // Device-independent speed class of a model, from the score it needs for
+  // 'ok' (benchNeeded(...).ok; a lower need is a faster model). SPEED_LIMITS
+  // are the upper limits of the first four classes; a need at or above the
+  // last limit is 'Very slow'.
+  var SPEED_LIMITS = [12, 25, 50, 100];
+  var SPEED_LABELS = ['Very fast', 'Fast', 'Medium', 'Slow', 'Very slow'];
+
+  // Index of the class in SPEED_LABELS; -1 without a needed score.
+  function speedLevel(need) {
+    if (!need || !num(need.ok)) return -1;
+    for (var i = 0; i < SPEED_LIMITS.length; i++) if (need.ok < SPEED_LIMITS[i]) return i;
+    return SPEED_LIMITS.length;
   }
 
-  // Relative speed without device data, from the model size alone. The size
-  // is the estimated file size, else the parameter count at Q4_K_M bits; a
-  // streaming model counts as STREAMING_FACTOR of its size.
-  var FASTEST_MAX = 250 * MIB;
-  var FAST_MAX = GIB;
-  var STREAMING_FACTOR = 0.5;
-  var Q4_BYTES_PER_PARAM = BPW.Q4_K_M / 8;
-
-  // 'fastest' under FASTEST_MAX, 'fast' under FAST_MAX, else 'slower'; ''
-  // when the size and the parameter count are unknown.
-  function relSpeed(params, size, streaming) {
-    var s = num(size) ? size : num(params) ? params * Q4_BYTES_PER_PARAM : 0;
-    if (!s) return '';
-    if (streaming) s *= STREAMING_FACTOR;
-    return s < FASTEST_MAX ? 'fastest' : s < FAST_MAX ? 'fast' : 'slower';
+  // The label of a class index, or '' for none.
+  function speedLabel(level) {
+    return SPEED_LABELS[level] || '';
   }
 
-  function relSpeedPill(cls) {
-    return ['Fastest', 'Fast', 'Slower'][REL.indexOf(cls)] || '';
+  // The Speed filter preset for a device with speed score bench: the index of
+  // the slowest class whose upper limit is at most bench, so that class and
+  // the faster ones reach Speed OK; 0 below the first limit; -1 without a score.
+  function speedPreset(bench) {
+    if (!num(bench)) return -1;
+    var n = 0;
+    for (var i = 1; i < SPEED_LIMITS.length; i++) if (SPEED_LIMITS[i] <= bench) n = i;
+    return n;
+  }
+
+  // Speed filter: filter is '' (any) or a class index as text; a model passes
+  // when its class is that one or a faster one. An unknown class (-1) is
+  // hidden whenever a filter is set.
+  function speedFilter(filter, level) {
+    return filter === '' || (level >= 0 && level <= Number(filter));
   }
 
   function level(cls) {
     return cls === 'ok' ? 0 : cls === 'likely' ? 1 : cls === 'too' ? 3 : 2;
   }
 
-  // Sort rank: Size OK and Speed OK first, then likely, then an unknown size,
-  // then too big or too slow. A missing speed class counts as OK.
-  function rank(size, speed) {
-    return Math.max(level(size), speed ? level(speed) : 0);
+  // Sort rank: Size OK first, then likely, then an unknown size, then too big.
+  function rank(size) {
+    return level(size);
   }
 
   // List order: rank, then downloads.
@@ -177,19 +183,14 @@ var Fit = (function () {
     return 'Showing ' + n + ' of ' + total;
   }
 
-  // The message for a visit from the app; '' without device data. rating is
-  // the text of a calibrated speed rating ("Fast"), or '' while none exists.
-  function bannerText(ram, rating) {
+  // The message for a visit from the app; '' without device data.
+  function bannerText(ram) {
     if (!num(ram)) return '';
-    return 'Your device: ' + ram + ' GB memory' + (rating ? ', speed ' + rating : '') + '. Filters for your device are on.';
+    return 'Your device: ' + ram + ' GB memory. Filters for your device are on.';
   }
 
   function sizePill(cls) {
     return ['Size OK', 'Likely too big', 'Too big'][CLASSES.indexOf(cls)] || '';
-  }
-
-  function speedPill(cls) {
-    return ['Speed OK', 'Likely too slow', 'Too slow'][CLASSES.indexOf(cls)] || '';
   }
 
   return {
@@ -200,17 +201,17 @@ var Fit = (function () {
     memoryOf: memoryOf,
     sizeClass: sizeClass,
     benchNeeded: benchNeeded,
-    speedClass: speedClass,
-    relSpeed: relSpeed,
-    relSpeedPill: relSpeedPill,
+    speedLevel: speedLevel,
+    speedLabel: speedLabel,
+    speedPreset: speedPreset,
+    speedFilter: speedFilter,
     rank: rank,
     byFit: byFit,
     fitsFilter: fitsFilter,
     sizeText: sizeText,
     showingText: showingText,
     bannerText: bannerText,
-    sizePill: sizePill,
-    speedPill: speedPill
+    sizePill: sizePill
   };
 })();
 

@@ -93,18 +93,13 @@
         <option value="batch">Batch</option>
       </select>
     </label>
-    <label x-show="calibrated" x-cloak>Speed
-      <select @change="setSpeed">
+    <label>Speed
+      <select @change="setSpeed" :value="speed">
         <option value="">Any</option>
-        <option value="ok">Speed OK</option>
-        <option value="likely">OK or likely</option>
-      </select>
-    </label>
-    <label x-show="uncalibrated">Speed
-      <select @change="setSpeed">
-        <option value="">Any</option>
-        <option value="fastest">Fastest</option>
-        <option value="fast">Fast</option>
+        <option value="0">Very fast</option>
+        <option value="1">Fast or faster</option>
+        <option value="2">Medium or faster</option>
+        <option value="3">Slow or faster</option>
       </select>
     </label>
     <label class="check" x-show="ram" x-cloak>
@@ -133,7 +128,7 @@
       <p class="small muted" x-show="m.langText" x-text="m.langText"></p>
       <div class="meta small">
         <span class="pill" :class="m.sizeCls" x-show="m.sizePill" x-text="m.sizePill"></span>
-        <span class="pill" :class="m.speedCls" x-show="m.speedPill" x-text="m.speedPill"></span>
+        <span class="pill" x-show="m.speedPill" x-text="m.speedPill"></span>
         <span class="actions">
           <a :href="m.pageUrl">Source</a>
           <a :href="m.fileUrl" class="button">Download</a>

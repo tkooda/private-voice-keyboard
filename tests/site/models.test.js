@@ -154,35 +154,30 @@ test('A visit from the app presets Fits my device and shows one device message',
   assert.equal(app.fits, false);
 });
 
-test('A card shows the relative speed pill, and the Speed filter matches it', async () => {
-  const app = await load(['a-Q4_K_M.gguf'], []); // 6e8 parameters, batch: about 488 MB
+test('A card shows the speed class pill, and the Speed filter is at-least', async () => {
+  const app = await load(['a-Q4_K_M.gguf'], []); // 6e8 whisper Q4_K_M: needs about 233
   const m = app.all[0];
-  assert.equal(m.rel, 'fast');
-  assert.equal(m.speedPill, 'Fast');
-  assert.equal(m.speedCls, '');
+  assert.equal(m.speedLevel, 4);
+  assert.equal(m.speedPill, 'Very slow');
+  assert.equal(app.speed, '');
   const n = (v) => { app.setSpeed({ target: { value: v } }); return app.filtered.length; };
   assert.equal(n(''), 1);
-  assert.equal(n('fast'), 1);
-  assert.equal(n('fastest'), 0);
-  m.rel = 'fastest';
-  assert.equal(n('fast'), 1);
-  assert.equal(n('fastest'), 1);
+  assert.equal(n('3'), 0);
+  m.speedLevel = 1;
+  assert.equal(n('3'), 1);
+  assert.equal(n('0'), 0);
+  m.speedLevel = -1;
+  assert.equal(n(''), 1);
+  assert.equal(n('3'), 0);
 });
 
-test('With a device score, cards show the calibrated pill and the Speed filter uses the class', async () => {
+test('With a device score, the Speed filter is preset and cards show no per-device speed pill', async () => {
   const cal = { archs: ['whisper'] };
-  // A 6e8 whisper Q4_K_M runs at about 8x on a device with score 120.
-  const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16&bench=120', cal);
-  const m = app.all[0];
-  assert.equal(m.speedCls, 'likely');
-  assert.equal(m.speedPill, 'Likely too slow');
-  assert.equal(app.calibrated, true);
+  const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16&bench=27', cal);
+  assert.equal(app.speed, '1');
   assert.equal(app.banner, 'Your device: 16 GB memory. Filters for your device are on.');
-  const n = (v) => { app.setSpeed({ target: { value: v } }); return app.filtered.length; };
-  assert.equal(n('ok'), 0);
-  assert.equal(n('likely'), 1);
-  assert.equal(n(''), 1);
-  const plain = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16', cal);
-  assert.equal(plain.calibrated, false);
-  assert.equal(plain.all[0].speedPill, 'Fast');
+  assert.equal(app.all[0].speedCls, undefined);
+  assert.equal(app.all[0].speedPill, 'Very slow');
+  const none = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16', cal);
+  assert.equal(none.speed, '');
 });

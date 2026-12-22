@@ -8,7 +8,6 @@
     ['gguf', 'tags', 'siblings', 'downloads', 'author'].map(function (e) { return '&expand%5B%5D=' + e; }).join('');
   var TTL = 6 * 60 * 60 * 1000;
   var PAGE = 20;
-  var SPEED = ['fastest', 'fast', 'slower'];
   var OFFICIAL = 'handy-computer';
   // Archs that do not turn speech into text (VAD, diarization, language ID, turn detection).
   var NON_ASR = /vad|diariz|lang.?id|sortformer|ecapa|silero|smart.?turn/i;
@@ -241,7 +240,6 @@
         source: '',
         kind: '',
         speed: '',
-        calibrated: false,
         fits: false,
         ram: 0,
         banner: '',
@@ -256,6 +254,7 @@
           self.ram = dev.ram;
           self.fits = dev.ram > 0;
           self.banner = Fit.bannerText(dev.ram);
+          if (dev.bench > 0) self.speed = String(Fit.speedPreset(dev.bench));
           fetch('/recommended.json').then(function (r) { return r.json(); }).then(function (list) {
             self.recommended = list.map(function (r) {
               var cls = Fit.sizeClass(Fit.memoryOf(r.size), dev.ram);
@@ -294,8 +293,6 @@
 
           Promise.all([list, compat]).then(function (r) {
             var archs = r[1];
-            // With a speed score, speed is rated per model on this device.
-            self.calibrated = dev.bench > 0;
             var items = r[0].filter(function (m) {
               return valid(m) && m.ggufs.length > 0 && !NON_ASR.test(m.arch || m.id);
             }).map(decorate);
@@ -310,12 +307,9 @@
               m.dlSize = size;
               var est = m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); });
               m.mainText = choiceText(m.file, size, m.sizeText, est);
-              var need = Fit.benchNeeded(m.params, size, m.arch, m.streaming);
-              m.speedCls = Fit.speedClass(need, dev.bench);
-              // Without a calibrated class, the pill shows the relative speed.
-              m.rel = Fit.relSpeed(m.params, size, m.streaming);
-              m.speedPill = Fit.speedPill(m.speedCls) || Fit.relSpeedPill(m.rel);
-              m.rank = Fit.rank(m.fit, m.speedCls);
+              m.speedLevel = Fit.speedLevel(Fit.benchNeeded(m.params, size, m.arch, m.streaming));
+              m.speedPill = Fit.speedLabel(m.speedLevel);
+              m.rank = Fit.rank(m.fit);
             });
             items.sort(Fit.byFit);
             var counts = {};
@@ -348,15 +342,11 @@
             if (self.source === 'community' && m.official) return false;
             if (self.kind === 'streaming' && !m.streaming) return false;
             if (self.kind === 'batch' && m.streaming) return false;
-            if (self.calibrated) {
-              if (self.speed === 'ok' && m.speedCls !== 'ok') return false;
-              if (self.speed === 'likely' && m.speedCls !== 'ok' && m.speedCls !== 'likely') return false;
-            } else if (self.speed && !(m.rel && SPEED.indexOf(m.rel) <= SPEED.indexOf(self.speed))) return false;
+            if (!Fit.speedFilter(self.speed, m.speedLevel)) return false;
             return words.every(function (w) { return m.search.indexOf(w) >= 0; });
           });
         },
 
-        get uncalibrated() { return !this.calibrated; },
         get shown() { return this.filtered.slice(0, this.limit); },
         get hasMore() { return this.filtered.length > this.limit; },
         get showing() { return Fit.showingText(this.shown.length, this.filtered.length); },
