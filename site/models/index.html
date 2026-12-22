@@ -8,6 +8,7 @@
 <title>Speech models - IonEcho Private Voice Keyboard</title>
 <meta name="description" content="Speech models for IonEcho Private Voice Keyboard, with direct download links.">
 <link rel="stylesheet" href="/css/site.css">
+<script src="/js/fit.js" defer></script>
 <script src="/js/models.js" defer></script>
 <!-- Alpine.js 3.14.9, CSP build (@alpinejs/csp), self-hosted -->
 <script src="/js/alpine.min.js" defer></script>
@@ -19,10 +20,11 @@
 </header>
 <main x-data="models">
   <h1>Speech models</h1>
+  <p class="banner" x-show="banner" x-text="banner" x-cloak></p>
   <p>The app needs one speech model file (.gguf). The app has no internet permission, so you download the model in your browser.</p>
   <ol class="steps">
     <li><strong>Download</strong> a model file below.</li>
-    <li>Open <strong>Private Voice Keyboard</strong> &gt; <strong>Manage speech models</strong> &gt; <strong>Import model file (.gguf)</strong> and pick the downloaded .gguf file.</li>
+    <li>Open <strong>Private Voice Keyboard</strong> &gt; <strong>Your models</strong> &gt; <strong>+ Import model</strong> and pick the downloaded .gguf file.</li>
   </ol>
   <p class="small muted">Optional: compare the SHA-256 of the downloaded file with the value shown here. Files and model cards are hosted on <a href="https://huggingface.co/handy-computer">Hugging Face</a>. Check each model's license before use.</p>
 
@@ -37,6 +39,7 @@
         <a :href="r.url" class="button">Download</a>
         <span x-text="r.sizeText"></span>
         <a :href="r.pageUrl" x-text="r.file"></a>
+        <span class="pill" :class="r.sizeCls" x-show="r.sizePill" x-text="r.sizePill"></span>
       </div>
       <div class="meta small">
         <span>SHA-256:</span> <code class="sha" x-text="r.sha256"></code>
@@ -82,6 +85,9 @@
         <option value="batch">Batch</option>
       </select>
     </label>
+    <label class="check" x-show="ram" x-cloak>
+      <input type="checkbox" :checked="fits" @change="setFits"> Fits my device
+    </label>
     <label class="check" x-show="compat" x-cloak>
       <input type="checkbox" @change="setShowAll"> Show models your app cannot load
     </label>
@@ -107,8 +113,16 @@
         <span class="badge nc" x-show="m.unsupported">Not supported by your app</span>
       </div>
       <p class="small muted" x-show="m.langText" x-text="m.langText"></p>
+      <div class="meta small">
+        <span class="pill" :class="m.sizeCls" x-show="m.sizePill" x-text="m.sizePill"></span>
+        <span class="pill" :class="m.speedCls" x-show="m.speedPill" x-text="m.speedPill"></span>
+        <span class="actions">
+          <a :href="m.pageUrl">Source</a>
+          <a :href="m.fileUrl" class="button">Download</a>
+        </span>
+      </div>
       <details @toggle="opened">
-        <summary>Download</summary>
+        <summary>Files</summary>
         <p class="small" x-show="m.loading">Loading files...</p>
         <p class="small notice" x-show="m.error" x-text="m.error"></p>
         <template x-if="m.rec">
@@ -146,11 +160,13 @@
     </div>
   </template>
 
-  <div class="buttons" x-show="hasMore" x-cloak>
+  <div class="more" x-show="hasMore" x-cloak>
     <button type="button" class="secondary" @click="more">Show more</button>
+    <p class="muted small" x-text="showing"></p>
   </div>
 </main>
 <footer>
+  <p>All models: <a href="https://huggingface.co/models?pipeline_tag=automatic-speech-recognition&amp;other=transcribe.cpp">huggingface.co</a><br>After download: app &gt; Your models &gt; + Import model</p>
   <p>Model list from the Hugging Face API, cached in your browser for 6 hours. This site sets no cookies and has no analytics. Not affiliated with Hugging Face.</p>
 </footer>
 </body>

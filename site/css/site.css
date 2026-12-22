@@ -8,6 +8,11 @@
   --accent-fg: #ffffff;
   --warn: #8a4b00;
   --warn-bg: #fff3e0;
+  --ok: #1e6b2e;
+  --ok-bg: #e3f4e6;
+  --bad: #a8201a;
+  --bad-bg: #fde8e7;
+  --info-bg: #e5f0fb;
   color-scheme: light dark;
 }
 
@@ -22,6 +27,11 @@
     --accent-fg: #0d1117;
     --warn: #ffcc80;
     --warn-bg: #3a2a12;
+    --ok: #8fd99c;
+    --ok-bg: #173320;
+    --bad: #ff9d96;
+    --bad-bg: #3d1a18;
+    --info-bg: #16283b;
   }
 }
 
@@ -120,6 +130,33 @@ button.small { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
 }
 
 .badge.nc { border-color: var(--warn); color: var(--warn); }
+
+.banner {
+  background: var(--info-bg);
+  color: var(--accent);
+  font-weight: 600;
+  border-radius: 0.5rem;
+  padding: 0.6rem 1rem;
+  margin: 0.8rem 0;
+}
+
+.pill {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.1rem 0.6rem;
+  border-radius: 1rem;
+  white-space: nowrap;
+}
+
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.likely { background: var(--warn-bg); color: var(--warn); }
+.pill.too { background: var(--bad-bg); color: var(--bad); }
+
+.meta .actions { display: flex; gap: 0.6rem; align-items: center; margin-left: auto; }
+
+.more { margin: 1rem 0; text-align: center; }
+.more button { width: 100%; }
 
 .meta { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: center; margin: 0.3rem 0; }
 

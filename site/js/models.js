@@ -7,7 +7,7 @@
   var LIST_URL = HF + '/api/models?filter=transcribe.cpp&pipeline_tag=automatic-speech-recognition&limit=100' +
     ['gguf', 'tags', 'siblings', 'downloads', 'author'].map(function (e) { return '&expand%5B%5D=' + e; }).join('');
   var TTL = 6 * 60 * 60 * 1000;
-  var PAGE = 50;
+  var PAGE = 20;
   var OFFICIAL = 'handy-computer';
   // Archs that do not turn speech into text (VAD, diarization, language ID, turn detection).
   var NON_ASR = /vad|diariz|lang.?id|sortformer|ecapa|silero|smart.?turn/i;
@@ -50,7 +50,9 @@
 
   function fetchAll(url, acc) {
     return fetchJson(url).then(function (r) {
-      acc = acc.concat(r.data.map(slim));
+      acc = acc.concat(r.data.map(function (m) {
+        try { return slim(m); } catch (e) { return null; } // dropped by valid()
+      }));
       var next = nextLink(r.link);
       return next ? fetchAll(next, acc) : acc;
     });
@@ -74,9 +76,20 @@
       license: license,
       langs: langs,
       streaming: tags.indexOf('streaming') >= 0 || STREAMING_ARCHS.indexOf(arch) >= 0,
-      ggufs: (m.siblings || []).filter(function (s) { return /\.gguf$/i.test(s.rfilename); }).length,
+      ggufs: (m.siblings || []).map(function (s) { return s && s.rfilename; }).filter(function (n) {
+        return typeof n === 'string' && /\.gguf$/i.test(n);
+      }),
       downloads: m.downloads || 0
     };
+  }
+
+  // Whether a list entry has the shape slim() gives it; any other entry, such
+  // as a bad cached one, is dropped.
+  function valid(m) {
+    var str = function (s) { return typeof s === 'string'; };
+    return !!m && [m.id, m.author, m.arch, m.license].every(str) &&
+      Number.isFinite(m.params) && Number.isFinite(m.downloads) &&
+      Array.isArray(m.langs) && m.langs.every(str) && Array.isArray(m.ggufs) && m.ggufs.every(str);
   }
 
   function sizeText(bytes) {
@@ -98,16 +111,22 @@
     return HF + '/' + repoPath(id) + '/resolve/main/' + repoPath(path) + '?download=true';
   }
 
-  // One recommended file: Q4_K_M, else Q8_0, else the smallest.
+  // One recommended file (a file name, or a file of the tree sorted by size):
+  // Q4_K_M, else Q8_0, else the first.
   function pickFile(files) {
-    var byName = function (re) { return files.filter(function (f) { return re.test(f.path); })[0]; };
+    var byName = function (re) {
+      return files.filter(function (f) { return re.test(typeof f === 'string' ? f : f.path); })[0];
+    };
     return byName(/q4_k_m/i) || byName(/q8_0/i) || files[0] || null;
   }
 
   function decorate(m) {
     var names = m.langs.map(langName).filter(Boolean);
+    var file = pickFile(m.ggufs);
     return Object.assign({}, m, {
       pageUrl: HF + '/' + repoPath(m.id),
+      file: file,
+      fileUrl: fileUrl(m.id, file),
       official: m.author === OFFICIAL,
       sourceText: m.author === OFFICIAL ? 'Official' : 'Community',
       typeText: m.streaming ? 'Streaming' : 'Batch',
@@ -127,7 +146,7 @@
     });
   }
 
-  function loadFiles(m) {
+  function loadFiles(m, ram) {
     var key = 'pvk-tree-' + m.id;
     var cached = cacheGet(key);
     var p = cached ? Promise.resolve(cached) : fetchJson(HF + '/api/models/' + repoPath(m.id) + '/tree/main?recursive=true').then(function (r) {
@@ -149,6 +168,14 @@
       m.rec = pickFile(m.files);
       m.hasMore = m.files.length > 1;
       if (!m.rec) m.error = 'No .gguf file found in this repository.';
+      // The exact size of the file behind Download replaces the estimate in
+      // the size pill; the order and the filter keep the estimate.
+      var file = m.files.filter(function (f) { return f.path === m.file; })[0];
+      var cls = file ? Fit.sizeClass(Fit.memoryOf(file.size), ram) : '';
+      if (cls) {
+        m.sizeCls = cls;
+        m.sizePill = Fit.sizePill(cls);
+      }
     }, function (e) {
       m.error = e.message;
     }).then(function () {
@@ -172,17 +199,29 @@
         source: '',
         kind: '',
         showAll: false,
+        fits: false,
+        ram: 0,
+        banner: '',
         limit: PAGE,
 
         init: function () {
           var self = this;
-          var engine = new URLSearchParams(location.search).get('engine') || '';
+          // The app link (#e=0.4.0&ram=8&bench=42); ram and bench never leave this page.
+          var dev = Fit.parseHash(location.hash);
+          var engine = Fit.engineName(dev.e) || new URLSearchParams(location.search).get('engine') || '';
+          var cal = null;
+          self.ram = dev.ram;
+          self.fits = dev.ram > 0;
+          self.banner = Fit.bannerText(dev.ram, dev.bench);
           fetch('/recommended.json').then(function (r) { return r.json(); }).then(function (list) {
             self.recommended = list.map(function (r) {
+              var cls = Fit.sizeClass(Fit.memoryOf(r.size), dev.ram);
               return Object.assign({}, r, {
                 url: fileUrl(r.repo, r.file),
                 pageUrl: HF + '/' + repoPath(r.repo),
-                sizeText: sizeText(r.size)
+                sizeText: sizeText(r.size),
+                sizeCls: cls,
+                sizePill: Fit.sizePill(cls)
               });
             });
           }).catch(function () { /* list below still works */ });
@@ -194,6 +233,7 @@
               return r.json();
             }).then(function (c) {
               self.compat = c.archs;
+              cal = c.speed;
               return c.archs;
             }).catch(function () {
               self.engineNote = 'Unknown app version "' + engine + '". Showing all models; some may not load.';
@@ -203,19 +243,28 @@
             self.engineNote = 'Unknown app version. Showing all models; some may not load.';
           }
 
-          var cached = cacheGet('pvk-models');
+          var cached = cacheGet('pvk-models-2');
           var list = Array.isArray(cached) ? Promise.resolve(cached) : fetchAll(LIST_URL, []).then(function (items) {
-            cacheSet('pvk-models', items);
+            cacheSet('pvk-models-2', items);
             return items;
           });
 
           Promise.all([list, compat]).then(function (r) {
             var archs = r[1];
             var items = r[0].filter(function (m) {
-              return m.ggufs > 0 && !NON_ASR.test(m.arch || m.id);
+              return valid(m) && m.ggufs.length > 0 && !NON_ASR.test(m.arch || m.id);
             }).map(decorate);
-            items.forEach(function (m) { m.unsupported = !!archs && archs.indexOf(m.arch) < 0; });
-            items.sort(function (a, b) { return b.downloads - a.downloads; });
+            items.forEach(function (m) {
+              m.unsupported = !!archs && archs.indexOf(m.arch) < 0;
+              // Pills, filter and order use the size estimate (the list has no file sizes).
+              m.fit = Fit.sizeClass(Fit.memoryOf(Fit.estimateSize(m.params, m.file)), dev.ram);
+              m.sizeCls = m.fit;
+              m.sizePill = Fit.sizePill(m.fit);
+              m.speedCls = Fit.speedClass(m.params, m.streaming, dev.bench, cal);
+              m.speedPill = Fit.speedPill(m.speedCls);
+              m.rank = Fit.rank(m.fit, m.speedCls);
+            });
+            items.sort(Fit.byFit);
             var counts = {};
             items.forEach(function (m) {
               m.langs.forEach(function (c) { if (langName(c)) counts[c] = (counts[c] || 0) + 1; });
@@ -238,6 +287,7 @@
           var words = this.q.toLowerCase().split(/\s+/).filter(Boolean);
           return this.all.filter(function (m) {
             if (m.unsupported && !self.showAll) return false;
+            if (!Fit.fitsFilter(self.fits, m.fit)) return false;
             if (self.lang && m.langs.indexOf(self.lang) < 0) return false;
             if (self.size && !(m.params && m.params < self.size)) return false;
             if (self.source === 'official' && !m.official) return false;
@@ -250,6 +300,7 @@
 
         get shown() { return this.filtered.slice(0, this.limit); },
         get hasMore() { return this.filtered.length > this.limit; },
+        get showing() { return Fit.showingText(this.shown.length, this.filtered.length); },
 
         get countText() {
           if (this.loading || this.error) return '';
@@ -265,11 +316,12 @@
         setSource: function (e) { this.source = e.target.value; this.limit = PAGE; },
         setKind: function (e) { this.kind = e.target.value; this.limit = PAGE; },
         setShowAll: function (e) { this.showAll = e.target.checked; this.limit = PAGE; },
+        setFits: function (e) { this.fits = e.target.checked; this.limit = PAGE; },
         more: function () { this.limit += PAGE; },
 
         opened: function (e) {
           var m = this.m;
-          if (e.target.open && !m.rec && !m.loading) loadFiles(m);
+          if (e.target.open && !m.rec && !m.loading) loadFiles(m, this.ram);
         },
 
         copy: function (e) {
