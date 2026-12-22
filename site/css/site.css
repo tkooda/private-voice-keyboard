@@ -202,7 +202,7 @@ input, select {
 details > summary { cursor: pointer; color: var(--accent); }
 details[open] > summary { margin-bottom: 0.4rem; }
 
-.file { border-top: 1px solid var(--line); padding: 0.5rem 0; }
+.file { border-top: 1px solid var(--line); border-left: 2px solid var(--line); margin-left: 0.5rem; padding: 0.5rem 0 0.5rem 0.75rem; }
 
 ol.steps { padding-left: 1.4rem; }
 
