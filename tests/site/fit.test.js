@@ -224,6 +224,42 @@ test('speed classes of the measured models, from the needed score', () => {
   assert.equal(Fit.speedLabel(Fit.speedLevel(Fit.benchNeeded(0, 473 * 1048576, 'parakeet', true))), 'Very fast'); // 8.4
 });
 
+test('publishedSpeed: the cpu speed of the first reference device, mapped to the calibration device', () => {
+  const card = (t) => ({ transcribe_cpp: t });
+  // parakeet-tdt_ctc-110m: ryzen 50.03x * 0.6 = 30.0x on the device with score 27.
+  assert.ok(Math.abs(Fit.publishedSpeed(card({ rtf_m4_max: { cpu: 148.56, metal: 457.5 }, rtf_ryzen_4750u: { cpu: 50.03, vulkan: 76.46 } })) - 30.018) < 1e-9);
+  assert.ok(Math.abs(Fit.publishedSpeed(card({ rtf_m4_max: { cpu: 10 } })) - 2.2) < 1e-9);
+  assert.ok(Math.abs(Fit.publishedSpeed(card({ rtf_m4: { cpu: 10 } })) - 2.5) < 1e-9);
+  assert.ok(Math.abs(Fit.publishedSpeed(card({ rtf_m1: { cpu: 10 } })) - 4.7) < 1e-9);
+  // No cpu value, an unknown device or no card: none.
+  assert.equal(Fit.publishedSpeed(card({ rtf_m4_max: { metal: 2.44 } })), 0);
+  assert.equal(Fit.publishedSpeed(card({ rtf_other: { cpu: 9 } })), 0);
+  assert.equal(Fit.publishedSpeed(card({ rtf_ryzen_4750u: { cpu: 'x' } })), 0);
+  assert.equal(Fit.publishedSpeed({}), 0);
+  assert.equal(Fit.publishedSpeed(null), 0);
+});
+
+test('benchNeeded: a published speed replaces the estimate; the estimate is the fallback', () => {
+  const label = (need) => Fit.speedLabel(Fit.speedLevel(need));
+  const speed = (cpu) => Fit.publishedSpeed({ transcribe_cpp: { rtf_ryzen_4750u: { cpu } } });
+  // 27 / 30.0 * 10 * 1.1 = 9.9: Very fast.
+  const need = Fit.benchNeeded(1.1e8, 0, 'parakeet', false, speed(50.03));
+  assert.ok(Math.abs(need.ok - 27 / 30.018 * 11) < 1e-9);
+  assert.ok(Math.abs(need.likely - 27 / 30.018 * 3.6) < 1e-9);
+  assert.equal(label(need), 'Very fast');
+  // cohere-transcribe-2.0-nano (cohere_v2): estimated Very slow, published 18.93x is Medium.
+  assert.equal(label(Fit.benchNeeded(4.56e8, 334728224, 'cohere_v2', false)), 'Very slow');
+  assert.equal(label(Fit.benchNeeded(4.56e8, 334728224, 'cohere_v2', false, speed(18.93))), 'Medium');
+  // moonshine-tiny-ja: estimated Very fast, published 27.02x is Fast.
+  assert.equal(label(Fit.benchNeeded(2.7e7, 35466976, 'moonshine', false, speed(27.02))), 'Fast');
+  // Streaming limits apply to a published speed too.
+  assert.equal(label(Fit.benchNeeded(0, 0, 'parakeet', true, speed(10.59))), 'Very fast');
+  // A published speed alone is enough; 0 falls back to the estimate.
+  assert.ok(Fit.benchNeeded(0, 0, '', false, 5) !== null);
+  assert.equal(Fit.benchNeeded(0, 0, '', false, 0), null);
+  assert.deepEqual(Fit.benchNeeded(1.1e8, 0, 'parakeet', false, 0), Fit.benchNeeded(1.1e8, 0, 'parakeet', false));
+});
+
 test('speed class bands on the needed score', () => {
   const lvl = (ok) => Fit.speedLevel({ ok });
   assert.deepEqual([0.1, 11.9, 12, 24.9, 25, 49.9, 50, 99.9, 100, 5000].map(lvl), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);

@@ -455,3 +455,17 @@ test('Recommended cards get the accuracy of their repository in the list', async
   await tick();
   assert.match(app.recommended[0].accPill, /^Accuracy: .* \(est\.\)$/);
 });
+
+test('A published speed sets the speed class of a card and of its recommended card', async () => {
+  const fast = { ...copy('zed/x', 1, 'z-Q8_0.gguf'), cardData: { transcribe_cpp: { rtf_ryzen_4750u: { cpu: 50 } } } };
+  const rec = [{ name: 'R', note: '', repo: 'zed/x', file: 'z-Q8_0.gguf', size: 7e8, arch: 'whisper', streaming: false, languages: ['en'] }];
+  const app = await load(['a-Q4_K_M.gguf'], [], '', [], rec, [fast]);
+  await tick();
+  const m = app.all.filter((x) => x.id === 'zed/x')[0];
+  assert.equal(m.speed, 30);
+  assert.equal(m.speedPill, 'Speed: Very fast');
+  assert.equal(app.recommended[0].speedPill, 'Speed: Very fast');
+  assert.equal(app.recommended[0].speedCls, 'vsmall');
+  // Without a published speed the estimate stays: 6e8 whisper is Very slow.
+  assert.equal(app.all.filter((x) => x.id === 'acme/model')[0].speedPill, 'Speed: Very slow');
+});

@@ -129,7 +129,8 @@ var Fit = (function () {
   }
 
   // Speed scores a model needs, from the app's speed score alone (the CPU
-  // bench number; no test results leave the device). The estimated speed on
+  // bench number; no test results leave the device), and the published speed
+  // of the model card when there is one (below). The estimated speed on
   // a device with score bench is
   //   x = SPEED_C * bench / (cost * archCost)
   // x is audio time / run time. cost is the weight count at Q8_0 bits: the
@@ -161,12 +162,45 @@ var Fit = (function () {
   var WINDOW = 0.1;
   var NON_AR = ['parakeet', 'sensevoice', 'gigaam', 'medasr', 'granite_speech5_ctc', 'granite_speech_nar'];
 
+  // Published speed. The official model cards give the measured speed in
+  // cardData.transcribe_cpp.rtf_<device>: { cpu: x, metal or vulkan: x }, x =
+  // audio time / run time of the Q8_0 file (the mean of the two samples of
+  // the transcribe.cpp model page). Only cpu is used: the app runs on the CPU.
+  // The page tables show Q4_K_M within 10% of Q8_0 on the CPU, so the speed
+  // is taken for every quant of the model.
+  // A reference device maps to the calibration device (score CAL_BENCH, the
+  // data above) by the factor of REF_DEVICES, tried in order:
+  //   ryzen_4750u  0.6   geometric mean of 27.2/50.03, 14.4/19.73 and
+  //                      7.2/13.66 (the three measured models; 0.54 to 0.73);
+  //                      whisper turbo gives 0.6 * 1.43 = 0.86x, under the
+  //                      stop line as measured
+  //   m4_max       0.22  the same fit (0.18 to 0.29)
+  //   m4           0.25  0.6 * the median ratio ryzen/m4 of the cards with
+  //   m1           0.47  both (0.42 of 7 cards; 0.79 of 5 cards)
+  // An other device, or a card without cpu, gives no published speed, and
+  // the estimate above applies.
+  var CAL_BENCH = 27;
+  var REF_DEVICES = [['rtf_ryzen_4750u', 0.6], ['rtf_m4_max', 0.22], ['rtf_m4', 0.25], ['rtf_m1', 0.47]];
+
+  // The published speed of a model card (the API cardData) as x on the
+  // calibration device; 0 when the card has none.
+  function publishedSpeed(card) {
+    var t = card && card.transcribe_cpp;
+    if (!t || typeof t !== 'object') return 0;
+    for (var i = 0; i < REF_DEVICES.length; i++) {
+      var d = t[REF_DEVICES[i][0]];
+      if (d && num(d.cpu)) return d.cpu * REF_DEVICES[i][1];
+    }
+    return 0;
+  }
+
   // {ok, likely}: the lowest speed score for 'ok' and for 'likely', windows
-  // included; null without a parameter count and a size.
-  function benchNeeded(params, size, arch, streaming) {
+  // included; null without a published speed (publishedSpeed), a parameter
+  // count and a size.
+  function benchNeeded(params, size, arch, streaming, speed) {
     var cost = num(size) ? size * 8 / BPW.Q8_0 : num(params) ? params : 0;
-    if (!cost) return null;
-    var bench1x = cost * (NON_AR.indexOf(arch) >= 0 ? 1 : AR_COST) / SPEED_C;
+    if (!num(speed) && !cost) return null;
+    var bench1x = num(speed) ? CAL_BENCH / speed : cost * (NON_AR.indexOf(arch) >= 0 ? 1 : AR_COST) / SPEED_C;
     return {
       ok: bench1x * (streaming ? 2 : 10) * (1 + WINDOW),
       likely: bench1x * (streaming ? 1.3 : 4) * (1 - WINDOW)
@@ -367,6 +401,7 @@ var Fit = (function () {
     sizeClass: sizeClass,
     ramPreset: ramPreset,
     ramFilter: ramFilter,
+    publishedSpeed: publishedSpeed,
     benchNeeded: benchNeeded,
     speedLevel: speedLevel,
     speedLabel: speedLabel,

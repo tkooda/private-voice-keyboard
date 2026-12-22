@@ -95,6 +95,8 @@
       ggufs: ggufs,
       // The published WER of the file behind Download, 0 when unknown.
       wer: Fit.werOf(card, m['model-index'], Fit.quantOf(pickFile(ggufs) || '')),
+      // The published speed (Fit.publishedSpeed), 0 when unknown.
+      speed: Fit.publishedSpeed(card),
       base: base,
       downloads: m.downloads || 0
     };
@@ -105,7 +107,7 @@
   function valid(m) {
     var str = function (s) { return typeof s === 'string'; };
     return !!m && [m.id, m.author, m.arch, m.license, m.base].every(str) &&
-      Number.isFinite(m.params) && Number.isFinite(m.downloads) && Number.isFinite(m.wer) &&
+      Number.isFinite(m.params) && Number.isFinite(m.downloads) && Number.isFinite(m.wer) && Number.isFinite(m.speed) &&
       Array.isArray(m.langs) && m.langs.every(str) && Array.isArray(m.ggufs) && m.ggufs.every(str);
   }
 
@@ -428,9 +430,9 @@
             self.engineNote = 'Unknown app version. Showing all models; some may not load.';
           }
 
-          var cached = cacheGet('pvk-models-4');
+          var cached = cacheGet('pvk-models-5');
           var list = Array.isArray(cached) ? Promise.resolve(cached) : fetchAll(LIST_URL, []).then(function (items) {
-            cacheSet('pvk-models-4', items);
+            cacheSet('pvk-models-5', items);
             return items;
           });
 
@@ -454,7 +456,7 @@
                 x.sizeText = x.size ? '~' + Fit.sizeText(x.size) : '';
               });
               extrasText(m, m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); }));
-              var need = Fit.benchNeeded(m.params, size, m.arch, m.streaming);
+              var need = Fit.benchNeeded(m.params, size, m.arch, m.streaming, m.speed);
               m.speedLevel = Fit.speedLevel(need);
               m.speedNeed = need ? need.ok : 0;
               m.memBytes = Fit.memoryOf(size);
@@ -468,6 +470,11 @@
               self.recommended.forEach(function (x) {
                 var m = raw.filter(function (y) { return y.id === x.repo; })[0];
                 if (!m) return;
+                if (m.speed > 0) {
+                  var level = Fit.speedLevel(Fit.benchNeeded(null, x.size, x.arch, x.streaming, m.speed));
+                  x.speedPill = Fit.speedPill(level);
+                  x.speedCls = Fit.speedClass(level);
+                }
                 var wer = m.wer;
                 setAccuracy(x, wer || Fit.estimateWer(m.params, Fit.quantOf(x.file), werRefs(raw, x.arch)), !wer);
               });
