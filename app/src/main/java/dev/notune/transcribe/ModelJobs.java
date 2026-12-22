@@ -180,9 +180,11 @@ final class ModelJobs {
 
     /**
      * The Delete of the note: deletes its original document on its own
-     * thread. Then the note goes, or the screen shows that it can't.
+     * thread. Then the note goes, or the screen shows that it can't. Ignored
+     * while a delete of the document runs or after one deleted it.
      */
     static void deleteOriginal(Context ctx, Original doc) {
+        if (!doc.startDelete()) return;
         ContentResolver resolver = ctx.getApplicationContext().getContentResolver();
         new Thread(() -> {
             boolean deleted;
@@ -200,6 +202,7 @@ final class ModelJobs {
 
     private static void originalDeleted(Original doc, boolean ok) {
         if (!ok) {
+            doc.deleting = false;
             if (screen != null) screen.onOriginalNotDeleted();
             return;
         }
@@ -511,12 +514,21 @@ final class ModelJobs {
         final long size;
         /** Whether its provider can delete it. */
         final boolean deletable;
+        /** Whether a delete of it runs or deleted it. Main thread only. */
+        boolean deleting;
 
         Original(String model, Uri uri, long size, boolean deletable) {
             this.model = model;
             this.uri = uri;
             this.size = size;
             this.deletable = deletable;
+        }
+
+        /** Starts a delete of it: false, with nothing changed, while {@link #deleting}. */
+        boolean startDelete() {
+            if (deleting) return false;
+            deleting = true;
+            return true;
         }
     }
 }
