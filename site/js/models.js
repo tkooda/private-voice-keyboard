@@ -92,11 +92,6 @@
       Array.isArray(m.langs) && m.langs.every(str) && Array.isArray(m.ggufs) && m.ggufs.every(str);
   }
 
-  function sizeText(bytes) {
-    if (bytes >= 1e9) return (bytes / 1e9).toFixed(2) + ' GB';
-    return Math.round(bytes / 1e6) + ' MB';
-  }
-
   function paramsText(n) {
     if (!n) return '';
     if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B params';
@@ -166,7 +161,7 @@
       });
       files.sort(function (a, b) { return a.size - b.size; });
       m.files = files.map(function (f) {
-        return Object.assign({}, f, { sizeText: sizeText(f.size), url: fileUrl(m.id, f.path) });
+        return Object.assign({}, f, { sizeText: Fit.sizeText(f.size), url: fileUrl(m.id, f.path) });
       });
       m.rec = pickFile(m.files);
       m.hasMore = m.files.length > 1;
@@ -222,7 +217,7 @@
               return Object.assign({}, r, {
                 url: fileUrl(r.repo, r.file),
                 pageUrl: HF + '/' + repoPath(r.repo),
-                sizeText: sizeText(r.size),
+                sizeText: Fit.sizeText(r.size),
                 sizeCls: cls,
                 sizePill: Fit.sizePill(cls)
               });

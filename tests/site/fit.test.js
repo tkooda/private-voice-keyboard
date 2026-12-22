@@ -192,6 +192,13 @@ test('speedClass with calibration data', () => {
   assert.equal(Fit.speedClass(0, false, 40, cal), '');
 });
 
+test('sizeText uses binary units, as the app', () => {
+  assert.equal(Fit.sizeText(495831520), '473 MB');
+  assert.equal(Fit.sizeText(MIB), '1 MB');
+  assert.equal(Fit.sizeText(GIB), '1.00 GB');
+  assert.equal(Fit.sizeText(1500000000), '1.40 GB');
+});
+
 test('bannerText with and without a score', () => {
   assert.equal(Fit.bannerText(8, 42), 'Your device: 8 GB RAM, speed score 42');
   assert.equal(Fit.bannerText(8, 0), 'Your device: 8 GB RAM');

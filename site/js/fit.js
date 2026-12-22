@@ -113,6 +113,13 @@ var Fit = (function () {
     return !on || size !== 'too';
   }
 
+  // The text of a file size in binary units, as in the app (MB of 2^20 bytes):
+  // "473 MB", "1.40 GB".
+  function sizeText(bytes) {
+    if (bytes >= GIB) return (bytes / GIB).toFixed(2) + ' GB';
+    return Math.round(bytes / MIB) + ' MB';
+  }
+
   function showingText(n, total) {
     return 'Showing ' + n + ' of ' + total;
   }
@@ -141,6 +148,7 @@ var Fit = (function () {
     rank: rank,
     byFit: byFit,
     fitsFilter: fitsFilter,
+    sizeText: sizeText,
     showingText: showingText,
     bannerText: bannerText,
     sizePill: sizePill,
