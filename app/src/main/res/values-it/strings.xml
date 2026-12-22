@@ -42,13 +42,6 @@
     <string name="voice_no_model">Ancora nessun modello vocale installato. Tocca qui per aggiungerne uno.</string>
     <string name="ime_no_model_hint">Tocca per aprire le impostazioni dei modelli</string>
 
-    <string name="section_benchmark">Benchmark</string>
-    <string name="desc_benchmark">Misura la velocità di trascrizione del modello attivo su questo dispositivo usando una registrazione di prova in inglese integrata (11 s).</string>
-    <string name="btn_benchmark">Avvia benchmark</string>
-    <string name="bench_running">Benchmark in corso…</string>
-    <string name="bench_result">%1$s s di audio in %2$s s: %3$s× tempo reale</string>
-    <string name="bench_error">Benchmark non riuscito: %1$s</string>
-
     <string name="btn_voice_try">Prova immissione vocale</string>
     <string name="btn_voice_help">Guida alla configurazione</string>
 

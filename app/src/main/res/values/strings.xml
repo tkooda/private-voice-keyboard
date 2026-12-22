@@ -165,13 +165,6 @@
     <string name="voice_no_model">No speech model installed yet. Tap here to add one.</string>
     <string name="ime_no_model_hint">Tap to open the model settings</string>
 
-    <string name="section_benchmark">Benchmark</string>
-    <string name="desc_benchmark">Measures how fast the active model transcribes on this device, using a built-in English test recording (11 s).</string>
-    <string name="btn_benchmark">Run benchmark</string>
-    <string name="bench_running">Running benchmark…</string>
-    <string name="bench_result">%1$s s of audio in %2$s s: %3$s× real time</string>
-    <string name="bench_error">Benchmark failed: %1$s</string>
-
     <!-- Primary voice-input flow: apps fire RECOGNIZE_SPEECH and RecognizeActivity handles it. -->
     <string name="btn_voice_try">Try voice input</string>
     <string name="btn_voice_help">Setup help</string>

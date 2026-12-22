@@ -76,9 +76,6 @@ public class MainActivity extends AppCompatActivity {
         System.loadLibrary("android_transcribe_app");
     }
 
-    private Button benchButton;
-    private TextView benchResultText;
-    private boolean benchRunning;
     private SetupState setup;
     private LinearLayout modelList;
     private Button importButton;
@@ -97,10 +94,6 @@ public class MainActivity extends AppCompatActivity {
         modelList = findViewById(R.id.model_list);
         importButton = findViewById(R.id.btn_import);
         importButton.setOnClickListener(v -> pickModelFile());
-
-        benchButton = findViewById(R.id.btn_benchmark);
-        benchResultText = findViewById(R.id.text_bench_result);
-        benchButton.setOnClickListener(v -> runBenchmark());
 
         findViewById(R.id.btn_settings).setOnClickListener(v -> {
             try {
@@ -135,16 +128,9 @@ public class MainActivity extends AppCompatActivity {
         // Re-check on return from the keyboard chooser, settings, or a test run.
         updateSetup();
         refreshList();
-        updateModelState();
         // (Re)load the engine: on first start, and after models were added or
         // removed. Reports "Ready" right away if it is already loaded.
         initNative(this);
-    }
-
-    /** Without any speech model (F-Droid builds start without one), the benchmark can't run. */
-    private void updateModelState() {
-        boolean hasModel = ModelStore.hasAnyModel(this);
-        benchButton.setEnabled(hasModel && !benchRunning);
     }
 
     @Override
@@ -642,7 +628,6 @@ public class MainActivity extends AppCompatActivity {
         String before = ModelStore.activeModel(this);
         refreshList();
         updateSetup();
-        updateModelState();
         if (!before.equals(ModelStore.activeModel(this))) {
             reloadModelNative(this);
         }
@@ -708,7 +693,6 @@ public class MainActivity extends AppCompatActivity {
                         refreshList();
                     }
                     updateSetup();
-                    updateModelState();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
@@ -763,54 +747,7 @@ public class MainActivity extends AppCompatActivity {
         return -1;
     }
 
-    // --- Benchmark ----------------------------------------------------------
-
-    /**
-     * Transcribes the bundled test clip through the active model and shows the
-     * speed as a real-time factor. The clip is a fixed English recording so
-     * results are comparable across models and devices; the run uses the
-     * current model settings (language hint, translate).
-     */
-    private void runBenchmark() {
-        benchRunning = true;
-        benchButton.setEnabled(false);
-        benchResultText.setVisibility(View.VISIBLE);
-        benchResultText.setText(R.string.bench_running);
-
-        new Thread(() -> {
-            float[] samples;
-            try {
-                samples = readWavAsset("bench.wav");
-            } catch (IOException e) {
-                Log.e(TAG, "Failed to read benchmark clip", e);
-                runOnUiThread(() -> {
-                    benchResultText.setText(getString(R.string.bench_error, e.getMessage()));
-                    benchRunning = false;
-                    benchButton.setEnabled(true);
-                });
-                return;
-            }
-            benchmarkNative(this, samples, samples.length);
-        }, "benchmark-load").start();
-    }
-
-    // Called from Rust when the benchmark run finishes.
-    public void onBenchmarkResult(float audioSecs, float computeSecs, String error) {
-        runOnUiThread(() -> {
-            benchRunning = false;
-            benchButton.setEnabled(true);
-            benchResultText.setVisibility(View.VISIBLE);
-            if (error != null && !error.isEmpty()) {
-                benchResultText.setText(getString(R.string.bench_error, error));
-            } else {
-                benchResultText.setText(getString(R.string.bench_result,
-                        String.format(java.util.Locale.getDefault(), "%.1f", audioSecs),
-                        String.format(java.util.Locale.getDefault(), "%.1f", computeSecs),
-                        String.format(java.util.Locale.getDefault(), "%.1f",
-                                computeSecs > 0 ? audioSecs / computeSecs : 0)));
-            }
-        });
-    }
+    // --- Model test ---------------------------------------------------------
 
     /**
      * Reads a 16 kHz mono 16-bit PCM WAV from assets into float samples. Only
@@ -891,8 +828,6 @@ public class MainActivity extends AppCompatActivity {
     private native void initNative(MainActivity activity);
 
     private native void reloadModelNative(MainActivity activity);
-
-    private native void benchmarkNative(MainActivity activity, float[] samples, int length);
 
     private native void testModelNative(String modelPath, float[] samples, int length);
 

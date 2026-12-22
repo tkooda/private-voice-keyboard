@@ -7,7 +7,6 @@
     void onAutoStop();
     void onTextTranscribed(java.lang.String);
     void onPartialText(java.lang.String);
-    void onBenchmarkResult(float, float, java.lang.String);
     void onModelTestProgress(java.lang.String, int);
     void onModelTestResult(java.lang.String, java.lang.String, java.lang.String);
     void onReadyForSpeech();

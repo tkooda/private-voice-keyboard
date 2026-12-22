@@ -303,8 +303,7 @@ pub fn get_engine() -> Option<Arc<Mutex<Engine>>> {
     GLOBAL_ENGINE.lock().unwrap().clone()
 }
 
-/// Transcribes for someone waiting on the result (voice input, the
-/// benchmark).
+/// Transcribes for someone waiting on the result (voice input).
 pub fn transcribe_shared(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<String, String> {
     transcribe_guarded(engine, samples)
 }

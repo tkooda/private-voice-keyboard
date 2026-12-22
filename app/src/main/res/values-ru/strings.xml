@@ -42,13 +42,6 @@
     <string name="voice_no_model">Речевая модель ещё не установлена. Нажмите здесь, чтобы добавить её.</string>
     <string name="ime_no_model_hint">Нажмите, чтобы открыть настройки моделей</string>
 
-    <string name="section_benchmark">Тест скорости</string>
-    <string name="desc_benchmark">Измеряет скорость распознавания активной модели на этом устройстве по встроенной тестовой записи на английском (11 с).</string>
-    <string name="btn_benchmark">Запустить тест</string>
-    <string name="bench_running">Идёт тест…</string>
-    <string name="bench_result">%1$s с аудио за %2$s с: %3$s× реального времени</string>
-    <string name="bench_error">Тест не выполнен: %1$s</string>
-
     <string name="btn_voice_try">Проверить голосовой ввод</string>
     <string name="btn_voice_help">Помощь по настройке</string>
 
