@@ -149,7 +149,7 @@
   function loadFiles(m, ram) {
     var key = 'pvk-tree-' + m.id;
     var cached = cacheGet(key);
-    var p = cached ? Promise.resolve(cached) : fetchJson(HF + '/api/models/' + repoPath(m.id) + '/tree/main?recursive=true').then(function (r) {
+    var p = Array.isArray(cached) ? Promise.resolve(cached) : fetchJson(HF + '/api/models/' + repoPath(m.id) + '/tree/main?recursive=true').then(function (r) {
       var files = r.data.filter(function (e) {
         return e.type === 'file' && /\.gguf$/i.test(e.path) && e.lfs;
       }).map(function (e) {
@@ -161,6 +161,9 @@
     m.loading = true;
     m.error = '';
     p.then(function (files) {
+      files = files.filter(function (f) {
+        return !!f && typeof f.path === 'string' && Number.isFinite(f.size) && typeof f.sha256 === 'string';
+      });
       files.sort(function (a, b) { return a.size - b.size; });
       m.files = files.map(function (f) {
         return Object.assign({}, f, { sizeText: sizeText(f.size), url: fileUrl(m.id, f.path) });
