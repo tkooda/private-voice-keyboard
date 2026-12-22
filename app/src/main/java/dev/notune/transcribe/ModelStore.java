@@ -71,12 +71,34 @@ public final class ModelStore {
 
     /**
      * Selects an imported model; null or "" clears the selection. The typed
-     * language of the model becomes the one of the engine.
+     * language of the model becomes the one of the engine. The model selected
+     * before keeps the one of the engine when it has none of its own.
      */
     public static void setActiveModel(Context ctx, String fileName) {
+        String outgoing = activeModel(ctx);
+        String keep = translateToKeep(outgoing, fileName, readConfig(ctx, TRANSLATE_FILE),
+                new File(ctx.getFilesDir(), translateFile(outgoing)).exists(),
+                new File(modelsDir(ctx), outgoing).isFile());
+        if (keep != null) writeConfig(ctx, translateFile(outgoing), keep);
         writeConfig(ctx, ACTIVE_MODEL_FILE, fileName);
         writeConfig(ctx, TRANSLATE_FILE, fileName == null || fileName.isEmpty() ? ""
                 : readConfig(ctx, translateFile(fileName)));
+    }
+
+    /**
+     * What the model {@code outgoing} keeps as its typed language when the
+     * active model changes from it to {@code incoming}: the one of the engine
+     * ({@code engine}, such as "1" of the former Translate to English switch,
+     * kept as "en") when the model has none of its own; null = nothing to
+     * keep, also for a model that is gone ({@code exists} false).
+     */
+    static String translateToKeep(String outgoing, String incoming, String engine,
+            boolean hasOwn, boolean exists) {
+        if (outgoing.isEmpty() || outgoing.equals(incoming) || engine.isEmpty()
+                || hasOwn || !exists) {
+            return null;
+        }
+        return Languages.typedTarget(engine);
     }
 
     /**
