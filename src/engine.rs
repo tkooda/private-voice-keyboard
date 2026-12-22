@@ -564,7 +564,16 @@ pub fn ensure_loaded_from_thread(
             drop(state);
 
             let result = if let Ok(mut env) = jvm.attach_current_thread() {
-                do_load(&mut env, target_ref.as_obj())
+                // A panic must still end the load: waiters loop while Loading.
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    do_load(&mut env, target_ref.as_obj())
+                }))
+                .unwrap_or_else(|_| {
+                    log::error!("model load panicked; reporting as error");
+                    let msg = "model failed to load".to_string();
+                    notify_status(&mut env, target_ref.as_obj(), &format!("Error: {}", msg));
+                    Err(msg)
+                })
             } else {
                 Err("Failed to attach JNI thread".to_string())
             };
