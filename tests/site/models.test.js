@@ -105,3 +105,35 @@ test('The size text of a card becomes the exact size of the file behind Download
   await openFiles(app, m);
   assert.equal(m.sizeText, Fit.sizeText(900));
 });
+
+test('The Parameters filter supports under and at-least ranges', async () => {
+  const app = await load(['a-Q4_K_M.gguf'], []); // 6e8 parameters
+  const n = (v) => { app.setParams({ target: { value: v } }); return app.filtered.length; };
+  assert.equal(n(''), 1);
+  assert.equal(n('-300000000'), 0);
+  assert.equal(n('-1000000000'), 1);
+  assert.equal(n('-3000000000'), 1);
+  assert.equal(n('3000000000-'), 0);
+  app.all[0].params = 3e9;
+  assert.equal(n('3000000000-'), 1);
+  assert.equal(n('-3000000000'), 0);
+});
+
+test('The Download size filter uses the estimate, then the exact size', async () => {
+  const app = await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [entry('a-Q4_K_M.gguf', 900e6), entry('b-Q8_0.gguf', 700)]);
+  const m = app.all[0];
+  const est = Fit.estimateSize(6e8, 'a-Q4_K_M.gguf');
+  assert.equal(m.dlSize, est);
+  const n = (v) => { app.setDl({ target: { value: v } }); return app.filtered.length; };
+  const band = (lo, hi) => (est >= lo && est < hi ? 1 : 0);
+  assert.equal(n('-314572800'), band(0, 300 * 2 ** 20));
+  assert.equal(n('314572800-1073741824'), band(300 * 2 ** 20, 2 ** 30));
+  assert.equal(n('1073741824-2147483648'), band(2 ** 30, 2 ** 31));
+  assert.equal(n('2147483648-'), band(2 ** 31, Infinity));
+  await openFiles(app, m);
+  assert.equal(m.dlSize, 900e6);
+  assert.equal(n('314572800-1073741824'), 1);
+  assert.equal(n('-314572800'), 0);
+  m.dlSize = 0;
+  assert.equal(n('2147483648-'), 0);
+});

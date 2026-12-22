@@ -122,6 +122,15 @@
     return q || (m ? m[1] : '');
   }
 
+  // A filter range "min-max" in a select value: min is included, max is not,
+  // and an empty end is open. An empty range allows all; an unknown value
+  // (0) never passes a range.
+  function inRange(v, range) {
+    if (!range) return true;
+    var ends = range.split('-');
+    return !!v && (!ends[0] || v >= Number(ends[0])) && (!ends[1] || v < Number(ends[1]));
+  }
+
   // "<label> - <QUANT> - <size>" for a file of a model. The label comes from
   // the size among the sizes of all files of the model (0 = unknown); a model
   // with one file has no label.
@@ -197,8 +206,11 @@
       if (m.rec && !m.files.length) m.showFiles = false;
       if (!m.rec) m.error = 'No .gguf file found in this repository.';
       // The exact size of the file behind Download replaces the estimate in
-      // the size pill; the order and the filter keep the estimate.
-      if (file) m.sizeText = file.sizeText;
+      // the size pill and the download size filter; the order keeps the estimate.
+      if (file) {
+        m.sizeText = file.sizeText;
+        m.dlSize = file.size;
+      }
       var cls = file ? Fit.sizeClass(Fit.memoryOf(file.size), ram) : '';
       if (cls) {
         m.sizeCls = cls;
@@ -223,7 +235,8 @@
         error: '',
         q: '',
         lang: '',
-        size: 0,
+        params: '',
+        dl: '',
         source: '',
         kind: '',
         showAll: false,
@@ -291,6 +304,7 @@
               m.sizeCls = m.fit;
               m.sizePill = Fit.sizePill(m.fit);
               m.sizeText = size ? '~' + Fit.sizeText(size) : '';
+              m.dlSize = size;
               var est = m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); });
               m.mainText = choiceText(m.file, size, m.sizeText, est);
               m.speedCls = Fit.speedClass(m.params, m.streaming, dev.bench, cal);
@@ -322,7 +336,8 @@
             if (m.unsupported && !self.showAll) return false;
             if (!Fit.fitsFilter(self.fits, m.fit)) return false;
             if (self.lang && m.langs.indexOf(self.lang) < 0) return false;
-            if (self.size && !(m.params && m.params < self.size)) return false;
+            if (!inRange(m.params, self.params)) return false;
+            if (!inRange(m.dlSize, self.dl)) return false;
             if (self.source === 'official' && !m.official) return false;
             if (self.source === 'community' && m.official) return false;
             if (self.kind === 'streaming' && !m.streaming) return false;
@@ -345,7 +360,8 @@
 
         setQ: function (e) { this.q = e.target.value; this.limit = PAGE; },
         setLang: function (e) { this.lang = e.target.value; this.limit = PAGE; },
-        setSize: function (e) { this.size = Number(e.target.value) || 0; this.limit = PAGE; },
+        setParams: function (e) { this.params = e.target.value; this.limit = PAGE; },
+        setDl: function (e) { this.dl = e.target.value; this.limit = PAGE; },
         setSource: function (e) { this.source = e.target.value; this.limit = PAGE; },
         setKind: function (e) { this.kind = e.target.value; this.limit = PAGE; },
         setShowAll: function (e) { this.showAll = e.target.checked; this.limit = PAGE; },

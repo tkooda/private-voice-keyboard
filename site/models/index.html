@@ -65,12 +65,22 @@
         </template>
       </select>
     </label>
-    <label>Size
-      <select @change="setSize">
+    <label>Parameters
+      <select @change="setParams">
         <option value="">Any</option>
-        <option value="300000000">Under 300M parameters</option>
-        <option value="1000000000">Under 1B parameters</option>
-        <option value="3000000000">Under 3B parameters</option>
+        <option value="-300000000">Under 300M parameters</option>
+        <option value="-1000000000">Under 1B parameters</option>
+        <option value="-3000000000">Under 3B parameters</option>
+        <option value="3000000000-">3B or more parameters</option>
+      </select>
+    </label>
+    <label>Download size
+      <select @change="setDl">
+        <option value="">Any</option>
+        <option value="-314572800">Under 300 MB</option>
+        <option value="314572800-1073741824">300 MB to 1 GB</option>
+        <option value="1073741824-2147483648">1 to 2 GB</option>
+        <option value="2147483648-">Over 2 GB</option>
       </select>
     </label>
     <label>Source
