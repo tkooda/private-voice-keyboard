@@ -91,9 +91,16 @@ public class RustInputMethodService extends InputMethodService {
     // App the current recording is for: its text is typed only there.
     private String recordPackage = null;
     private TextRules textRules;
+    // "Keep listening when you switch apps" was on when the current or last
+    // recording started: it goes on while the keyboard is hidden, in
+    // ListeningService, and its text waits for its app (Dictation.dropPending).
+    private boolean keepListening = false;
+    private boolean listeningServiceOn = false;
     // Live dictation text and the keys that edit it, in the editor's connection.
+    // While listening on in another app, its fields get no live text.
     private final Dictation dictation = new Dictation(this, this::getCurrentInputConnection,
-            () -> inputActive, this::rules);
+            () -> inputActive && (!keepListening || Dictation.sameApp(recordPackage, editorPackage)),
+            this::rules);
 
     @Override
     public void onCreate() {
@@ -107,6 +114,10 @@ public class RustInputMethodService extends InputMethodService {
             // Native may be unavailable (e.g. wrong-ABI emulator); don't crash the IME.
             Log.e(TAG, "Error in initNative", t);
         }
+        // The Stop action of the listening notification: the same as the mic tap that stops.
+        ListeningService.onStop = () -> mainHandler.post(() -> {
+            if (isRecording) finishCapture();
+        });
     }
 
     @Override
@@ -322,6 +333,12 @@ public class RustInputMethodService extends InputMethodService {
         super.onWindowShown();
         boolean wasVisible = windowVisible;
         windowVisible = true;
+        if (isRecording) {
+            // Still listening from before the keyboard hid ("Keep listening
+            // when you switch apps"): show the recording look again.
+            updateRecordButtonUI(true);
+            return;
+        }
         if (wasVisible) {
             // Not a real hidden -> shown transition (e.g. a cursor tap in the
             // text area); never auto-start a recording from here.
@@ -348,6 +365,9 @@ public class RustInputMethodService extends InputMethodService {
     public void onWindowHidden() {
         super.onWindowHidden();
         windowVisible = false;
+        // "Keep listening when you switch apps": the recording and the paused
+        // audio go on; the text waits for the app of the recording.
+        if (isRecording && keepListening) return;
         if (isRecording) {
             // Discard the recording when the keyboard hides.
             try {
@@ -427,7 +447,18 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     private void updateRecordButtonUI(boolean recording) {
+        if (recording && !isRecording) {
+            keepListening = ModelStore.hasMarker(this, ListeningService.KEEP_LISTENING);
+        }
         isRecording = recording;
+        // Started while the keyboard is on screen, as Android requires.
+        if (recording && keepListening && !listeningServiceOn) {
+            ListeningService.start(this);
+            listeningServiceOn = true;
+        } else if (!recording && listeningServiceOn) {
+            ListeningService.stop(this);
+            listeningServiceOn = false;
+        }
         // Keep the screen awake while recording so it never sleeps mid-capture
         // and cuts the recording short. Cleared automatically once we stop.
         if (inputView != null) {
@@ -453,6 +484,8 @@ public class RustInputMethodService extends InputMethodService {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        ListeningService.onStop = null;
+        if (listeningServiceOn) ListeningService.stop(this);
         if (nativeReady) cleanupNative(this);
         releaseAudioFocus();
     }
@@ -617,10 +650,10 @@ public class RustInputMethodService extends InputMethodService {
     private void flushPendingText() {
         if (pendingCommitText == null) return;
         EditorInfo info = getCurrentInputEditorInfo();
+        long now = android.os.SystemClock.elapsedRealtime();
         if (!Dictation.mayFlushPending(pendingPackage, pendingAt,
-                info != null ? info.packageName : null,
-                android.os.SystemClock.elapsedRealtime())) {
-            pendingCommitText = null;
+                info != null ? info.packageName : null, now, keepListening)) {
+            if (Dictation.dropPending(pendingAt, now, keepListening)) pendingCommitText = null;
             return;
         }
         InputConnection ic = getCurrentInputConnection();

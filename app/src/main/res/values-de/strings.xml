@@ -51,6 +51,10 @@
     <string name="setting_select_transcription_desc">Text nach dem Diktat markieren</string>
     <string name="setting_pause_audio">Anderes Audio pausieren</string>
     <string name="setting_pause_audio_desc">Während du diktierst</string>
+    <string name="setting_keep_listening">Weiter zuh\u00f6ren beim App-Wechsel</string>
+    <string name="setting_keep_listening_desc">Diktiere weiter, nachdem du die App verl\u00e4sst. Der Text kommt dorthin, wo du begonnen hast.</string>
+    <string name="listening_notification">H\u00f6rt zu</string>
+    <string name="listening_stop">Stopp</string>
     <string name="setting_auto_stop_title">Auto-Stopp bei Stille</string>
     <string name="setting_auto_stop_keyboard_desc">In der Tastatur</string>
     <string name="setting_auto_stop_other_desc">Spracheingabe in anderen Apps</string>

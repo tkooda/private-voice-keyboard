@@ -51,6 +51,10 @@
     <string name="setting_select_transcription_desc">Destacar o texto após o ditado</string>
     <string name="setting_pause_audio">Pausar outros áudios</string>
     <string name="setting_pause_audio_desc">Enquanto você dita</string>
+    <string name="setting_keep_listening">Continuar ouvindo ao trocar de app</string>
+    <string name="setting_keep_listening_desc">Continue ditando depois de sair do app. O texto volta para onde voc\u00ea come\u00e7ou.</string>
+    <string name="listening_notification">Ouvindo</string>
+    <string name="listening_stop">Parar</string>
     <string name="setting_auto_stop_title">Parada automática após silêncio</string>
     <string name="setting_auto_stop_keyboard_desc">No teclado</string>
     <string name="setting_auto_stop_other_desc">Entrada de voz em outros apps</string>

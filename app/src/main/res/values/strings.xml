@@ -58,6 +58,10 @@
 
     <string name="setting_pause_audio">Pause other audio</string>
     <string name="setting_pause_audio_desc">While you dictate</string>
+    <string name="setting_keep_listening">Keep listening when you switch apps</string>
+    <string name="setting_keep_listening_desc">Keep dictating after you leave the app. Text goes back to where you started.</string>
+    <string name="listening_notification">Listening</string>
+    <string name="listening_stop">Stop</string>
 
     <string name="setting_auto_stop_title">Auto-stop after silence</string>
     <string name="setting_auto_stop_keyboard_desc">In the keyboard</string>

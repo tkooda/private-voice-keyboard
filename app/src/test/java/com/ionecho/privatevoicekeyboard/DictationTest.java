@@ -280,11 +280,32 @@ public class DictationTest {
 
     @Test
     public void pendingTextGoesOnlyToTheSameAppSoonAfter() {
-        assertTrue(Dictation.mayFlushPending("org.chat", 1000, "org.chat", 1000 + Dictation.PENDING_TEXT_MS));
-        assertFalse(Dictation.mayFlushPending("org.chat", 1000, "org.bank", 1001));
-        assertFalse(Dictation.mayFlushPending("org.chat", 1000, "org.chat", 1001 + Dictation.PENDING_TEXT_MS));
-        assertFalse(Dictation.mayFlushPending(null, 1000, "org.chat", 1001));
-        assertFalse(Dictation.mayFlushPending("org.chat", 1000, null, 1001));
+        assertTrue(Dictation.mayFlushPending("org.chat", 1000, "org.chat", 1000 + Dictation.PENDING_TEXT_MS, false));
+        assertFalse(Dictation.mayFlushPending("org.chat", 1000, "org.bank", 1001, false));
+        assertFalse(Dictation.mayFlushPending("org.chat", 1000, "org.chat", 1001 + Dictation.PENDING_TEXT_MS, false));
+        assertFalse(Dictation.mayFlushPending(null, 1000, "org.chat", 1001, false));
+        assertFalse(Dictation.mayFlushPending("org.chat", 1000, null, 1001, false));
+        assertFalse(Dictation.mayFlushPending("org.chat", 1000, "org.chat", 999, false));
+    }
+
+    @Test
+    public void pendingTextIsDroppedAtAnotherAppsFieldWithKeepListeningOff() {
+        assertTrue(Dictation.dropPending(1000, 1001, false));
+        assertTrue(Dictation.dropPending(1000, 1000 + Dictation.KEEP_LISTENING_PENDING_MS, false));
+    }
+
+    @Test
+    public void keepListeningKeepsPendingTextTenMinutesForItsOwnApp() {
+        long tenMinutes = Dictation.KEEP_LISTENING_PENDING_MS;
+        assertEquals(600_000, tenMinutes);
+        assertTrue(Dictation.mayFlushPending("org.chat", 1000, "org.chat", 1001 + Dictation.PENDING_TEXT_MS, true));
+        assertTrue(Dictation.mayFlushPending("org.chat", 1000, "org.chat", 1000 + tenMinutes, true));
+        assertFalse(Dictation.mayFlushPending("org.chat", 1000, "org.chat", 1001 + tenMinutes, true));
+        // Never into another app's field, but kept for the return.
+        assertFalse(Dictation.mayFlushPending("org.chat", 1000, "org.bank", 1001, true));
+        assertFalse(Dictation.dropPending(1000, 1001, true));
+        assertFalse(Dictation.dropPending(1000, 1000 + tenMinutes, true));
+        assertTrue(Dictation.dropPending(1000, 1001 + tenMinutes, true));
     }
 
     @Test

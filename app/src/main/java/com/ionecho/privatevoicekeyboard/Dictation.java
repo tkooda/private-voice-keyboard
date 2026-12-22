@@ -371,6 +371,8 @@ final class Dictation {
 
     /** How long text kept for a field that lost focus may still be typed. */
     static final long PENDING_TEXT_MS = 60_000;
+    /** The same with "Keep listening when you switch apps" on. */
+    static final long KEEP_LISTENING_PENDING_MS = 10 * 60_000;
 
     /**
      * Whether text kept when its field lost focus may go into the field now
@@ -378,9 +380,23 @@ final class Dictation {
      * app's field (a password or search box) much later.
      */
     static boolean mayFlushPending(String pendingPackage, long pendingAt,
-            String packageName, long now) {
+            String packageName, long now, boolean keepListening) {
         return sameApp(pendingPackage, packageName)
-                && now - pendingAt >= 0 && now - pendingAt <= PENDING_TEXT_MS;
+                && !pendingExpired(pendingAt, now, keepListening);
+    }
+
+    /**
+     * Whether text kept when its field lost focus must be dropped when a
+     * field it may not go into is focused. With "Keep listening when you
+     * switch apps" on, a field of another app keeps it until it expires.
+     */
+    static boolean dropPending(long pendingAt, long now, boolean keepListening) {
+        return !keepListening || pendingExpired(pendingAt, now, true);
+    }
+
+    private static boolean pendingExpired(long pendingAt, long now, boolean keepListening) {
+        return now - pendingAt < 0 || now - pendingAt
+                > (keepListening ? KEEP_LISTENING_PENDING_MS : PENDING_TEXT_MS);
     }
 
     /** Whether text meant for app {@code target} may go into a field of app {@code packageName}. */

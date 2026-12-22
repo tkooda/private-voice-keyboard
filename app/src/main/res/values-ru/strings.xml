@@ -51,6 +51,10 @@
     <string name="setting_select_transcription_desc">Выделять текст после диктовки</string>
     <string name="setting_pause_audio">Приостанавливать другое аудио</string>
     <string name="setting_pause_audio_desc">Пока вы диктуете</string>
+    <string name="setting_keep_listening">\u0421\u043b\u0443\u0448\u0430\u0442\u044c \u043f\u0440\u0438 \u0441\u043c\u0435\u043d\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f</string>
+    <string name="setting_keep_listening_desc">\u0414\u0438\u043a\u0442\u0443\u0439\u0442\u0435 \u0434\u0430\u043b\u044c\u0448\u0435 \u043f\u043e\u0441\u043b\u0435 \u0432\u044b\u0445\u043e\u0434\u0430 \u0438\u0437 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f. \u0422\u0435\u043a\u0441\u0442 \u0432\u0435\u0440\u043d\u0451\u0442\u0441\u044f \u0442\u0443\u0434\u0430, \u0433\u0434\u0435 \u0432\u044b \u043d\u0430\u0447\u0430\u043b\u0438.</string>
+    <string name="listening_notification">\u0421\u043b\u0443\u0448\u0430\u044e</string>
+    <string name="listening_stop">\u0421\u0442\u043e\u043f</string>
     <string name="setting_auto_stop_title">Автостоп при тишине</string>
     <string name="setting_auto_stop_keyboard_desc">В клавиатуре</string>
     <string name="setting_auto_stop_other_desc">Голосовой ввод в других приложениях</string>

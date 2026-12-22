@@ -1,8 +1,11 @@
 package com.ionecho.privatevoicekeyboard;
 
+import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -88,6 +91,9 @@ public class SettingsActivity extends AppCompatActivity {
                 "auto_record_off", true);
         addOnOffRow(R.string.setting_pause_audio, R.string.setting_pause_audio_desc,
                 "pause_audio_off", true);
+        // Default OFF. Its notification needs the permission on Android 13+.
+        addOnOffRow(R.string.setting_keep_listening, R.string.setting_keep_listening_desc,
+                ListeningService.KEEP_LISTENING, false, this::askNotifications);
 
         addHeader(R.string.settings_text);
         addRow(R.string.setting_first_letter, R.string.setting_first_letter_desc,
@@ -160,6 +166,12 @@ public class SettingsActivity extends AppCompatActivity {
      * setting off; otherwise it turns it on.
      */
     private void addOnOffRow(int titleRes, int descRes, String marker, boolean defaultOn) {
+        addOnOffRow(titleRes, descRes, marker, defaultOn, null);
+    }
+
+    /** The same; {@code onTurnOn} runs when the user picks On. */
+    private void addOnOffRow(int titleRes, int descRes, String marker, boolean defaultOn,
+            Runnable onTurnOn) {
         addRow(titleRes, descRes,
                 () -> getString(isOn(marker, defaultOn)
                         ? R.string.setting_on : R.string.setting_off),
@@ -167,7 +179,18 @@ public class SettingsActivity extends AppCompatActivity {
                         new CharSequence[] {getString(R.string.setting_on),
                                 getString(R.string.setting_off)},
                         isOn(marker, defaultOn) ? 0 : 1,
-                        which -> ModelStore.setMarker(this, marker, (which == 0) != defaultOn)));
+                        which -> {
+                            ModelStore.setMarker(this, marker, (which == 0) != defaultOn);
+                            if (which == 0 && onTurnOn != null) onTurnOn.run();
+                        }));
+    }
+
+    private void askNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 0);
+        }
     }
 
     private boolean isOn(String marker, boolean defaultOn) {
