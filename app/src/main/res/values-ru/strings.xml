@@ -149,6 +149,7 @@
     <string name="models_delete_size">Освободится %1$s.</string>
     <string name="models_delete_ok">Удалить</string>
     <string name="models_original">Импортировано. Исходный файл \"%2$s\" (%1$s) можно безопасно удалить.</string>
+    <string name="models_original_dismiss">\u0421\u043a\u0440\u044b\u0442\u044c</string>
     <string name="models_original_delete_title">Удалить \"%1$s\"?</string>
     <string name="models_original_not_deleted">Не удалось удалить файл.</string>
     <string name="model_speed">%1$d слов/с (%2$sx обычной речи)</string>

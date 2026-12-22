@@ -143,6 +143,7 @@
     <string name="models_delete_size">%1$s werden freigegeben.</string>
     <string name="models_delete_ok">Löschen</string>
     <string name="models_original">Importiert. Die Originaldatei \"%2$s\" (%1$s) kann gefahrlos gelöscht werden.</string>
+    <string name="models_original_dismiss">Ausblenden</string>
     <string name="models_original_delete_title">\"%1$s\" löschen?</string>
     <string name="models_original_not_deleted">Die Datei kann nicht gelöscht werden.</string>
     <string name="model_speed">%1$d Wörter/s (%2$sx normales Sprechtempo)</string>

@@ -146,6 +146,7 @@
     <string name="models_delete_size">%1$s seront libérés.</string>
     <string name="models_delete_ok">Supprimer</string>
     <string name="models_original">Importé. Vous pouvez supprimer sans risque le fichier d\'origine \"%2$s\" de %1$s.</string>
+    <string name="models_original_dismiss">Ignorer</string>
     <string name="models_original_delete_title">Supprimer \"%1$s\" ?</string>
     <string name="models_original_not_deleted">Impossible de supprimer le fichier.</string>
     <string name="model_speed">%1$d mots/s (%2$sx le débit de parole normal)</string>

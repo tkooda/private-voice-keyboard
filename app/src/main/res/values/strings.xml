@@ -154,6 +154,7 @@
     <string name="models_delete_ok">Delete</string>
     <!-- The note under a model row after its import, and its Delete -->
     <string name="models_original">Imported. It is safe to delete the %1$s original \"%2$s\" file.</string>
+    <string name="models_original_dismiss">Dismiss</string>
     <string name="models_original_delete_title">Delete \"%1$s\"?</string>
     <string name="models_original_not_deleted">Can\'t delete the file.</string>
     <!-- Speed and Accuracy lines of a model test (ModelTest) -->

@@ -146,6 +146,7 @@
     <string name="models_delete_size">Verranno liberati %1$s.</string>
     <string name="models_delete_ok">Elimina</string>
     <string name="models_original">Importato. Puoi eliminare in sicurezza il file originale \"%2$s\" da %1$s.</string>
+    <string name="models_original_dismiss">Nascondi</string>
     <string name="models_original_delete_title">Eliminare \"%1$s\"?</string>
     <string name="models_original_not_deleted">Impossibile eliminare il file.</string>
     <string name="model_speed">%1$d parole/s (%2$sx il parlato normale)</string>

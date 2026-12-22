@@ -578,6 +578,8 @@ public class MainActivity extends AppCompatActivity {
         delete.setVisibility(original.deletable && canWrite(original.uri)
                 ? View.VISIBLE : View.GONE);
         delete.setOnClickListener(v -> confirmDeleteOriginal(original, size));
+        row.findViewById(R.id.btn_model_original_dismiss).setOnClickListener(
+                v -> ModelJobs.dismissOriginal(original));
     }
 
     /**

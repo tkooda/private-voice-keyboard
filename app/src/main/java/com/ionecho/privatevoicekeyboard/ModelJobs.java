@@ -119,6 +119,13 @@ final class ModelJobs {
         return original != null && original.model.equals(fileName) ? original : null;
     }
 
+    /** The Dismiss of the note: the note goes and the original stays; it does not come back. */
+    static void dismissOriginal(Original doc) {
+        if (original != doc) return;
+        original = null;
+        changed();
+    }
+
     /** The phase of the import; NONE when there is no import row. */
     static int phase() {
         return phase;
