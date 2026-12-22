@@ -195,7 +195,7 @@
         <item>Too big</item>
     </string-array>
     <string name="model_retest">Re-test</string>
-    <string name="model_testing">Testing model speed + accuracy...</string>
+    <string name="model_testing">Testing speed + accuracy...</string>
     <string name="model_test_no_memory">Not enough memory to test</string>
     <string name="model_cant_load">Can\'t load this model</string>
     <!-- No model available (F-Droid builds start without one) -->

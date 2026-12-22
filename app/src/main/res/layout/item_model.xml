@@ -485,11 +485,16 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:maxLines="1"
+                android:ellipsize="end"
                 android:textAppearance="?attr/textAppearanceBodyMedium"/>
 
             <TextView
                 android:id="@+id/txt_model_status_value"
                 android:layout_width="wrap_content"
+                android:minEms="3"
+                android:gravity="end"
+                android:fontFeatureSettings="tnum"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
