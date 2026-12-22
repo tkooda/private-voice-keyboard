@@ -1,5 +1,13 @@
-- New Setup card and Your models card on the main screen; settings moved to a Settings screen
-- Model import with checks and a test of speed and accuracy
-- Auto-stop after a chosen silence time
-- The voice panel for other apps now looks like the keyboard, with a text preview and Done
-- The mic shows its state in color and the sound level as a ring
+New in v0.0.2:
+
+- Setup card shows only the next step.
+- Simpler Settings screen with one model section.
+- Model list shows size, speed and accuracy for each model.
+- Import a model file and test it before use.
+- Auto-stop after silence.
+- Language and translation options.
+- Keyboard status and colors.
+- Panel to use voice input in other apps.
+- "Try it" box to test the keyboard inside the app.
+- Many fixes for live dictation and keyboard switching.
+
