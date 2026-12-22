@@ -1,6 +1,7 @@
 package dev.notune.transcribe;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 import java.util.Locale;
 
@@ -24,6 +25,42 @@ public class ModelImportTest {
     @After
     public void tearDown() {
         Locale.setDefault(locale);
+    }
+
+    @Test
+    public void fileNameKeepsAGgufName() {
+        assertEquals("model.gguf", ModelImport.fileName("model.gguf"));
+        assertEquals("Model-Q4_K_M.GGUF", ModelImport.fileName("Model-Q4_K_M.GGUF"));
+        assertEquals("my model (1).gguf", ModelImport.fileName("my model (1).gguf"));
+        assertEquals(".hidden.gguf", ModelImport.fileName(".hidden.gguf"));
+    }
+
+    @Test
+    public void fileNameKeepsTheLastPathSegment() {
+        assertEquals("x.gguf", ModelImport.fileName("../x.gguf"));
+        assertEquals("x.gguf", ModelImport.fileName("../../files/x.gguf"));
+        assertEquals("b.gguf", ModelImport.fileName("/sdcard/Download/b.gguf"));
+    }
+
+    @Test
+    public void fileNameRejectsWhatIsNotASafeGgufName() {
+        assertNull(ModelImport.fileName(null));
+        assertNull(ModelImport.fileName(""));
+        assertNull(ModelImport.fileName("notes.txt"));
+        assertNull(ModelImport.fileName("model.gguf.part"));
+        assertNull(ModelImport.fileName("dir/"));
+        // Empty stem.
+        assertNull(ModelImport.fileName(".gguf"));
+        assertNull(ModelImport.fileName("dir/.GGUF"));
+        // Backslash, "..", control characters.
+        assertNull(ModelImport.fileName("..\\x.gguf"));
+        assertNull(ModelImport.fileName("a\\b.gguf"));
+        assertNull(ModelImport.fileName("x..gguf"));
+        assertNull(ModelImport.fileName("a..b.gguf"));
+        assertNull(ModelImport.fileName("a\nb.gguf"));
+        assertNull(ModelImport.fileName("a\u0000b.gguf"));
+        assertNull(ModelImport.fileName("a\u007fb.gguf"));
+        assertNull(ModelImport.fileName("a\u0085b.gguf"));
     }
 
     @Test

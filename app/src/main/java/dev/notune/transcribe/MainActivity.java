@@ -542,10 +542,10 @@ public class MainActivity extends AppCompatActivity {
     private void onModelPicked(Uri uri) {
         if (uri == null) return;
 
-        String name = queryDisplayName(uri);
+        String name = ModelImport.fileName(queryDisplayName(uri));
         long size = querySize(uri);
 
-        if (name == null || !ModelStore.isGguf(name)) {
+        if (name == null) {
             new MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.models_import_bad_title)
                     .setMessage(R.string.models_import_bad_body)
@@ -615,6 +615,7 @@ public class MainActivity extends AppCompatActivity {
         }, "model-import").start();
     }
 
+    /** The display name the provider reports for a document, or null. */
     private String queryDisplayName(Uri uri) {
         try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
             if (c != null && c.moveToFirst()) {
@@ -624,7 +625,7 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception e) {
             Log.w(TAG, "Failed to query display name", e);
         }
-        return uri.getLastPathSegment();
+        return null;
     }
 
     private long querySize(Uri uri) {
