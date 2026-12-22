@@ -1,0 +1,5 @@
+- New Setup card and Your models card on the main screen; settings moved to a Settings screen
+- Model import with checks and a test of speed and accuracy
+- Auto-stop after a chosen silence time
+- The voice panel for other apps now looks like the keyboard, with a text preview and Done
+- The mic shows its state in color and the sound level as a ring
