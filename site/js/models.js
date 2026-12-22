@@ -132,6 +132,7 @@
       langNames: names,
       langText: names.length > 8 ? names.slice(0, 8).join(', ') + ' and ' + (names.length - 8) + ' more' : names.join(', '),
       search: (m.id + ' ' + m.arch + ' ' + m.license + ' ' + m.langs.join(' ') + ' ' + names.join(' ')).toLowerCase(),
+      showFiles: m.ggufs.length > 1,
       unsupported: false,
       loading: false,
       error: '',
@@ -175,6 +176,7 @@
       if (!m.rec) m.error = 'No .gguf file found in this repository.';
       // The exact size of the file behind Download replaces the estimate in
       // the size pill; the order and the filter keep the estimate.
+      if (file) m.sizeText = file.sizeText;
       var cls = file ? Fit.sizeClass(Fit.memoryOf(file.size), ram) : '';
       if (cls) {
         m.sizeCls = cls;
@@ -261,9 +263,11 @@
             items.forEach(function (m) {
               m.unsupported = !!archs && archs.indexOf(m.arch) < 0;
               // Pills, filter and order use the size estimate (the list has no file sizes).
-              m.fit = Fit.sizeClass(Fit.memoryOf(Fit.estimateSize(m.params, m.file)), dev.ram);
+              var size = Fit.estimateSize(m.params, m.file);
+              m.fit = Fit.sizeClass(Fit.memoryOf(size), dev.ram);
               m.sizeCls = m.fit;
               m.sizePill = Fit.sizePill(m.fit);
+              m.sizeText = size ? Fit.sizeText(size) : '';
               m.speedCls = Fit.speedClass(m.params, m.streaming, dev.bench, cal);
               m.speedPill = Fit.speedPill(m.speedCls);
               m.rank = Fit.rank(m.fit, m.speedCls);

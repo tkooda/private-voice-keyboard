@@ -76,3 +76,19 @@ test('Files picks from its own tree when the tree lacks the file that Download g
   assert.equal(m.rec.path, 'b-Q8_0.gguf');
   assert.equal(m.error, '');
 });
+
+test('A card shows a size text, and Files only for a model with 2 or more files', async () => {
+  const one = (await load(['a-Q4_K_M.gguf'], [])).all[0];
+  assert.equal(one.showFiles, false);
+  assert.equal(one.sizeText, Fit.sizeText(Fit.estimateSize(6e8, 'a-Q4_K_M.gguf')));
+  assert.ok(one.sizeText);
+  const two = (await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [])).all[0];
+  assert.equal(two.showFiles, true);
+});
+
+test('The size text of a card becomes the exact size of the file behind Download', async () => {
+  const app = await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [entry('a-Q4_K_M.gguf', 900), entry('b-Q8_0.gguf', 700)]);
+  const m = app.all[0];
+  await openFiles(app, m);
+  assert.equal(m.sizeText, Fit.sizeText(900));
+});

@@ -120,10 +120,11 @@
         <span class="pill" :class="m.speedCls" x-show="m.speedPill" x-text="m.speedPill"></span>
         <span class="actions">
           <a :href="m.pageUrl">Source</a>
+          <span x-show="m.sizeText" x-text="m.sizeText"></span>
           <a :href="m.fileUrl" class="button">Download</a>
         </span>
       </div>
-      <details @toggle="opened">
+      <details @toggle="opened" x-show="m.showFiles">
         <summary>Files</summary>
         <p class="small" x-show="m.loading">Loading files...</p>
         <p class="small notice" x-show="m.error" x-text="m.error"></p>
