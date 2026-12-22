@@ -286,4 +286,12 @@ public class DictationTest {
         assertFalse(Dictation.mayFlushPending(null, 1000, "org.chat", 1001));
         assertFalse(Dictation.mayFlushPending("org.chat", 1000, null, 1001));
     }
+
+    @Test
+    public void resultGoesOnlyToTheAppOfTheRecording() {
+        assertTrue(Dictation.sameApp("org.chat", "org.chat"));
+        assertFalse(Dictation.sameApp("org.chat", "org.bank"));
+        assertFalse(Dictation.sameApp(null, "org.chat"));
+        assertFalse(Dictation.sameApp("org.chat", null));
+    }
 }

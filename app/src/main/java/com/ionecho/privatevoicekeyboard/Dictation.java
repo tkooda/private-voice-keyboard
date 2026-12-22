@@ -379,8 +379,13 @@ final class Dictation {
      */
     static boolean mayFlushPending(String pendingPackage, long pendingAt,
             String packageName, long now) {
-        return pendingPackage != null && pendingPackage.equals(packageName)
+        return sameApp(pendingPackage, packageName)
                 && now - pendingAt >= 0 && now - pendingAt <= PENDING_TEXT_MS;
+    }
+
+    /** Whether text meant for app {@code target} may go into a field of app {@code packageName}. */
+    static boolean sameApp(String target, String packageName) {
+        return target != null && target.equals(packageName);
     }
 
     /**

@@ -88,6 +88,8 @@ public class RustInputMethodService extends InputMethodService {
     private long pendingAt = 0;
     // App of the last focused text field.
     private String editorPackage = null;
+    // App the current recording is for: its text is typed only there.
+    private String recordPackage = null;
     private TextRules textRules;
     // Live dictation text and the keys that edit it, in the editor's connection.
     private final Dictation dictation = new Dictation(this, this::getCurrentInputConnection,
@@ -227,6 +229,7 @@ public class RustInputMethodService extends InputMethodService {
                         audioPauser.request(this);
                         pauseAudioActive = true;
                     }
+                    recordPackage = editorPackage;
                     startRecording(autoStopMillis());
                     updateRecordButtonUI(true);
                 }
@@ -334,6 +337,7 @@ public class RustInputMethodService extends InputMethodService {
                     audioPauser.request(this);
                     pauseAudioActive = true;
                 }
+                recordPackage = editorPackage;
                 startRecording(autoStopMillis());
                 updateRecordButtonUI(true);
             }
@@ -560,15 +564,16 @@ public class RustInputMethodService extends InputMethodService {
                 return;
             }
             InputConnection ic = getCurrentInputConnection();
-            if (inputActive && ic != null) {
+            if (inputActive && ic != null && Dictation.sameApp(recordPackage, editorPackage)) {
                 commitTranscribedText(ic, committed);
             } else {
-                // No editor is focused right now (common on long transcribes where
-                // a web field in Firefox/Gemini dropped focus while we processed
-                // audio). Committing now would be silently dropped, so defer the
-                // text until a field is focused again instead of losing it.
+                // No editor of the recording's app is focused right now (common on
+                // long transcribes where a web field in Firefox/Gemini dropped focus
+                // while we processed audio, or the user switched apps). Committing
+                // now would be lost or go to another app, so defer the text until
+                // a field of that app is focused again (mayFlushPending).
                 pendingCommitText = committed;
-                pendingPackage = editorPackage;
+                pendingPackage = recordPackage;
                 pendingAt = android.os.SystemClock.elapsedRealtime();
             }
             releaseAudioFocus();
