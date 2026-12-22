@@ -1,0 +1,5 @@
+New in v0.0.12:
+
+- Keep your own keyboard: its mic key uses this app once it is enabled.
+- Setup no longer asks you to switch keyboards.
+- Clearer Setup step names.
