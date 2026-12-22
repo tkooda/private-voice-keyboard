@@ -81,21 +81,20 @@
     <label>Download size
       <select @change="setDl">
         <option value="">Any</option>
-        <option value="-314572800">Under 300 MB</option>
-        <option value="314572800-1073741824">300 MB to 1 GB</option>
-        <option value="1073741824-2147483648">1 to 2 GB</option>
-        <option value="2147483648-">Over 2 GB</option>
+        <option value="314572800">Under 300 MB</option>
+        <option value="1073741824">Under 1 GB</option>
+        <option value="2147483648">Under 2 GB</option>
       </select>
     </label>
     <label>Parameters
       <select @change="setParams">
         <option value="">Any</option>
-        <option value="-300000000">Under 300M parameters</option>
-        <option value="-1000000000">Under 1B parameters</option>
-        <option value="-3000000000">Under 3B parameters</option>
-        <option value="3000000000-">3B or more parameters</option>
+        <option value="300000000">Under 300M parameters</option>
+        <option value="1000000000">Under 1B parameters</option>
+        <option value="3000000000">Under 3B parameters</option>
       </select>
     </label>
+    <label class="check"><input type="checkbox" @change="setStreamOnly"> Streaming only</label>
     <label>Type
       <select @change="setKind">
         <option value="">Any</option>
@@ -112,6 +111,13 @@
     </label>
     <label>Search
       <input type="search" placeholder="Name, type, language" @input="setQ">
+    </label>
+    <label>Sort by
+      <select @change="setOrder">
+        <option value="">Best first</option>
+        <option value="fastest">Fastest</option>
+        <option value="ram">Smallest RAM</option>
+      </select>
     </label>
   </div>
 

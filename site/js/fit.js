@@ -177,20 +177,29 @@ var Fit = (function () {
     return filter === '' || (level >= 0 && level <= Number(filter));
   }
 
-  function level(cls) {
-    var i = CLASSES.indexOf(cls);
-    return i < 0 ? 2 : i < 3 ? 0 : i === 3 ? 1 : 3;
+  // Unknown values (0 or less) sort after known ones.
+  function asc(x, y) {
+    var kx = x > 0, ky = y > 0;
+    return kx && ky ? x - y : kx ? -1 : ky ? 1 : 0;
   }
 
-  // Sort rank: up to Medium (the old Size OK) first, then Large, then an
-  // unknown size, then too big.
-  function rank(size) {
-    return level(size);
+  // A speed class of -1 (unknown) sorts last.
+  function speedAsc(a, b) {
+    return asc(a.speedLevel + 1, b.speedLevel + 1);
   }
 
-  // List order: rank, then downloads.
-  function byFit(a, b) {
-    return a.rank - b.rank || b.downloads - a.downloads;
+  // The comparator of a sort order: 'fastest' (speed class, then the score a
+  // model needs), 'ram' (estimated memory), else best first (more
+  // parameters, then faster class, then smaller download). Ties go to the
+  // more downloaded model.
+  function comparator(order) {
+    return function (a, b) {
+      var d = 0;
+      if (order === 'fastest') d = speedAsc(a, b) || asc(a.speedNeed, b.speedNeed);
+      else if (order === 'ram') d = asc(a.memBytes, b.memBytes);
+      else d = (a.params > 0 && b.params > 0 ? b.params - a.params : asc(a.params, b.params)) || speedAsc(a, b) || asc(a.dlSize, b.dlSize);
+      return d || b.downloads - a.downloads;
+    };
   }
 
   // The text of a file size in binary units, as in the app (MB of 2^20 bytes):
@@ -238,8 +247,7 @@ var Fit = (function () {
     speedPill: speedPill,
     speedPreset: speedPreset,
     levelFilter: levelFilter,
-    rank: rank,
-    byFit: byFit,
+    comparator: comparator,
     sizeText: sizeText,
     showingText: showingText,
     bannerText: bannerText,

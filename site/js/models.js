@@ -122,13 +122,10 @@
     return q || (m ? m[1] : '');
   }
 
-  // A filter range "min-max" in a select value: min is included, max is not,
-  // and an empty end is open. An empty range allows all; an unknown value
-  // (0) never passes a range.
-  function inRange(v, range) {
-    if (!range) return true;
-    var ends = range.split('-');
-    return !!v && (!ends[0] || v >= Number(ends[0])) && (!ends[1] || v < Number(ends[1]));
+  // A limit filter: limit is '' (any) or a number as text; a value passes
+  // when it is known and under the limit.
+  function under(v, limit) {
+    return !limit || (!!v && v < Number(limit));
   }
 
   // "<label> - <QUANT> - <size>" for a file of a model. The label comes from
@@ -241,6 +238,8 @@
         kind: '',
         speed: '',
         memory: '',
+        streamOnly: false,
+        order: '',
         ram: 0,
         banner: '',
         limit: PAGE,
@@ -313,12 +312,13 @@
               m.dlSize = size;
               var est = m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); });
               m.mainText = choiceText(m.file, size, m.sizeText, est);
-              m.speedLevel = Fit.speedLevel(Fit.benchNeeded(m.params, size, m.arch, m.streaming));
+              var need = Fit.benchNeeded(m.params, size, m.arch, m.streaming);
+              m.speedLevel = Fit.speedLevel(need);
+              m.speedNeed = need ? need.ok : 0;
+              m.memBytes = Fit.memoryOf(size);
               m.speedPill = Fit.speedPill(m.speedLevel);
-              m.rank = Fit.rank(m.fit);
               m.memLevel = Fit.memoryLevel(Fit.memoryOf(size), dev.ram);
             });
-            items.sort(Fit.byFit);
             var counts = {};
             items.forEach(function (m) {
               m.langs.forEach(function (c) { if (langName(c)) counts[c] = (counts[c] || 0) + 1; });
@@ -345,15 +345,16 @@
             if (m.unsupported) return false;
             if (!Fit.levelFilter(self.memory, m.memLevel)) return false;
             if (self.lang && m.langs.indexOf(self.lang) < 0) return false;
-            if (!inRange(m.params, self.params)) return false;
-            if (!inRange(m.dlSize, self.dl)) return false;
+            if (!under(m.params, self.params)) return false;
+            if (!under(m.dlSize, self.dl)) return false;
             if (self.source === 'official' && !m.official) return false;
             if (self.source === 'community' && m.official) return false;
+            if (self.streamOnly && !m.streaming) return false;
             if (self.kind === 'streaming' && !m.streaming) return false;
             if (self.kind === 'batch' && m.streaming) return false;
             if (!Fit.levelFilter(self.speed, m.speedLevel)) return false;
             return words.every(function (w) { return m.search.indexOf(w) >= 0; });
-          });
+          }).sort(Fit.comparator(self.order));
         },
 
         get shown() { return this.filtered.slice(0, this.limit); },
@@ -373,6 +374,8 @@
         setSource: function (e) { this.source = e.target.value; this.limit = PAGE; },
         setKind: function (e) { this.kind = e.target.value; this.limit = PAGE; },
         setSpeed: function (e) { this.speed = e.target.value; this.limit = PAGE; },
+        setStreamOnly: function (e) { this.streamOnly = e.target.checked; this.limit = PAGE; },
+        setOrder: function (e) { this.order = e.target.value; this.limit = PAGE; },
         setMemory: function (e) { this.memory = e.target.value; this.limit = PAGE; },
         more: function () { this.limit += PAGE; },
 

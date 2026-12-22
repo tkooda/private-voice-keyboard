@@ -144,24 +144,18 @@ test('memoryLevel uses the device RAM, else 8 GB', () => {
   assert.equal(Fit.levelFilter('3', Fit.memoryLevel(2576980378, 8)), false);
 });
 
-test('rank puts the best fit first', () => {
-  assert.equal(Fit.rank('vsmall'), 0);
-  assert.equal(Fit.rank('small'), 0);
-  assert.equal(Fit.rank('medium'), 0);
-  assert.equal(Fit.rank('large'), 1);
-  assert.equal(Fit.rank(''), 2);
-  assert.equal(Fit.rank('too'), 3);
-});
-
-test('byFit orders by rank, then downloads', () => {
+test('comparator orders best first, fastest and smallest RAM, unknown last', () => {
   const list = [
-    { id: 'a', rank: 3, downloads: 900 },
-    { id: 'b', rank: 0, downloads: 10 },
-    { id: 'c', rank: 1, downloads: 500 },
-    { id: 'd', rank: 0, downloads: 70 },
-    { id: 'e', rank: 2, downloads: 1000 }
+    { id: 'a', params: 0, speedLevel: -1, speedNeed: 0, memBytes: 0, dlSize: 0, downloads: 1 },
+    { id: 'b', params: 2e9, speedLevel: 2, speedNeed: 40, memBytes: 900, dlSize: 700, downloads: 1 },
+    { id: 'c', params: 2e9, speedLevel: 1, speedNeed: 20, memBytes: 800, dlSize: 800, downloads: 1 },
+    { id: 'd', params: 2e9, speedLevel: 1, speedNeed: 15, memBytes: 700, dlSize: 600, downloads: 1 },
+    { id: 'e', params: 5e8, speedLevel: 0, speedNeed: 5, memBytes: 300, dlSize: 200, downloads: 9 }
   ];
-  assert.deepEqual(list.sort(Fit.byFit).map((m) => m.id), ['d', 'b', 'c', 'e', 'a']);
+  const ids = (o) => list.slice().sort(Fit.comparator(o)).map((m) => m.id).join('');
+  assert.equal(ids(''), 'dcbea');
+  assert.equal(ids('fastest'), 'edcba');
+  assert.equal(ids('ram'), 'edcba');
 });
 
 test('showingText', () => {
