@@ -296,8 +296,15 @@ fn reset_if_stale() {
         state = cvar.wait(state).unwrap();
     }
     if config_is_stale() {
+        let mut engine = GLOBAL_ENGINE.lock().unwrap();
+        // A transcription still holds the engine: dropping it now would load
+        // the new model beside it. Keep it; a later call reloads.
+        if engine.as_ref().is_some_and(|e| Arc::strong_count(e) > 1) {
+            log::info!("model settings changed; reload deferred, engine in use");
+            return;
+        }
         log::info!("model settings changed; reloading the engine");
-        *GLOBAL_ENGINE.lock().unwrap() = None;
+        *engine = None;
         *state = LoadState::Idle;
     }
 }
@@ -421,12 +428,24 @@ pub fn is_engine_loaded() -> bool {
 /// load of the previous selection. Call from a background thread.
 pub fn reset() {
     let (lock, cvar) = &*LOAD_STATE;
-    let mut state = lock.lock().unwrap();
-    while *state == LoadState::Loading || *state == LoadState::Testing {
-        state = cvar.wait(state).unwrap();
+    loop {
+        let mut state = lock.lock().unwrap();
+        while *state == LoadState::Loading || *state == LoadState::Testing {
+            state = cvar.wait(state).unwrap();
+        }
+        let mut engine = GLOBAL_ENGINE.lock().unwrap();
+        // Wait while a transcription still holds the engine, so the new
+        // model never loads beside the old one.
+        if engine.as_ref().is_some_and(|e| Arc::strong_count(e) > 1) {
+            drop(engine);
+            drop(state);
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            continue;
+        }
+        *engine = None;
+        *state = LoadState::Idle;
+        return;
     }
-    *GLOBAL_ENGINE.lock().unwrap() = None;
-    *state = LoadState::Idle;
 }
 
 /// Unloads the engine for a model test and keeps every load waiting until
