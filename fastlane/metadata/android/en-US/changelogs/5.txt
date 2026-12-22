@@ -1,0 +1,6 @@
+New in v0.0.5:
+
+- Setup has a separate step to import the downloaded model.
+- The model list and import button show once you have a model.
+- The "Try it" box shows once a model is ready and the keyboard is on.
+- The full app name fits in the title.
