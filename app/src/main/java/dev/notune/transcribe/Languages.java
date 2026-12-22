@@ -60,6 +60,16 @@ final class Languages {
                 && !spoken.trim().equalsIgnoreCase("auto") && indexOf(languages, spoken) < 0;
     }
 
+    /**
+     * The code of the Spoken language setting {@code spoken} in the keyboard
+     * status: its primary subtag in upper case, "DE" for "de-DE"; "" for
+     * Auto ("" or "auto") or a value that is not a language code.
+     */
+    static String statusCode(String spoken) {
+        String language = primary(spoken);
+        return language.matches("[a-z]{2,3}") ? language.toUpperCase(Locale.ROOT) : "";
+    }
+
     /** The name of a code in {@code display}: "German (Germany)" for "de-DE". */
     static String name(String code, Locale display) {
         String name = locale(code).getDisplayName(display);

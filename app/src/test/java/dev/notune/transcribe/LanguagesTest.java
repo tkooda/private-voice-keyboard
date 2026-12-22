@@ -109,4 +109,26 @@ public class LanguagesTest {
         assertEquals("de", Languages.typedTarget(" de \n"));
         assertEquals("pt-BR", Languages.typedTarget("pt-BR"));
     }
+
+    @Test
+    public void statusCode() {
+        assertEquals("DE", Languages.statusCode("de-DE"));
+        assertEquals("EN", Languages.statusCode(" en_GB\n"));
+        assertEquals("PT", Languages.statusCode("pt-BR"));
+        assertEquals("FR", Languages.statusCode("fr"));
+        assertEquals("YUE", Languages.statusCode("yue"));
+        // Auto has no code.
+        assertEquals("", Languages.statusCode(""));
+        assertEquals("", Languages.statusCode(null));
+        assertEquals("", Languages.statusCode("auto"));
+        assertEquals("", Languages.statusCode("AUTO"));
+        // Malformed values have none.
+        assertEquals("", Languages.statusCode("-DE"));
+        assertEquals("", Languages.statusCode("d"));
+        assertEquals("", Languages.statusCode("deutsch"));
+        assertEquals("", Languages.statusCode("12-DE"));
+        assertEquals("", Languages.statusCode("de DE"));
+        assertEquals("", Languages.statusCode("x!y"));
+        assertEquals("", Languages.statusCode("\u00e4\u00e4"));
+    }
 }
