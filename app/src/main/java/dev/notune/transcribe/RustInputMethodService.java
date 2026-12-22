@@ -261,7 +261,7 @@ public class RustInputMethodService extends InputMethodService {
                 }
 
                 if (!isRecording && !ModelStore.hasAnyModel(this)) {
-                    startActivity(new Intent(this, ModelsActivity.class)
+                    startActivity(new Intent(this, MainActivity.class)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     return;
                 }

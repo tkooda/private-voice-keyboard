@@ -3,7 +3,7 @@
 //! The engine is a process-wide singleton behind `Arc<Mutex<..>>`: a
 //! transcribe.cpp session may only be used by one thread at a time, which the
 //! mutex guarantees. Model selection is read from marker files in filesDir
-//! (written by `ModelsActivity`): the selected imported GGUF. With none
+//! (written by `MainActivity`): the selected imported GGUF. With none
 //! selected, the engine stays unloaded.
 
 use once_cell::sync::Lazy;

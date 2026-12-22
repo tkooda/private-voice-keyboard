@@ -40,13 +40,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Speech model management -->
-        <activity
-            android:name=".ModelsActivity"
-            android:label="@string/models_title"
-            android:configChanges="orientation|keyboardHidden|screenSize"
-            android:exported="false" />
-
         <!-- Settings screen, opened by the gear on the main screen -->
         <activity
             android:name=".SettingsActivity"

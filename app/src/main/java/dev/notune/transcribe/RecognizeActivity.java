@@ -87,7 +87,7 @@ public class RecognizeActivity extends AppCompatActivity {
         if (!ModelStore.hasAnyModel(this)) {
             status.setText(R.string.voice_no_model);
             findViewById(R.id.root).setOnClickListener(v -> {
-                startActivity(new Intent(this, ModelsActivity.class)
+                startActivity(new Intent(this, MainActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 setResult(Activity.RESULT_CANCELED);
                 finish();

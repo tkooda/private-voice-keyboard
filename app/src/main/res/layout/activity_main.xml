@@ -281,7 +281,8 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 2. Speech model card -->
+            <!-- Your models card: a row per imported model (item_model), or
+                 "No models yet". MainActivity fills it. -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -293,55 +294,65 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <LinearLayout
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginBottom="8dp">
-
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_model"
-                            android:contentDescription="@string/models_section"
-                            app:tint="?attr/colorPrimary"
-                            android:layout_marginEnd="12dp"/>
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/models_section"
-                            android:textAppearance="?attr/textAppearanceTitleLarge"/>
-                    </LinearLayout>
+                        android:layout_marginBottom="8dp"
+                        android:text="@string/models_yours"
+                        android:textAppearance="?attr/textAppearanceTitleLarge"/>
 
                     <TextView
-                        android:id="@+id/text_models_desc"
+                        android:id="@+id/text_no_models"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/models_desc"
+                        android:text="@string/models_none"
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginBottom="8dp"/>
+                        android:visibility="gone"/>
 
-                    <!-- Native engine warm-up state, updated from Rust. -->
-                    <TextView
-                        android:id="@+id/text_status"
+                    <LinearLayout
+                        android:id="@+id/model_list"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/status_checking"
-                        android:textAppearance="?attr/textAppearanceBodySmall"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginBottom="16dp"/>
-
-                    <Button
-                        android:id="@+id/btn_models"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_models"/>
+                        android:orientation="vertical"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+
+            <!-- Import, below the card; the copy shows its progress under the button. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_import"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/models_import"/>
+
+                <LinearLayout
+                    android:id="@+id/import_area"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/txt_import"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"/>
+
+                    <ProgressBar
+                        android:id="@+id/import_progress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"/>
+                </LinearLayout>
+            </LinearLayout>
 
             <!-- 6. Benchmark card: measures the active model's speed on this
                  device against a short bundled speech clip. -->

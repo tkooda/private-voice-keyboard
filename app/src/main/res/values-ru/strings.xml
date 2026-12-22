@@ -6,7 +6,6 @@
 
 
     <string name="status_label">Статус:</string>
-    <string name="status_checking">Проверка данных…</string>
     <string name="status_ready">Готово</string>
     <string name="status_error">Ошибка</string>
 
@@ -31,37 +30,18 @@
     <string name="extra_key_custom_hint">Вводимый текст</string>
 
 
-    <string name="models_title">Речевые модели</string>
-    <string name="models_section">Речевая модель</string>
-    <string name="models_active_section">Активная модель</string>
-    <string name="model_desc_parakeet110m">Только английский, маленькая и быстрая</string>
-    <string name="model_desc_sensevoice">Английский, китайский, кантонский, японский, корейский; быстрая</string>
-    <string name="model_desc_whisper_small">99 языков, компактная; переводит на английский</string>
-    <string name="model_desc_nemotron">40 языков, вкл. китайский, японский, корейский, арабский, хинди; с пунктуацией</string>
-    <string name="model_desc_parakeet_v3_q8">Parakeet TDT 0.6B v3 с более высокой точностью</string>
-    <string name="model_desc_whisper_turbo">99 языков, самая точная в этом списке; не переводит</string>
-    <string name="model_desc_browse">Все модели transcribe.cpp</string>
-    <string name="models_desc">Импортируйте любую скачанную модель GGUF для transcribe.cpp. Приложение остаётся полностью офлайн; загрузки выполняются в браузере.</string>
-    <string name="models_loading">Загрузка модели…</string>
-    <string name="models_import">Импортировать файл модели (.gguf)</string>
     <string name="models_importing">Импорт %1$s…</string>
     <string name="models_import_done">%1$s импортирован</string>
     <string name="models_import_failed">Сбой импорта: не удалось скопировать файл.</string>
     <string name="models_import_no_space">Недостаточно свободной памяти для импорта этой модели.</string>
     <string name="models_import_bad_title">Это не модель GGUF</string>
     <string name="models_import_bad_body">Выберите файл модели .gguf для transcribe.cpp. Нажмите «Где взять модели» для ссылок на скачивание.</string>
-    <string name="models_links">Где взять модели</string>
-    <string name="models_links_title">Загрузки моделей (открыть в браузере)</string>
     <string name="models_no_browser">Не найден браузер для открытия ссылки.</string>
     <string name="models_delete">Удалить модель</string>
-    <string name="models_delete_confirm">Удалить %1$s из хранилища приложения?</string>
     <string name="models_translate">Переводить на английский</string>
     <string name="models_translate_desc">Для моделей с поддержкой перевода (например, Whisper): речь на любом языке становится английским текстом. Остальные модели игнорируют эту настройку.</string>
-    <string name="btn_models">Управление речевыми моделями</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Речевая модель не установлена</string>
-    <string name="btn_browse_models">Найти модели</string>
-    <string name="btn_add_model">Добавить речевую модель</string>
     <string name="no_model_short">Речевая модель не установлена. Откройте Private Voice Keyboard, чтобы добавить её.</string>
     <string name="voice_no_model">Речевая модель ещё не установлена. Нажмите здесь, чтобы добавить её.</string>
     <string name="ime_no_model_hint">Нажмите, чтобы открыть настройки моделей</string>

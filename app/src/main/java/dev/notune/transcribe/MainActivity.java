@@ -6,28 +6,48 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
+import android.database.Cursor;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
+import android.text.format.DateUtils;
+import android.text.format.Formatter;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
     private static final int PERM_REQ_CODE = 101;
+    private static final int REQ_PICK_MODEL = 301;
+    /** Keep this much free space beyond the model file itself. */
+    private static final long FREE_SPACE_MARGIN = 64L * 1024 * 1024;
+    /** Translate to English: the engine translates while this value file is present. */
+    private static final String TRANSLATE_FILE = "model_translate";
     // Setup markers in filesDir.
     private static final String MIC_BLOCKED = "mic_blocked";
     private static final String VOICE_SKIPPED = "setup_voice_skipped";
@@ -53,23 +73,29 @@ public class MainActivity extends AppCompatActivity {
         System.loadLibrary("android_transcribe_app");
     }
 
-    private TextView statusText;
     private Button benchButton;
     private TextView benchResultText;
-    private Button modelsButton;
     private boolean benchRunning;
     private SetupState setup;
+    private LinearLayout modelList;
+    private View importArea;
+    private ProgressBar importBar;
+    private TextView importText;
+    private Button importButton;
+    /** The file names of the models whose details are shown. */
+    private final Set<String> expanded = new HashSet<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        statusText = findViewById(R.id.text_status);
-
-        modelsButton = findViewById(R.id.btn_models);
-        modelsButton.setOnClickListener(v ->
-                startActivity(new Intent(this, ModelsActivity.class)));
+        modelList = findViewById(R.id.model_list);
+        importArea = findViewById(R.id.import_area);
+        importBar = findViewById(R.id.import_progress);
+        importText = findViewById(R.id.txt_import);
+        importButton = findViewById(R.id.btn_import);
+        importButton.setOnClickListener(v -> pickModelFile());
 
         benchButton = findViewById(R.id.btn_benchmark);
         benchResultText = findViewById(R.id.text_bench_result);
@@ -94,20 +120,16 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         // Re-check on return from the keyboard chooser, settings, or a test run.
         updateSetup();
+        refreshList();
         updateModelState();
         // (Re)load the engine: on first start, and after models were added or
         // removed. Reports "Ready" right away if it is already loaded.
         initNative(this);
     }
 
-    /**
-     * Without any speech model (F-Droid builds start without one), nothing
-     * that transcribes can work: say so in red and lead to the models screen.
-     */
+    /** Without any speech model (F-Droid builds start without one), the benchmark can't run. */
     private void updateModelState() {
         boolean hasModel = ModelStore.hasAnyModel(this);
-        statusText.setVisibility(hasModel ? View.VISIBLE : View.GONE);
-        modelsButton.setText(hasModel ? R.string.btn_models : R.string.btn_add_model);
         benchButton.setEnabled(hasModel && !benchRunning);
     }
 
@@ -336,6 +358,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK_MODEL && resultCode == RESULT_OK && data != null) {
+            onModelPicked(data.getData());
+        }
         VoiceInputHelp.showTestResult(this, requestCode, resultCode, data);
         // onResume() also refreshes, but do it here too for an immediate update.
         updateSetup();
@@ -363,6 +388,256 @@ public class MainActivity extends AppCompatActivity {
             }
             updateSetup();
         }
+    }
+
+    // --- Your models card ---------------------------------------------------
+
+    /** Lists the imported models; a deleted active model falls back to another one. */
+    private void refreshList() {
+        modelList.removeAllViews();
+        String active = ModelStore.ensureValidSelection(this);
+        List<String> names = ModelStore.importedModels(this);
+        findViewById(R.id.text_no_models).setVisibility(
+                names.isEmpty() ? View.VISIBLE : View.GONE);
+        for (String name : names) {
+            addModelRow(name, name.equals(active));
+        }
+    }
+
+    /** Adds the row of an imported model; a tap on it shows or hides the details. */
+    private void addModelRow(String fileName, boolean active) {
+        View row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
+        File file = new File(ModelStore.modelsDir(this), fileName);
+        String size = Formatter.formatShortFileSize(this, file.length());
+        row.findViewById(R.id.model_divider).setVisibility(
+                modelList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+        ((TextView) row.findViewById(R.id.txt_model_name)).setText(fileName);
+        ((TextView) row.findViewById(R.id.txt_model_size)).setText(size);
+        row.findViewById(R.id.txt_model_active).setVisibility(active ? View.VISIBLE : View.GONE);
+        View use = row.findViewById(R.id.btn_model_use);
+        use.setVisibility(active ? View.GONE : View.VISIBLE);
+        use.setOnClickListener(v -> selectModel(fileName));
+        row.findViewById(R.id.btn_model_delete).setOnClickListener(v ->
+                confirmDelete(fileName, size));
+        row.findViewById(R.id.model_header).setOnClickListener(v -> {
+            if (!expanded.remove(fileName)) expanded.add(fileName);
+            showDetails(row, file, active);
+        });
+        showDetails(row, file, active);
+        modelList.addView(row);
+    }
+
+    /**
+     * Shows or hides the details of a row, read from the file the first time
+     * they show: the header off the main thread, as its vocabulary can take
+     * megabytes.
+     */
+    private void showDetails(View row, File file, boolean active) {
+        boolean open = expanded.contains(file.getName());
+        row.findViewById(R.id.img_model_expand).setRotation(open ? -90 : 90);
+        View details = row.findViewById(R.id.model_details);
+        details.setVisibility(open ? View.VISIBLE : View.GONE);
+        if (!open || details.getTag() != null) return;
+        details.setTag(file);
+
+        long added = file.lastModified();
+        setLine(row, R.id.line_model_added, R.id.txt_model_added, added <= 0 ? ""
+                : DateUtils.formatDateTime(this, added, DateUtils.FORMAT_SHOW_DATE
+                        | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_MONTH));
+        new Thread(() -> {
+            GgufInfo info = GgufInfo.read(file);
+            if (info == null) return;
+            runOnUiThread(() -> {
+                setLine(row, R.id.line_model_type, R.id.txt_model_type,
+                        info.typeText(file.getName()));
+                setLine(row, R.id.line_model_params, R.id.txt_model_params,
+                        GgufInfo.parametersText(info.parameters));
+            });
+        }, "model-header").start();
+        if (active) showTranslateRow(row.findViewById(R.id.row_model_translate));
+    }
+
+    /** Shows a line of the details with its value, or hides it when there is none. */
+    private static void setLine(View row, int lineId, int valueId, String value) {
+        ((TextView) row.findViewById(valueId)).setText(value);
+        row.findViewById(lineId).setVisibility(value.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /** Translate to English: an On/Off row in the details of the active model. */
+    private void showTranslateRow(View row) {
+        row.setVisibility(View.VISIBLE);
+        row.setPaddingRelative(0, 0, 0, 0);
+        ((TextView) row.findViewById(R.id.txt_setting_title)).setText(R.string.models_translate);
+        ((TextView) row.findViewById(R.id.txt_setting_desc)).setText(
+                R.string.models_translate_desc);
+        TextView value = row.findViewById(R.id.txt_setting_value);
+        value.setText(isTranslateOn() ? R.string.setting_on : R.string.setting_off);
+        row.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.models_translate)
+                .setSingleChoiceItems(new CharSequence[] {getString(R.string.setting_on),
+                        getString(R.string.setting_off)}, isTranslateOn() ? 0 : 1,
+                        (dialog, which) -> {
+                            dialog.dismiss();
+                            boolean on = which == 0;
+                            if (on == isTranslateOn()) return;
+                            ModelStore.writeConfig(this, TRANSLATE_FILE, on ? "1" : "");
+                            value.setText(on ? R.string.setting_on : R.string.setting_off);
+                            reloadModelNative(this);
+                        })
+                .show());
+    }
+
+    private boolean isTranslateOn() {
+        return !ModelStore.readConfig(this, TRANSLATE_FILE).isEmpty();
+    }
+
+    private void selectModel(String fileNameOrNull) {
+        ModelStore.setActiveModel(this, fileNameOrNull);
+        refreshList();
+        reloadModelNative(this);
+    }
+
+    /** The trash of a row: deletes the model file and its side files. */
+    private void confirmDelete(String fileName, String size) {
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.models_delete_title, fileName))
+                .setMessage(getString(R.string.models_delete_size, size))
+                .setPositiveButton(R.string.models_delete_ok, (d, w) -> {
+                    File file = new File(ModelStore.modelsDir(this), fileName);
+                    // A model that can't be deleted stays as it is.
+                    if (!file.delete() && file.exists()) return;
+                    // Its test result and its typed language.
+                    ModelInfo.file(file).delete();
+                    new File(file.getPath() + ".translate").delete();
+                    if (fileName.equals(ModelStore.activeModel(this))) {
+                        selectModel(null);
+                    } else {
+                        refreshList();
+                    }
+                    updateSetup();
+                    updateModelState();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+        Button delete = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (delete != null) {
+            delete.setTextColor(themeColor(com.google.android.material.R.attr.colorError));
+        }
+    }
+
+    // --- Import ---------------------------------------------------------------
+
+    private void pickModelFile() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        try {
+            startActivityForResult(intent, REQ_PICK_MODEL);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Cannot open the file picker", e);
+            snackbar(getString(R.string.setup_not_available));
+        }
+    }
+
+    /** The picked file: checks its name and the free space, then imports it. */
+    private void onModelPicked(Uri uri) {
+        if (uri == null) return;
+
+        String name = queryDisplayName(uri);
+        long size = querySize(uri);
+
+        if (name == null || !ModelStore.isGguf(name)) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.models_import_bad_title)
+                    .setMessage(R.string.models_import_bad_body)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return;
+        }
+        if (size > 0 && getFilesDir().getUsableSpace() < size + FREE_SPACE_MARGIN) {
+            snackbar(getString(R.string.models_import_no_space));
+            return;
+        }
+
+        importModel(uri, name, size);
+    }
+
+    private void importModel(Uri uri, String name, long size) {
+        importButton.setEnabled(false);
+        importArea.setVisibility(View.VISIBLE);
+        importBar.setIndeterminate(size <= 0);
+        importBar.setMax(100);
+        importBar.setProgress(0);
+        importText.setText(getString(R.string.models_importing, name));
+
+        File dest = new File(ModelStore.modelsDir(this), name);
+        File tmp = new File(ModelStore.modelsDir(this), name + ".part");
+
+        new Thread(() -> {
+            boolean ok = false;
+            try (InputStream in = getContentResolver().openInputStream(uri);
+                 OutputStream out = new FileOutputStream(tmp)) {
+                byte[] buf = new byte[1024 * 1024];
+                long copied = 0;
+                int read;
+                while (in != null && (read = in.read(buf)) != -1) {
+                    out.write(buf, 0, read);
+                    copied += read;
+                    if (size > 0) {
+                        int pct = (int) (copied * 100 / size);
+                        runOnUiThread(() -> importBar.setProgress(pct));
+                    }
+                }
+                ok = true;
+            } catch (IOException | RuntimeException e) {
+                // A revoked grant throws SecurityException.
+                Log.e(TAG, "Model import failed", e);
+            }
+
+            boolean success = ok && tmp.renameTo(dest);
+            if (!success) tmp.delete();
+            runOnUiThread(() -> {
+                importButton.setEnabled(true);
+                importArea.setVisibility(View.GONE);
+                if (success) {
+                    snackbar(getString(R.string.models_import_done, name));
+                    String before = ModelStore.activeModel(this);
+                    refreshList();
+                    updateSetup();
+                    updateModelState();
+                    // The first import becomes active.
+                    if (!before.equals(ModelStore.activeModel(this))) {
+                        reloadModelNative(this);
+                    }
+                } else {
+                    snackbar(getString(R.string.models_import_failed));
+                }
+            });
+        }, "model-import").start();
+    }
+
+    private String queryDisplayName(Uri uri) {
+        try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (idx >= 0) return c.getString(idx);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to query display name", e);
+        }
+        return uri.getLastPathSegment();
+    }
+
+    private long querySize(Uri uri) {
+        try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(OpenableColumns.SIZE);
+                if (idx >= 0 && !c.isNull(idx)) return c.getLong(idx);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to query size", e);
+        }
+        return -1;
     }
 
     // --- Benchmark ----------------------------------------------------------
@@ -452,11 +727,10 @@ public class MainActivity extends AppCompatActivity {
         throw new IOException("no data chunk in " + name);
     }
 
-    // Called from Rust
+    // Called from Rust with the engine status while it loads. The main screen
+    // does not show it; the keyboard shows engine errors.
     public void onStatusUpdate(String status) {
-        runOnUiThread(() -> {
-            statusText.setText(ModelStore.displayStatus(this, status));
-        });
+        Log.d(TAG, "engine: " + status);
     }
 
     // Called from Rust while a model test runs: the percent of the clip done,
@@ -474,6 +748,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private native void initNative(MainActivity activity);
+
+    private native void reloadModelNative(MainActivity activity);
 
     private native void benchmarkNative(MainActivity activity, float[] samples, int length);
 
