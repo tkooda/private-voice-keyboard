@@ -41,11 +41,18 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"/>
 
-            <LinearLayout
-                android:id="@+id/key_list"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"/>
+                android:layout_height="wrap_content">
+
+                <!-- One row per slot, added in ExtraKeysActivity. -->
+                <LinearLayout
+                    android:id="@+id/key_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingEnd="16dp"/>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

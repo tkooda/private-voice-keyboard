@@ -3,6 +3,7 @@ package dev.notune.transcribe;
 import android.os.Bundle;
 import android.text.InputType;
 import android.util.TypedValue;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -44,23 +45,13 @@ public class ExtraKeysActivity extends AppCompatActivity {
 
     private void showKeys() {
         list.removeAllViews();
-        TypedValue bg = new TypedValue();
-        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, bg, true);
-        int pad = Math.round(TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 12, getResources().getDisplayMetrics()));
         for (int i = 0; i < ExtraKeys.SLOTS; i++) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(0, pad, 0, pad);
-            row.setBackgroundResource(bg.resourceId);
-            TextView title = new TextView(this);
-            title.setText(slotName(i));
-            title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
-            TextView value = new TextView(this);
-            value.setText(label(keys[i]));
-            value.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
-            row.addView(title);
-            row.addView(value);
+            // The Settings row: the slot at the left, its key and a chevron at the right.
+            View row = getLayoutInflater().inflate(R.layout.item_setting, list, false);
+            if (i == 0) row.findViewById(R.id.setting_divider).setVisibility(View.GONE);
+            ((TextView) row.findViewById(R.id.txt_setting_title)).setText(slotName(i));
+            row.findViewById(R.id.txt_setting_desc).setVisibility(View.GONE);
+            ((TextView) row.findViewById(R.id.txt_setting_value)).setText(label(keys[i]));
             int slot = i;
             row.setOnClickListener(v -> showPicker(slot));
             list.addView(row);
