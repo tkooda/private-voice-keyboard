@@ -39,6 +39,15 @@ pub struct VoiceSessionState {
     live: Option<crossbeam_channel::Sender<LiveMsg>>,
 }
 
+impl Drop for VoiceSessionState {
+    /// Ends the auto-stop monitor of the current recording, if any: once the
+    /// session is dropped (cleanupNative, or the next initNative), its
+    /// monitor must not call onAutoStop any more.
+    fn drop(&mut self) {
+        self.session_active.store(false, Ordering::SeqCst);
+    }
+}
+
 fn notify_status(env: &mut JNIEnv, obj: &JObject, msg: &str) {
     if let Ok(jmsg) = env.new_string(msg) {
         let _ = env.call_method(
