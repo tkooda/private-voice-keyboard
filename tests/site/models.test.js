@@ -19,7 +19,7 @@ const entry = (name, size) => ({ type: 'file', path: name, size, lfs: { oid: 'x'
 // The models component with one repository: names = its .gguf files in
 // repository order, tree = what the file tree call of the API returns, hash =
 // the fragment of the app link.
-async function load(names, tree, hash = '', compat = [], rec = []) {
+async function load(names, tree, hash = '', compat = [], rec = [], extra = []) {
   let alpineInit;
   let make;
   const repo = {
@@ -36,7 +36,7 @@ async function load(names, tree, hash = '', compat = [], rec = []) {
     localStorage: { getItem: () => null, setItem: () => {} },
     document: { addEventListener: (type, fn) => { alpineInit = fn; } },
     window: { Alpine: { data: (name, fn) => { make = fn; } } },
-    fetch: (url) => reply(/\/compat\//.test(url) ? compat : /\/tree\/main/.test(url) ? tree : /\/api\/models\?/.test(url) ? [repo] : /recommended/.test(url) ? rec : [])
+    fetch: (url) => reply(/\/compat\//.test(url) ? compat : /\/tree\/main/.test(url) ? tree : /\/api\/models\?/.test(url) ? [repo].concat(extra) : /recommended/.test(url) ? rec : [])
   });
   alpineInit();
   const app = make();
@@ -254,4 +254,30 @@ test('Recommended cards show Streaming, Speed and RAM pills; RAM amount when the
   assert.match(n.speedPill, /^Speed: /);
   const known = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8', [], list);
   assert.match(known.recommended[2].sizePill, /^RAM: Very small \(0\.\d GB\)$/);
+});
+
+const copy = (id, downloads) => ({
+  id,
+  tags: ['license:mit'],
+  gguf: { architecture: 'whisper', total: 6e8 },
+  siblings: [{ rfilename: 'm-Q4_K_M.gguf' }],
+  downloads
+});
+
+test('Copies of one repository name from other owners give one card, the official one', async () => {
+  const app = await load(['m-Q4_K_M.gguf'], [], '', [], [], [copy('handy-computer/Model', 1), copy('zed/model', 99), copy('acme/other', 5)]);
+  assert.equal(app.all.length, 2);
+  const m = app.all.find((x) => x.id.toLowerCase().endsWith('/model'));
+  assert.equal(m.id, 'handy-computer/Model');
+  assert.equal(m.others.map((o) => o.owner).join(), 'acme,zed');
+  assert.equal(m.others[0].url, 'https://huggingface.co/acme/model');
+  assert.equal(m.hasOthers, true);
+  assert.equal(app.all.find((x) => x.id === 'acme/other').hasOthers, false);
+});
+
+test('Without an official copy, the copy with more downloads stays', async () => {
+  const app = await load(['m-Q4_K_M.gguf'], [], '', [], [], [copy('zed/model', 99)]);
+  assert.equal(app.all.length, 1);
+  assert.equal(app.all[0].id, 'zed/model');
+  assert.equal(app.all[0].others.map((o) => o.owner).join(), 'acme');
 });

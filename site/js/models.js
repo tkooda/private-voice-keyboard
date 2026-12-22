@@ -142,11 +142,38 @@
     return [label, quantName(name), sizeText].filter(Boolean).join(' - ');
   }
 
+  // One entry per repository name, whatever the owner: the official one, else
+  // the one with more downloads, else the first. It lists the other owners.
+  function dedupe(items) {
+    var groups = {};
+    var order = [];
+    items.forEach(function (m) {
+      var key = m.id.split('/').pop().toLowerCase();
+      if (!groups[key]) { groups[key] = []; order.push(key); }
+      groups[key].push(m);
+    });
+    return order.map(function (key) {
+      var g = groups[key];
+      var best = g[0];
+      g.forEach(function (m) {
+        var a = m.author === OFFICIAL;
+        var b = best.author === OFFICIAL;
+        if (a !== b ? a : (!b && m.downloads > best.downloads)) best = m;
+      });
+      var others = g.filter(function (m) { return m !== best; }).map(function (m) {
+        return { owner: m.id.split('/')[0], url: HF + '/' + repoPath(m.id) };
+      });
+      return Object.assign({}, best, { others: others });
+    });
+  }
+
   function decorate(m) {
     var names = m.langs.map(langName).filter(Boolean);
     var file = pickFile(m.ggufs);
     return Object.assign({}, m, {
       pageUrl: HF + '/' + repoPath(m.id),
+      others: m.others || [],
+      hasOthers: !!(m.others && m.others.length),
       file: file,
       fileUrl: fileUrl(m.id, file),
       official: m.author === OFFICIAL,
@@ -297,9 +324,9 @@
 
           Promise.all([list, compat]).then(function (r) {
             var archs = r[1];
-            var items = r[0].filter(function (m) {
+            var items = dedupe(r[0].filter(function (m) {
               return valid(m) && m.ggufs.length > 0 && !NON_ASR.test(m.arch || m.id);
-            }).map(decorate);
+            })).map(decorate);
             items.forEach(function (m) {
               m.unsupported = !!archs && archs.indexOf(m.arch) < 0;
               // Pills, filter and order use the size estimate (the list has no file sizes).
