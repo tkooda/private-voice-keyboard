@@ -145,6 +145,9 @@ public class RustInputMethodService extends InputMethodService {
                 if (isRecording) {
                     pendingSwitchBack = true;
                     finishCapture();
+                } else if (awaitingResult) {
+                    // Switch once the text is in; switching now loses it.
+                    pendingSwitchBack = true;
                 } else {
                     switchAwayFromVoiceKeyboard();
                 }
