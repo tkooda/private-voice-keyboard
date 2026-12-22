@@ -1,0 +1,3 @@
+New in v0.0.14:
+
+- New setting: Keep listening when you switch apps (off by default). Text goes back to where you started.
