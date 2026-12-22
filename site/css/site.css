@@ -164,16 +164,13 @@ button.small { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
   white-space: nowrap;
 }
 
-.pill.neutral { background: var(--info-bg); color: var(--accent); }
+.pill.neutral, .pill[class="pill"] { background: var(--info-bg); color: var(--accent); }
 .pill.vsmall { background: var(--r1-bg); color: var(--r1); }
 .pill.small { background: var(--r2-bg); color: var(--r2); }
 .pill.medium { background: var(--r3-bg); color: var(--r3); }
 .pill.large { background: var(--r4-bg); color: var(--r4); }
 .pill.too { background: var(--r5-bg); color: var(--r5); }
 
-.pills { display: inline-flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; align-items: center; }
-
-.meta .actions { display: flex; gap: 0.6rem; align-items: center; margin-left: auto; }
 
 .more { margin: 1rem 0; text-align: center; }
 .more button { width: 100%; }
@@ -202,7 +199,16 @@ input, select {
 details > summary { cursor: pointer; color: var(--accent); }
 details[open] > summary { margin-bottom: 0.4rem; }
 
-.file { border-top: 1px solid var(--line); border-left: 2px solid var(--line); margin-left: 0.5rem; padding: 0.5rem 0 0.5rem 0.75rem; }
+.card .head { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; }
+.card .head .button { flex: none; padding: 0.3rem 0.8rem; }
+
+details { font-size: 0.9rem; margin-top: 0.2rem; }
+
+.file { display: flex; gap: 0.6rem; justify-content: space-between; border-left: 2px solid var(--line); margin-left: 0.5rem; padding: 0.3rem 0 0.3rem 0.75rem; }
+
+.file a { flex: none; }
+
+.info { margin-top: 0.5rem; color: var(--muted); }
 
 ol.steps { padding-left: 1.4rem; }
 

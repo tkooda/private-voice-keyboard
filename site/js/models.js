@@ -5,7 +5,7 @@
 (function () {
   var HF = 'https://huggingface.co';
   var LIST_URL = HF + '/api/models?filter=transcribe.cpp&pipeline_tag=automatic-speech-recognition&limit=100' +
-    ['gguf', 'tags', 'siblings', 'downloads', 'author'].map(function (e) { return '&expand%5B%5D=' + e; }).join('');
+    ['gguf', 'tags', 'siblings', 'downloads', 'author', 'gated', 'private', 'disabled'].map(function (e) { return '&expand%5B%5D=' + e; }).join('');
   var TTL = 6 * 60 * 60 * 1000;
   var PAGE = 20;
   var OFFICIAL = 'handy-computer';
@@ -51,6 +51,8 @@
   function fetchAll(url, acc) {
     return fetchJson(url).then(function (r) {
       acc = acc.concat(r.data.map(function (m) {
+        // A gated, private or disabled repository gives no download.
+        if (!m || m.gated || m.private || m.disabled) return null;
         try { return slim(m); } catch (e) { return null; } // dropped by valid()
       }));
       var next = nextLink(r.link);
@@ -122,6 +124,23 @@
     return q || (m ? m[1] : '');
   }
 
+  // The version of a file: its quant, else its file name.
+  function versionKey(name) {
+    return quantName(name) || name.split('/').pop().toLowerCase();
+  }
+
+  var ACRONYMS = ['asr', 'ctc', 'tdt', 'rnnt'];
+
+  // A short readable name from a repository id:
+  // "acme/moonshine-streaming-small-gguf" gives "Moonshine streaming small".
+  function modelName(id) {
+    var words = id.split('/').pop().replace(/[-_.]?gguf$/i, '').split(/[-_\s]+/).filter(Boolean).map(function (w) {
+      return /^\d+(\.\d+)?[kmb]$/i.test(w) || ACRONYMS.indexOf(w.toLowerCase()) >= 0 ? w.toUpperCase() : w;
+    });
+    var t = words.join(' ');
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+
   // A limit filter: limit is '' (any) or a number as text; a value passes
   // when it is known and under the limit.
   function under(v, limit) {
@@ -143,7 +162,8 @@
   }
 
   // One entry per model, whatever the owner: the official one, else the one
-  // with more downloads, else the first. It lists the other owners. Entries
+  // with more downloads, else the first. Copies from other owners give only
+  // the versions (quants) that this entry lacks, as extras. Entries
   // are the same model when they share the repository name, or the arch, the
   // parameter count and the name of the main file (the list has no file
   // hashes).
@@ -176,33 +196,53 @@
         var b = best.author === OFFICIAL;
         if (a !== b ? a : (!b && m.downloads > best.downloads)) best = m;
       });
-      var others = g.filter(function (m) { return m !== best; }).map(function (m) {
-        return { owner: m.id.split('/')[0], url: HF + '/' + repoPath(m.id) };
+      var have = {};
+      best.ggufs.forEach(function (n) { have[versionKey(n)] = true; });
+      var extras = [];
+      g.filter(function (m) { return m !== best; }).sort(function (a, b) { return b.downloads - a.downloads; }).forEach(function (m) {
+        m.ggufs.forEach(function (n) {
+          var k = versionKey(n);
+          if (have[k]) return;
+          have[k] = true;
+          extras.push({ id: m.id, owner: m.id.split('/')[0], path: n, params: m.params || best.params, url: fileUrl(m.id, n) });
+        });
       });
-      return Object.assign({}, best, { others: others });
+      return Object.assign({}, best, { extras: extras });
+    });
+  }
+
+  // The text of each extra version, labelled among sizes (the files of the
+  // model) and the sizes of the extras.
+  function extrasText(m, sizes) {
+    var all = sizes.concat(m.extras.map(function (x) { return x.size; }));
+    m.extras.forEach(function (x) {
+      x.text = (choiceText(x.path, x.size, x.sizeText, all) || x.path.split('/').pop()) + ' - from ' + x.owner;
     });
   }
 
   function decorate(m) {
     var names = m.langs.map(langName).filter(Boolean);
     var file = pickFile(m.ggufs);
+    var extras = m.extras || [];
+    var versions = m.ggufs.length > 1 || extras.length > 0;
+    var name = modelName(m.id);
     return Object.assign({}, m, {
+      name: name,
       pageUrl: HF + '/' + repoPath(m.id),
-      others: m.others || [],
-      hasOthers: !!(m.others && m.others.length),
+      extras: extras,
       file: file,
       fileUrl: fileUrl(m.id, file),
       official: m.author === OFFICIAL,
-      sourceText: m.author === OFFICIAL ? 'Official' : 'Community',
+      ownerText: 'Owner: ' + m.id.split('/')[0],
       streamPill: m.streaming ? 'Streaming' : '',
-      archText: m.arch,
+      archText: m.arch ? 'Arch: ' + m.arch : '',
       paramsText: paramsText(m.params),
       nc: /(^|-)nc(-|$)/i.test(m.license),
       langNames: names,
-      langText: names.length > 8 ? names.slice(0, 8).join(', ') + ' and ' + (names.length - 8) + ' more' : names.join(', '),
-      search: (m.id + ' ' + m.arch + ' ' + m.license + ' ' + m.langs.join(' ') + ' ' + names.join(' ')).toLowerCase(),
-      showFiles: m.ggufs.length > 1,
-      mainText: '',
+      langShort: names.length > 2 ? names.length + ' languages' : names.join(', '),
+      langText: names.length > 2 ? names.join(', ') : '',
+      search: (name + ' ' + m.id + ' ' + m.arch + ' ' + m.license + ' ' + m.langs.join(' ') + ' ' + names.join(' ')).toLowerCase(),
+      moreText: versions ? 'More versions' : 'Details',
       unsupported: false,
       loading: false,
       error: '',
@@ -239,15 +279,18 @@
       var file = m.files.filter(function (f) { return f.path === m.file; })[0];
       m.rec = file || pickFile(m.files);
       var sizes = m.files.map(function (f) { return f.size; });
-      m.files.forEach(function (f) { f.text = choiceText(f.path, f.size, f.sizeText, sizes); });
-      if (file) m.mainText = file.text;
-      m.files = m.files.filter(function (f) { return f.path !== m.file; });
-      if (m.rec && !m.files.length) m.showFiles = false;
+      var all = sizes.concat(m.extras.map(function (x) { return x.size; }));
+      m.files.forEach(function (f) { f.text = choiceText(f.path, f.size, f.sizeText, all); });
+      extrasText(m, sizes);
+      // A main file gone from the repository: Download gives the featured
+      // file of the tree, or nothing.
+      if (!file) m.fileUrl = m.rec ? m.rec.url : '';
+      m.files = m.files.filter(function (f) { return f !== m.rec; });
       if (!m.rec) m.error = 'No .gguf file found in this repository.';
       // The exact size of the file behind Download replaces the estimate in
       // the size pill only. The filters and the order keep the estimate, so
       // that the card does not move or leave the list while it is open.
-      if (file) m.sizeText = file.sizeText;
+      if (m.rec) m.sizeText = m.rec.sizeText;
       var cls = file ? Fit.sizeClass(Fit.memoryOf(file.size), ram) : '';
       if (cls) {
         m.sizeCls = cls;
@@ -301,7 +344,9 @@
               var cls = Fit.sizeClass(Fit.memoryOf(r.size), dev.ram);
               return Object.assign({}, r, {
                 url: fileUrl(r.repo, r.file),
-                choiceText: choiceText(r.file, r.size, Fit.sizeText(r.size), [r.size]),
+                fileText: [quantName(r.file), Fit.sizeText(r.size)].filter(Boolean).join(' - '),
+                ownerText: 'Owner: ' + r.repo.split('/')[0],
+                archText: r.arch ? 'Arch: ' + r.arch : '',
                 pageUrl: HF + '/' + repoPath(r.repo),
                 sizeText: Fit.sizeText(r.size),
                 sizeCls: cls,
@@ -329,9 +374,9 @@
             self.engineNote = 'Unknown app version. Showing all models; some may not load.';
           }
 
-          var cached = cacheGet('pvk-models-2');
+          var cached = cacheGet('pvk-models-3');
           var list = Array.isArray(cached) ? Promise.resolve(cached) : fetchAll(LIST_URL, []).then(function (items) {
-            cacheSet('pvk-models-2', items);
+            cacheSet('pvk-models-3', items);
             return items;
           });
 
@@ -349,8 +394,11 @@
               m.sizePill = Fit.sizePill(m.fit, Fit.memoryOf(size));
               m.sizeText = size ? '~' + Fit.sizeText(size) : '';
               m.dlSize = size;
-              var est = m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); });
-              m.mainText = choiceText(m.file, size, m.sizeText, est);
+              m.extras.forEach(function (x) {
+                x.size = Fit.estimateSize(x.params, x.path);
+                x.sizeText = x.size ? '~' + Fit.sizeText(x.size) : '';
+              });
+              extrasText(m, m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); }));
               var need = Fit.benchNeeded(m.params, size, m.arch, m.streaming);
               m.speedLevel = Fit.speedLevel(need);
               m.speedNeed = need ? need.ok : 0;

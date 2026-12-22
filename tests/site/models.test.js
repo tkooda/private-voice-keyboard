@@ -19,11 +19,11 @@ const entry = (name, size) => ({ type: 'file', path: name, size, lfs: { oid: 'x'
 // The models component with one repository: names = its .gguf files in
 // repository order, tree = what the file tree call of the API returns, hash =
 // the fragment of the app link.
-async function load(names, tree, hash = '', compat = [], rec = [], extra = []) {
+async function load(names, tree, hash = '', compat = [], rec = [], extra = [], id = 'acme/model') {
   let alpineInit;
   let make;
   const repo = {
-    id: 'acme/model',
+    id,
     tags: ['license:mit'],
     gguf: { architecture: 'whisper', total: 6e8 },
     siblings: names.map((rfilename) => ({ rfilename })),
@@ -62,7 +62,7 @@ test('Other sizes lists the other files, not the file behind Download, each with
   await openFiles(app, m);
   assert.equal(m.rec.path, 'a-Q4_K_M.gguf');
   assert.equal(m.files.map((f) => f.path).join(), 'd-Q2_K.gguf,b-Q4_K_M.gguf,c-Q8_0.gguf');
-  assert.equal(m.mainText, 'Balanced - Q4_K_M - ' + Fit.sizeText(900));
+  assert.equal(m.moreText, 'More versions');
   assert.equal(m.files[0].text, 'Smallest, fastest - Q2_K - ' + Fit.sizeText(300));
   assert.equal(m.files[1].text, 'Balanced - Q4_K_M - ' + Fit.sizeText(400));
   assert.equal(m.files[2].text, 'Most accurate, slowest - Q8_0 - ' + Fit.sizeText(1700));
@@ -70,15 +70,15 @@ test('Other sizes lists the other files, not the file behind Download, each with
 });
 
 test('Labels: smallest, largest, single file, IQ and unknown quant', async () => {
-  const two = (await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [entry('a-Q4_K_M.gguf', 900), entry('b-Q8_0.gguf', 1700)])).all[0];
-  // Before the files load, the label uses the estimates of the file names.
-  assert.match(two.mainText, /^Smallest, fastest - Q4_K_M - ~/);
-  const big = (await load(['a-Q8_0.gguf', 'b-Q2_K.gguf'], [])).all[0];
-  assert.match(big.mainText, /^Most accurate, slowest - Q8_0 - ~/);
-  const one = (await load(['a-IQ4_XS.gguf'], [])).all[0];
-  assert.equal(one.mainText, 'IQ4_XS');
-  const none = (await load(['model.gguf'], [])).all[0];
-  assert.equal(none.mainText, '');
+  const text = async (tree) => {
+    const app = await load(tree.map((e) => e.path), tree);
+    await openFiles(app, app.all[0]);
+    return app.all[0].files.map((f) => f.text).join('|');
+  };
+  assert.equal(await text([entry('a-Q4_K_M.gguf', 900), entry('b-IQ4_XS.gguf', 400)]), 'Smallest, fastest - IQ4_XS - ' + Fit.sizeText(400));
+  assert.equal(await text([entry('a-Q4_K_M.gguf', 900), entry('b-Q8_0.gguf', 1700)]), 'Most accurate, slowest - Q8_0 - ' + Fit.sizeText(1700));
+  assert.equal(await text([entry('a-Q4_K_M.gguf', 900), entry('model.gguf', 400)]), 'Smallest, fastest - ' + Fit.sizeText(400));
+  assert.equal(await text([entry('a-Q4_K_M.gguf', 900)]), '');
 });
 
 test('Other sizes picks from its own tree when the tree lacks the file that Download gives', async () => {
@@ -90,13 +90,36 @@ test('Other sizes picks from its own tree when the tree lacks the file that Down
   assert.equal(m.error, '');
 });
 
-test('A card shows a size text, and Files only for a model with 2 or more files', async () => {
+test('A card shows a size text, and More versions only for a model with 2 or more files', async () => {
   const one = (await load(['a-Q4_K_M.gguf'], [])).all[0];
-  assert.equal(one.showFiles, false);
+  assert.equal(one.moreText, 'Details');
   assert.equal(one.sizeText, '~' + Fit.sizeText(Fit.estimateSize(6e8, 'a-Q4_K_M.gguf')));
   assert.ok(one.sizeText);
   const two = (await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [])).all[0];
-  assert.equal(two.showFiles, true);
+  assert.equal(two.moreText, 'More versions');
+});
+
+test('Expand holds the owner, parameters, arch, Source link and all languages', async () => {
+  const m = (await load(['a-Q4_K_M.gguf'], [])).all[0];
+  assert.equal(m.name, 'Model');
+  assert.equal(m.ownerText, 'Owner: acme');
+  assert.equal(m.paramsText, '600M params');
+  assert.equal(m.archText, 'Arch: whisper');
+  assert.equal(m.pageUrl, 'https://huggingface.co/acme/model');
+  assert.equal(m.extras.length, 0);
+});
+
+test('A file gone from the repository gives no row, and Download moves to a file that exists', async () => {
+  const app = await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf', 'c-Q2_K.gguf'], [entry('b-Q8_0.gguf', 700)]);
+  const m = app.all[0];
+  await openFiles(app, m);
+  assert.equal(m.files.length, 0);
+  assert.match(m.fileUrl, /\/b-Q8_0\.gguf\?download=true$/);
+  assert.equal(m.sizeText, Fit.sizeText(700));
+  const none = await load(['a-Q4_K_M.gguf'], [entry('x.bin', 5)]);
+  await openFiles(none, none.all[0]);
+  assert.equal(none.all[0].fileUrl, '');
+  assert.match(none.all[0].error, /No \.gguf file/);
 });
 
 test('The size text of a card becomes the exact size of the file behind Download', async () => {
@@ -281,15 +304,14 @@ const copy = (id, downloads, file = 'm-Q4_K_M.gguf', total = 6e8) => ({
   downloads
 });
 
-test('Copies of one repository name from other owners give one card, the official one', async () => {
+test('Copies of one repository name from other owners give one card, the official one, and no source line', async () => {
   const app = await load(['m-Q4_K_M.gguf'], [], '', [], [], [copy('handy-computer/Model', 1), copy('zed/model', 99), copy('acme/other', 5, 'o-Q4_K_M.gguf')]);
   assert.equal(app.all.length, 2);
   const m = app.all.find((x) => x.id.toLowerCase().endsWith('/model'));
   assert.equal(m.id, 'handy-computer/Model');
-  assert.equal(m.others.map((o) => o.owner).join(), 'acme,zed');
-  assert.equal(m.others[0].url, 'https://huggingface.co/acme/model');
-  assert.equal(m.hasOthers, true);
-  assert.equal(app.all.find((x) => x.id === 'acme/other').hasOthers, false);
+  assert.equal(m.extras.length, 0);
+  assert.equal(m.others, undefined);
+  assert.equal(m.moreText, 'Details');
 });
 
 test('Copies under other repository names with the same arch, parameters and main file give one card', async () => {
@@ -300,13 +322,48 @@ test('Copies under other repository names with the same arch, parameters and mai
   // acme/model and xix3r share the file with handy-computer, zed shares the
   // name, so handy-computer joins two groups into one.
   assert.equal(app.all.map((x) => x.id).sort().join(), 'acme/big,handy-computer/m-gguf');
-  const m = app.all.find((x) => x.id === 'handy-computer/m-gguf');
-  assert.equal(m.others.map((o) => o.owner).sort().join(), 'acme,xix3r,zed');
+  assert.equal(app.all.find((x) => x.id === 'handy-computer/m-gguf').extras.length, 0);
 });
 
-test('Without an official copy, the copy with more downloads stays', async () => {
-  const app = await load(['m-Q4_K_M.gguf'], [], '', [], [], [copy('zed/model', 99)]);
+test('Other owners give rows only for the versions the original lacks, from the copy with more downloads', async () => {
+  const app = await load(['m-Q4_K_M.gguf'], [entry('m-Q4_K_M.gguf', 400e6)], '', [], [], [
+    { ...copy('zed/model', 3), siblings: [{ rfilename: 'm-Q4_K_M.gguf' }, { rfilename: 'm-Q8_0.gguf' }] },
+    { ...copy('yan/model', 7), siblings: [{ rfilename: 'x-Q8_0.gguf' }, { rfilename: 'x-Q2_K.gguf' }] },
+    copy('official/model', 1)
+  ]);
   assert.equal(app.all.length, 1);
-  assert.equal(app.all[0].id, 'zed/model');
-  assert.equal(app.all[0].others.map((o) => o.owner).join(), 'acme');
+  const m = app.all[0];
+  assert.equal(m.id, 'yan/model'); // most downloads, no official copy
+  assert.equal(m.extras.map((x) => x.owner + ':' + x.path).join(), 'zed:m-Q4_K_M.gguf');
+  assert.equal(m.moreText, 'More versions');
+  assert.match(m.extras[0].text, / - Q4_K_M - ~.* - from zed$/);
+  assert.equal(m.extras[0].url, 'https://huggingface.co/zed/model/resolve/main/m-Q4_K_M.gguf?download=true');
+});
+
+test('A version the original has gives no other-owner row', async () => {
+  const app = await load(['m-Q4_K_M.gguf'], [], '', [], [], [
+    { ...copy('handy-computer/model', 1), siblings: [{ rfilename: 'a-Q4_K_M.gguf' }, { rfilename: 'a-Q8_0.gguf' }] },
+    { ...copy('zed/model', 9), siblings: [{ rfilename: 'z-Q8_0.gguf' }, { rfilename: 'z-Q5_K_M.gguf' }] }
+  ]);
+  const m = app.all[0];
+  assert.equal(m.id, 'handy-computer/model');
+  assert.equal(m.extras.map((x) => x.owner + ':' + x.path).join(), 'zed:z-Q5_K_M.gguf');
+});
+
+test('Gated, private and disabled repositories are not listed', async () => {
+  const app = await load(['m-Q4_K_M.gguf'], [], '', [], [], [
+    { ...copy('g/gated', 1), gated: 'manual' }, { ...copy('p/private', 1), private: true },
+    { ...copy('d/disabled', 1), disabled: true }, { ...copy('handy-computer/model', 1), gated: 'auto' },
+    { ...copy('ok/open', 1, 'o-Q8_0.gguf'), gated: false, private: false, disabled: false }
+  ]);
+  assert.equal(app.all.map((x) => x.id).sort().join(), 'acme/model,ok/open');
+});
+
+test('A short name comes from the repository name', async () => {
+  const name = async (id) => (await load(['a-Q4_K_M.gguf'], [], '', [], [], [], id)).all[0].name;
+  assert.equal(await name('acme/moonshine-streaming-small-gguf'), 'Moonshine streaming small');
+  assert.equal(await name('handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf'), 'Nemotron 3.5 ASR streaming 0.6B');
+  assert.equal(await name('handy-computer/parakeet-tdt_ctc-110m-gguf'), 'Parakeet TDT CTC 110M');
+  assert.equal(await name('handy-computer/SenseVoiceSmall-GGUF'), 'SenseVoiceSmall');
+  assert.equal(await name('x/whisper_large_v3.gguf'), 'Whisper large v3');
 });

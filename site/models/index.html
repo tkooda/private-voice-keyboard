@@ -35,18 +35,26 @@
   <h2>Recommended</h2>
   <template x-for="r in recommended" :key="r.repo">
     <div class="card">
-      <h3 x-text="r.name"></h3>
-      <p class="muted small" x-text="r.note"></p>
-      <div class="meta small">
+      <div class="head">
+        <h3 x-text="r.name"></h3>
         <a :href="r.url" class="button">Download</a>
-        <span x-text="r.choiceText"></span>
-        <a :href="r.pageUrl" x-text="r.file"></a>
-        <span class="pills">
-          <span class="pill vsmall" x-show="r.streamPill" x-text="r.streamPill"></span>
-          <span class="pill" :class="r.speedCls" x-show="r.speedPill" x-text="r.speedPill"></span>
-          <span class="pill" :class="r.sizeCls" x-show="r.sizePill" x-text="r.sizePill"></span>
-        </span>
       </div>
+      <div class="meta small">
+        <span class="pill vsmall" x-show="r.streamPill" x-text="r.streamPill"></span>
+        <span class="pill" :class="r.speedCls" x-show="r.speedPill" x-text="r.speedPill"></span>
+        <span class="pill" :class="r.sizeCls" x-show="r.sizePill" x-text="r.sizePill"></span>
+        <span class="muted" x-text="r.note"></span>
+        <span x-text="r.sizeText"></span>
+      </div>
+      <details>
+        <summary>Details</summary>
+        <div class="file"><span x-text="r.fileText"></span></div>
+        <div class="meta small info">
+          <span x-text="r.ownerText"></span>
+          <span x-show="r.archText" x-text="r.archText"></span>
+          <a :href="r.pageUrl">Source</a>
+        </div>
+      </details>
     </div>
   </template>
 
@@ -125,40 +133,35 @@
 
   <template x-for="m in shown" :key="m.id">
     <div class="card">
-      <h3><a :href="m.pageUrl" x-text="m.id"></a></h3>
+      <div class="head">
+        <h3 x-text="m.name"></h3>
+        <a :href="m.fileUrl" class="button" x-show="m.fileUrl">Download</a>
+      </div>
       <div class="meta small">
-        <span class="badge" x-text="m.sourceText"></span>
-        <span class="badge" x-show="m.archText" x-text="m.archText"></span>
-        <span class="badge" x-show="m.paramsText" x-text="m.paramsText"></span>
+        <span class="pill vsmall" x-show="m.streaming" x-text="m.streamPill"></span>
+        <span class="pill" :class="m.speedCls" x-show="m.speedPill" x-text="m.speedPill"></span>
+        <span class="pill" :class="m.sizeCls" x-show="m.sizePill" x-text="m.sizePill"></span>
+        <span class="muted" x-show="m.langShort" x-text="m.langShort"></span>
+        <span x-show="m.sizeText" x-text="m.sizeText"></span>
         <span class="badge nc" x-show="m.nc">Non-commercial</span>
       </div>
-      <p class="small muted" x-show="m.langText" x-text="m.langText"></p>
-      <div class="meta small">
-        <span class="pills">
-          <span class="pill vsmall" x-show="m.streaming" x-text="m.streamPill"></span>
-          <span class="pill" :class="m.speedCls" x-show="m.speedPill" x-text="m.speedPill"></span>
-          <span class="pill" :class="m.sizeCls" x-show="m.sizePill" x-text="m.sizePill"></span>
-        </span>
-        <span class="actions">
-          <a :href="m.pageUrl">Source</a>
-          <a :href="m.fileUrl" class="button">Download</a>
-        </span>
-      </div>
-      <p class="small muted" x-show="m.mainText" x-text="m.mainText"></p>
-      <p class="small muted" x-show="m.hasOthers">Also from: <template x-for="o in m.others" :key="o.url"><span class="also"><a :href="o.url" x-text="o.owner"></a></span></template></p>
-      <details @toggle="opened" x-show="m.showFiles">
-        <summary>Other sizes</summary>
+      <details @toggle="opened">
+        <summary x-text="m.moreText"></summary>
         <p class="small" x-show="m.loading">Loading files...</p>
         <p class="small notice" x-show="m.error" x-text="m.error"></p>
         <template x-for="f in m.files" :key="f.path">
-          <div class="file">
-            <div class="meta small">
-              <a :href="f.url">Download</a>
-              <span x-text="f.text"></span>
-              <span x-text="f.path"></span>
-            </div>
-          </div>
+          <div class="file"><span x-text="f.text"></span><a :href="f.url">Download</a></div>
         </template>
+        <template x-for="x in m.extras" :key="x.url">
+          <div class="file"><span x-text="x.text"></span><a :href="x.url">Download</a></div>
+        </template>
+        <div class="meta small info">
+          <span x-text="m.ownerText"></span>
+          <span x-show="m.paramsText" x-text="m.paramsText"></span>
+          <span x-show="m.archText" x-text="m.archText"></span>
+          <a :href="m.pageUrl">Source</a>
+        </div>
+        <p class="small muted" x-show="m.langText" x-text="m.langText"></p>
       </details>
     </div>
   </template>
