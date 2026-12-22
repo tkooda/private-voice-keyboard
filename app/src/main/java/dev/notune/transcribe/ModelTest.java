@@ -3,8 +3,8 @@ package dev.notune.transcribe;
 /**
  * The model test as a model's row shows it: when to stop a slow test, the
  * seconds left, and the texts and colors of the Speed, Accuracy and Memory
- * lines. The Memory text is Formatter.formatShortFileSize(context, memKb *
- * 1024), like the file sizes.
+ * lines. The Memory text is ModelImport.sizeText(memKb * 1024), like the
+ * file sizes.
  */
 final class ModelTest {
 

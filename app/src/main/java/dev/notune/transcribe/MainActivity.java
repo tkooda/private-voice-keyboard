@@ -14,7 +14,6 @@ import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
 import android.text.format.DateUtils;
-import android.text.format.Formatter;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
@@ -408,7 +407,7 @@ public class MainActivity extends AppCompatActivity {
     private void addModelRow(String fileName, boolean active) {
         View row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
         File file = new File(ModelStore.modelsDir(this), fileName);
-        String size = Formatter.formatShortFileSize(this, file.length());
+        String size = ModelImport.sizeText(file.length());
         row.findViewById(R.id.model_divider).setVisibility(
                 modelList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(fileName);
