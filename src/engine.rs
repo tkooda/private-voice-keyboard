@@ -411,15 +411,24 @@ pub fn reset() {
 
 /// Unloads the engine for a model test and keeps every load waiting until
 /// [`end_model_test`], so two models are never loaded together. Waits for an
-/// in-flight load to finish first. Call from a background thread.
-pub(crate) fn begin_model_test() {
+/// in-flight load to finish first. False, with nothing changed, while a
+/// transcription still holds the engine: unloading would not free it. Call
+/// from a background thread.
+pub(crate) fn begin_model_test() -> bool {
     let (lock, cvar) = &*LOAD_STATE;
     let mut state = lock.lock().unwrap();
     while *state == LoadState::Loading {
         state = cvar.wait(state).unwrap();
     }
-    *GLOBAL_ENGINE.lock().unwrap() = None;
+    let mut engine = GLOBAL_ENGINE.lock().unwrap();
+    // get_engine hands the engine out only under this lock: a count above
+    // one means a transcription still has it, and none can take it now.
+    if engine.as_ref().is_some_and(|e| Arc::strong_count(e) > 1) {
+        return false;
+    }
+    *engine = None;
     *state = LoadState::Testing;
+    true
 }
 
 /// Ends a model test once its model is unloaded: waiting loads go ahead. Does

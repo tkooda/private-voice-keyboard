@@ -18,6 +18,10 @@ use crate::engine;
 const CHUNK: usize = 1_600;
 /// How often the resident memory is sampled during a test.
 const RSS_INTERVAL: Duration = Duration::from_millis(50);
+/// Error of a test refused while a transcription still holds the active
+/// model, which unloading would not free. Like "a model test is already
+/// running", it says nothing about the tested model.
+const MODEL_IN_USE: &str = "the active model is in use";
 
 /// True from an accepted test until its result is reported.
 static RUNNING: AtomicBool = AtomicBool::new(false);
@@ -135,12 +139,16 @@ fn test_thread(vm: Arc<JavaVM>, activity_ref: GlobalRef, path: String, clip: Vec
 /// once (no language hint, task transcribe) and returns the info lines that
 /// ModelInfo.java parses. `progress` gets the percent of the clip done, -1
 /// when not known (batch model); its first call marks the start of the run.
+/// Fails with [`MODEL_IN_USE`], and changes nothing, while a transcription
+/// holds the active model.
 fn run_test(path: &str, clip: &[f32], mut progress: impl FnMut(i32)) -> Result<String, String> {
     engine::check_cpu_features()?;
     // Model weights are read into memory, not mapped, and the keyboard
     // shares this process: the active model must go before another loads,
     // and loads again only after the test (end_model_test).
-    engine::begin_model_test();
+    if !engine::begin_model_test() {
+        return Err(MODEL_IN_USE.to_string());
+    }
 
     let baseline = rss_kb();
     let (stop_sampler, stop) = mpsc::channel::<()>();
