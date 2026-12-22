@@ -22,9 +22,11 @@ const ACTIVE_MODEL_FILE: &str = "active_model";
 /// File in filesDir with an optional language hint — a locale like `en-US`
 /// or `auto`. Absent or empty = let the model autodetect.
 const MODEL_LANGUAGE_FILE: &str = "model_language";
-/// Marker file in filesDir: when present, models that support translation
-/// (e.g. Whisper) translate speech to English instead of transcribing it.
-/// Ignored by models without translation support.
+/// File in filesDir with the typed language of the active model (the app
+/// mirrors it from `models/<model file>.translate`): the code of the language
+/// to translate to, e.g. `en`. Absent or empty = transcribe in the spoken
+/// language. The old content `1` of the former Translate to English switch
+/// means `en`. Ignored by models without translation support.
 const MODEL_TRANSLATE_FILE: &str = "model_translate";
 
 /// Longest audio passed to the model in one run (60 s). Offline conformer
@@ -55,6 +57,9 @@ pub struct Engine {
     session: transcribe_cpp::Session,
     language: Option<String>,
     task: transcribe_cpp::Task,
+    /// Target language of a translation; `None` when the model lists no
+    /// targets or does not list the typed language.
+    target_language: Option<String>,
     /// Family-specific decode options attached to every run; `None` for
     /// models that don't take the whisper run extension.
     run_ext: Option<transcribe_cpp::RunExtension>,
@@ -67,36 +72,47 @@ impl Engine {
     fn load(
         model_path: &Path,
         language: Option<String>,
-        translate: bool,
+        translate: Option<String>,
         threads: i32,
     ) -> Result<Engine, String> {
         if !model_path.is_file() {
             return Err(format!("model file not found: {}", model_path.display()));
         }
         let model = transcribe_cpp::Model::load(model_path).map_err(|e| e.to_string())?;
+        let caps = model.capabilities().ok();
         // Translation is gated on the model's capabilities: models without it
         // (e.g. Parakeet) silently keep transcribing, so the setting can stay
         // on while switching models.
-        let supports_translate = model
-            .capabilities()
-            .map(|c| c.supports_translate)
-            .unwrap_or(false);
-        let task = if translate && supports_translate {
+        let supports_translate = caps.as_ref().is_some_and(|c| c.supports_translate);
+        let task = if translate.is_some() && supports_translate {
             transcribe_cpp::Task::Translate
         } else {
-            if translate {
+            if translate.is_some() {
                 log::info!("translate requested but unsupported by this model; transcribing");
             }
             transcribe_cpp::Task::Transcribe
         };
+        // The target goes to the model only when the model lists it: an
+        // unlisted one fails every run as unsupported, and the retry in `run`
+        // would then drop the language hint instead. A model that lists no
+        // targets (Whisper) translates to English without one.
+        let target_language = translate
+            .as_ref()
+            .filter(|t| {
+                task == transcribe_cpp::Task::Translate
+                    && caps
+                        .as_ref()
+                        .is_some_and(|c| c.translate_target_languages.contains(*t))
+            })
+            .cloned();
         // Silently doing something other than what the translate switch says
         // looks like a bug (still-untranslated text), so say it in the
         // status. Whisper Turbo is special-cased: it advertises translation
         // but was distilled without translation data — verified on-device to
         // keep transcribing German as German with task=Translate.
-        let ready_status = if translate && task == transcribe_cpp::Task::Transcribe {
+        let ready_status = if translate.is_some() && task == transcribe_cpp::Task::Transcribe {
             "Ready (this model can't translate)"
-        } else if translate && model.variant().contains("turbo") {
+        } else if translate.is_some() && model.variant().contains("turbo") {
             "Ready (note: Whisper Turbo translates poorly; use another Whisper)"
         } else {
             "Ready"
@@ -104,9 +120,10 @@ impl Engine {
         let run_ext = run_extension(&model);
 
         log::info!(
-            "engine: {} threads, task {:?}, single-pass decode: {}",
+            "engine: {} threads, task {:?}, target {:?}, single-pass decode: {}",
             threads,
             task,
+            target_language,
             run_ext.is_some()
         );
         let options = transcribe_cpp::SessionOptions {
@@ -118,6 +135,7 @@ impl Engine {
             session,
             language,
             task,
+            target_language,
             run_ext,
             ready_status,
         })
@@ -157,6 +175,7 @@ impl Engine {
             let opts = transcribe_cpp::RunOptions {
                 language: self.language.clone(),
                 task: self.task,
+                target_language: self.target_language.clone(),
                 family: self.run_ext.clone(),
                 ..Default::default()
             };
@@ -229,7 +248,8 @@ struct EngineConfig {
     /// under the same name also reloads.
     model_stamp: Option<(u64, Option<SystemTime>)>,
     language: Option<String>,
-    translate: bool,
+    /// The typed language: the code to translate to; `None` = transcribe.
+    translate: Option<String>,
 }
 
 impl EngineConfig {
@@ -246,7 +266,14 @@ impl EngineConfig {
             // A tag the model doesn't know is degraded per run (Engine::run).
             language: read_config(&files_dir.join(MODEL_LANGUAGE_FILE))
                 .filter(|l| !l.eq_ignore_ascii_case("auto")),
-            translate: files_dir.join(MODEL_TRANSLATE_FILE).exists(),
+            // Absent/empty = no translation; "1" (the former switch) = "en".
+            translate: read_config(&files_dir.join(MODEL_TRANSLATE_FILE)).map(|t| {
+                if t == "1" {
+                    "en".to_string()
+                } else {
+                    t
+                }
+            }),
         }
     }
 }
@@ -340,6 +367,7 @@ pub fn stream_shared<R>(
     let opts = transcribe_cpp::RunOptions {
         language: guard.language.clone(),
         task: guard.task,
+        target_language: guard.target_language.clone(),
         ..Default::default()
     };
     let mut stream = guard.session.stream(&opts, &Default::default()).map_err(|e| e.to_string())?;
@@ -651,7 +679,7 @@ fn do_load(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
     })?;
     let config = EngineConfig::read(&files_dir);
     let language = config.language.clone();
-    let translate = config.translate;
+    let translate = config.translate.clone();
     let threads = performance_core_count();
 
     let name = match config.active_model.clone() {
