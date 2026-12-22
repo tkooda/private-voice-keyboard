@@ -167,8 +167,17 @@ test('speedClass is empty without calibration data', () => {
     assert.equal(Fit.speedClass(6e8, false, 42, cal), '');
   }
   const shipped = JSON.parse(fs.readFileSync(path.join(SITE, 'compat', 'transcribe-cpp-0.4.0.json'), 'utf8'));
-  assert.equal(Fit.speedClass(6e8, true, 42, shipped.speed), '');
-  assert.equal(Fit.speedClass(6e8, false, 42, shipped.speed), '');
+});
+
+test('speedClass with the shipped calibration, device score 27', () => {
+  const shipped = JSON.parse(fs.readFileSync(path.join(SITE, 'compat', 'transcribe-cpp-0.4.0.json'), 'utf8'));
+  const c = (params, streaming) => Fit.speedClass(params, streaming, 27, shipped.speed);
+  assert.equal(c(1.1e8, false), 'ok');
+  assert.equal(c(2.3e8, false), 'ok');
+  assert.equal(c(6.3e8, false), 'likely');
+  assert.equal(c(6.3e8, true), 'ok');
+  assert.equal(c(8.1e8, false), 'likely');
+  assert.equal(c(3e9, false), 'too');
 });
 
 test('speedClass with calibration data', () => {

@@ -19,7 +19,7 @@ const entry = (name, size) => ({ type: 'file', path: name, size, lfs: { oid: 'x'
 // The models component with one repository: names = its .gguf files in
 // repository order, tree = what the file tree call of the API returns, hash =
 // the fragment of the app link.
-async function load(names, tree, hash = '') {
+async function load(names, tree, hash = '', compat = []) {
   let alpineInit;
   let make;
   const repo = {
@@ -36,7 +36,7 @@ async function load(names, tree, hash = '') {
     localStorage: { getItem: () => null, setItem: () => {} },
     document: { addEventListener: (type, fn) => { alpineInit = fn; } },
     window: { Alpine: { data: (name, fn) => { make = fn; } } },
-    fetch: (url) => reply(/\/tree\/main/.test(url) ? tree : /\/api\/models\?/.test(url) ? [repo] : [])
+    fetch: (url) => reply(/\/compat\//.test(url) ? compat : /\/tree\/main/.test(url) ? tree : /\/api\/models\?/.test(url) ? [repo] : [])
   });
   alpineInit();
   const app = make();
@@ -167,4 +167,21 @@ test('A card shows the relative speed pill, and the Speed filter matches it', as
   m.rel = 'fastest';
   assert.equal(n('fast'), 1);
   assert.equal(n('fastest'), 1);
+});
+
+test('With a device score, cards show the calibrated pill and the Speed filter uses the class', async () => {
+  const cal = { archs: ['whisper'], speed: { bench: 27, models: [{ params: 1.1e8, x: 27.2 }, { params: 2.3e8, x: 14.4 }, { params: 6.3e8, x: 7.2 }] } };
+  const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16&bench=27', cal);
+  const m = app.all[0];
+  assert.equal(m.speedCls, 'likely');
+  assert.equal(m.speedPill, 'Likely too slow');
+  assert.equal(app.calibrated, true);
+  assert.equal(app.banner, 'Your device: 16 GB memory, speed score 27. Filters for your device are on.');
+  const n = (v) => { app.setSpeed({ target: { value: v } }); return app.filtered.length; };
+  assert.equal(n('ok'), 0);
+  assert.equal(n('likely'), 1);
+  assert.equal(n(''), 1);
+  const plain = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16', cal);
+  assert.equal(plain.calibrated, false);
+  assert.equal(plain.all[0].speedPill, 'Fast');
 });

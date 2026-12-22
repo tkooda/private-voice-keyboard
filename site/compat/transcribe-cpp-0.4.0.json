@@ -19,5 +19,13 @@
     "voxtral",
     "voxtral_realtime",
     "whisper"
-  ]
+  ],
+  "speed": {
+    "bench": 27,
+    "models": [
+      { "params": 1.1e8, "x": 27.2 },
+      { "params": 2.3e8, "x": 14.4 },
+      { "params": 6.3e8, "x": 7.2 }
+    ]
+  }
 }

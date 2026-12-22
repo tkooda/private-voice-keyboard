@@ -93,7 +93,14 @@
         <option value="batch">Batch</option>
       </select>
     </label>
-    <label>Speed
+    <label x-show="calibrated" x-cloak>Speed
+      <select @change="setSpeed">
+        <option value="">Any</option>
+        <option value="ok">Speed OK</option>
+        <option value="likely">OK or likely</option>
+      </select>
+    </label>
+    <label x-show="uncalibrated">Speed
       <select @change="setSpeed">
         <option value="">Any</option>
         <option value="fastest">Fastest</option>

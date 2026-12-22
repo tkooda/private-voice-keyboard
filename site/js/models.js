@@ -241,6 +241,7 @@
         source: '',
         kind: '',
         speed: '',
+        calibrated: false,
         fits: false,
         ram: 0,
         banner: '',
@@ -295,6 +296,9 @@
 
           Promise.all([list, compat]).then(function (r) {
             var archs = r[1];
+            // With a score and calibration data, speed is rated per model on this device.
+            self.calibrated = Fit.speedClass(1, false, dev.bench, cal) !== '';
+            if (self.calibrated) self.banner = Fit.bannerText(dev.ram, 'score ' + dev.bench);
             var items = r[0].filter(function (m) {
               return valid(m) && m.ggufs.length > 0 && !NON_ASR.test(m.arch || m.id);
             }).map(decorate);
@@ -346,11 +350,15 @@
             if (self.source === 'community' && m.official) return false;
             if (self.kind === 'streaming' && !m.streaming) return false;
             if (self.kind === 'batch' && m.streaming) return false;
-            if (self.speed && !(m.rel && SPEED.indexOf(m.rel) <= SPEED.indexOf(self.speed))) return false;
+            if (self.calibrated) {
+              if (self.speed === 'ok' && m.speedCls !== 'ok') return false;
+              if (self.speed === 'likely' && m.speedCls !== 'ok' && m.speedCls !== 'likely') return false;
+            } else if (self.speed && !(m.rel && SPEED.indexOf(m.rel) <= SPEED.indexOf(self.speed))) return false;
             return words.every(function (w) { return m.search.indexOf(w) >= 0; });
           });
         },
 
+        get uncalibrated() { return !this.calibrated; },
         get shown() { return this.filtered.slice(0, this.limit); },
         get hasMore() { return this.filtered.length > this.limit; },
         get showing() { return Fit.showingText(this.shown.length, this.filtered.length); },
