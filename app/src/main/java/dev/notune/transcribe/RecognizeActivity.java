@@ -31,6 +31,7 @@ import android.content.pm.PackageManager;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.Lifecycle;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -340,6 +341,12 @@ public class RecognizeActivity extends AppCompatActivity {
                 // No text comes for this recording.
                 dictation.clearComposing();
                 busy = false;
+                // Left after "Done": onStop kept the panel for the send, which
+                // now never comes. Close as onStop would have; nothing is sent.
+                if (donePending && !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
+                    cancel();
+                    return;
+                }
                 donePending = false;
                 showState();
                 status.setText(ModelStore.displayStatus(this, s));
