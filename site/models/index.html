@@ -166,10 +166,10 @@
         <summary>More versions</summary>
         <p class="small" x-show="m.loading">Loading files...</p>
         <template x-for="f in m.files" :key="f.path">
-          <div class="file"><span x-text="f.text"></span><a :href="f.url">Download</a></div>
+          <div class="file"><span x-text="f.text"></span><a :href="f.url" class="button dl btn-small">Download<span x-show="f.sizeText" x-text="f.sizeText"></span></a></div>
         </template>
         <template x-for="x in m.extras" :key="x.url">
-          <div class="file"><span x-text="x.text"></span><a :href="x.url">Download</a></div>
+          <div class="file"><span x-text="x.text"></span><a :href="x.url" class="button dl btn-small">Download<span x-show="x.sizeText" x-text="x.sizeText"></span></a></div>
         </template>
       </details>
     </div>

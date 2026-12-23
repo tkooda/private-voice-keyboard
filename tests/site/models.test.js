@@ -64,9 +64,9 @@ test('Other sizes lists the other files, not the file behind Download, each with
   assert.equal(m.rec.path, 'a-Q4_K_M.gguf');
   assert.equal(m.files.map((f) => f.path).join(), 'd-Q2_K.gguf,b-Q4_K_M.gguf,c-Q8_0.gguf');
   assert.equal(m.versions, true);
-  assert.equal(m.files[0].text, 'Smallest, fastest - Q2_K - ' + Fit.sizeText(300));
-  assert.equal(m.files[1].text, 'Balanced - Q4_K_M - ' + Fit.sizeText(400));
-  assert.equal(m.files[2].text, 'Most accurate, slowest - Q8_0 - ' + Fit.sizeText(1700));
+  assert.equal(m.files[0].text, 'Smallest, fastest - Q2_K');
+  assert.equal(m.files[1].text, 'Balanced - Q4_K_M');
+  assert.equal(m.files[2].text, 'Most accurate, slowest - Q8_0');
   assert.equal(m.error, '');
 });
 
@@ -76,9 +76,9 @@ test('Labels: smallest, largest, single file, IQ and unknown quant', async () =>
     await openFiles(app, app.all[0]);
     return app.all[0].files.map((f) => f.text).join('|');
   };
-  assert.equal(await text([entry('a-Q4_K_M.gguf', 900), entry('b-IQ4_XS.gguf', 400)]), 'Smallest, fastest - IQ4_XS - ' + Fit.sizeText(400));
-  assert.equal(await text([entry('a-Q4_K_M.gguf', 900), entry('b-Q8_0.gguf', 1700)]), 'Most accurate, slowest - Q8_0 - ' + Fit.sizeText(1700));
-  assert.equal(await text([entry('a-Q4_K_M.gguf', 900), entry('model.gguf', 400)]), 'Smallest, fastest - ' + Fit.sizeText(400));
+  assert.equal(await text([entry('a-Q4_K_M.gguf', 900), entry('b-IQ4_XS.gguf', 400)]), 'Smallest, fastest - IQ4_XS');
+  assert.equal(await text([entry('a-Q4_K_M.gguf', 900), entry('b-Q8_0.gguf', 1700)]), 'Most accurate, slowest - Q8_0');
+  assert.equal(await text([entry('a-Q4_K_M.gguf', 900), entry('model.gguf', 400)]), 'Smallest, fastest');
   assert.equal(await text([entry('a-Q4_K_M.gguf', 900)]), '');
 });
 
@@ -347,7 +347,7 @@ test('Other owners give rows only for the versions the original lacks, from the 
   assert.equal(m.id, 'yan/model'); // most downloads, no official copy
   assert.equal(m.extras.map((x) => x.owner + ':' + x.path).join(), 'zed:m-Q4_K_M.gguf');
   assert.equal(m.versions, true);
-  assert.match(m.extras[0].text, / - Q4_K_M - ~.* - from zed$/);
+  assert.match(m.extras[0].text, / - Q4_K_M - from zed$/);
   assert.equal(m.extras[0].url, 'https://huggingface.co/zed/model/resolve/main/m-Q4_K_M.gguf?download=true');
 });
 

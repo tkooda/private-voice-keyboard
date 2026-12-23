@@ -215,10 +215,10 @@
     return !limit || (!!v && v < Number(limit));
   }
 
-  // "<label> - <QUANT> - <size>" for a file of a model. The label comes from
+  // "<label> - <QUANT>" for a file of a model. The label comes from
   // the size among the sizes of all files of the model (0 = unknown); a model
   // with one file has no label.
-  function choiceText(name, size, sizeText, sizes) {
+  function choiceText(name, size, sizes) {
     var label = '';
     if (sizes.length > 1 && size > 0) {
       var known = sizes.filter(function (s) { return s > 0; });
@@ -226,7 +226,7 @@
       else if (size >= Math.max.apply(null, known)) label = 'Most accurate, slowest';
       else label = 'Balanced';
     }
-    return [label, quantName(name), sizeText].filter(Boolean).join(' - ');
+    return [label, quantName(name)].filter(Boolean).join(' - ');
   }
 
   // One entry per model, whatever the owner: the official one, else the one
@@ -286,7 +286,7 @@
   function extrasText(m, sizes) {
     var all = sizes.concat(m.extras.map(function (x) { return x.size; }));
     m.extras.forEach(function (x) {
-      x.text = (choiceText(x.path, x.size, x.sizeText, all) || x.path.split('/').pop()) + ' - from ' + x.owner;
+      x.text = (choiceText(x.path, x.size, all) || x.path.split('/').pop()) + ' - from ' + x.owner;
     });
   }
 
@@ -355,7 +355,7 @@
       m.rec = file || pickFile(m.files);
       var sizes = m.files.map(function (f) { return f.size; });
       var all = sizes.concat(m.extras.map(function (x) { return x.size; }));
-      m.files.forEach(function (f) { f.text = choiceText(f.path, f.size, f.sizeText, all); });
+      m.files.forEach(function (f) { f.text = choiceText(f.path, f.size, all); });
       extrasText(m, sizes);
       // A main file gone from the repository: Download gives the featured
       // file of the tree, or nothing.
