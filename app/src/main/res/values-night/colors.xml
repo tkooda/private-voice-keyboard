@@ -7,6 +7,12 @@
     <color name="status_ok">#81C784</color>
     <!-- The Batch blue on the dark surface, at least 4.5:1. -->
     <color name="type_batch">#90CAF9</color>
+    <!-- The rating ramp on the dark card, at least 4.5:1. -->
+    <color name="rating_1">#4CAF50</color>
+    <color name="rating_2">#A5D6A7</color>
+    <color name="rating_3">#FFB74D</color>
+    <color name="rating_4">#FF8A80</color>
+    <color name="rating_5">#FF5252</color>
 
     <color name="ime_key_bg">#3A3A3A</color>
 </resources>

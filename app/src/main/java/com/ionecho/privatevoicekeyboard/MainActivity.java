@@ -773,16 +773,31 @@ public class MainActivity extends AppCompatActivity {
         int[] levels = ModelTest.lineLevels(info, Accuracy.words(reference), percent,
                 memory != null ? memory.totalMem : 0);
         setInfo(speed, R.string.model_speed_label, levels[0] < 0 ? null
-                : ModelTest.speedText(info, rating(R.array.rating_speed, levels[0]),
+                : colored(ModelTest.speedText(info, rating(R.array.rating_speed, levels[0]),
                         getString(R.string.model_speed_live),
                         getString(R.string.model_speed_wait),
                         getString(R.string.model_too_slow),
-                        getString(R.string.model_too_slow_speed)));
-        setInfo(accuracy, R.string.model_accuracy_label, ModelTest.accuracyText(info, percent,
-                rating(R.array.rating_accuracy, levels[1]), getString(R.string.model_accuracy),
-                getString(R.string.model_accuracy_na)));
+                        getString(R.string.model_too_slow_speed)), levels[0]));
+        setInfo(accuracy, R.string.model_accuracy_label, colored(ModelTest.accuracyText(info,
+                percent, rating(R.array.rating_accuracy, levels[1]),
+                getString(R.string.model_accuracy), getString(R.string.model_accuracy_na)),
+                levels[1]));
         setInfo(ram, R.string.model_memory_label, info.memKb <= 0 ? null
-                : ModelTest.ramText(info.memKb, rating(R.array.rating_memory, levels[2])));
+                : colored(ModelTest.ramText(info.memKb, rating(R.array.rating_memory, levels[2])),
+                        levels[2]));
+    }
+
+    /** The colors of the rating steps of ModelTest, best to worst. */
+    private static final int[] RATING_COLORS = {R.color.rating_1, R.color.rating_2,
+            R.color.rating_3, R.color.rating_4, R.color.rating_5};
+
+    /** {@code value} in the color of rating step {@code level}; as is for -1 or null. */
+    private CharSequence colored(String value, int level) {
+        if (value == null || level < 0) return value;
+        SpannableString text = new SpannableString(value);
+        text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(this, RATING_COLORS[level])),
+                0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
     }
 
     /** The word of rating step {@code level} from the {@code words} array; null for -1. */
