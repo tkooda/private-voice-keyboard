@@ -165,7 +165,7 @@
                      without RTL support they win over start and end. -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_model_use"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.Material3.Button"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:minWidth="0dp"
