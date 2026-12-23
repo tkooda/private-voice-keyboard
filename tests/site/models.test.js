@@ -407,6 +407,27 @@ test('A card shows the published accuracy, else an estimate from the measured mo
   assert.equal(n('2'), app.all.filter((x) => x.accLevel >= 0 && x.accLevel <= 2).length);
 });
 
+test('The accuracy of a card is that of the chosen language: published, else an estimate', async () => {
+  const card = (en, de) => ({ transcribe_cpp: Object.assign({ wer_fleurs_en: { q4_k_m: en } }, de ? { wer_fleurs_de: { q4_k_m: de } } : {}) });
+  const app = await load(['a-Q4_K_M.gguf'], [], '', [], [], [
+    { ...copy('acme/both', 1, 'x-Q4_K_M.gguf', 3e8), tags: ['en', 'de'], cardData: card(3, 11) },
+    { ...copy('acme/en', 1, 'y-Q4_K_M.gguf', 3e8), tags: ['en', 'de'], cardData: card(4) }
+  ]);
+  const both = app.all.find((x) => x.id === 'acme/both');
+  const en = app.all.find((x) => x.id === 'acme/en');
+  assert.equal(app.lang, 'en');
+  assert.equal(both.accText, 'Very high (97%)');
+  assert.equal(en.accText, 'Very high (96%)');
+  app.setLang({ target: { value: 'de' } });
+  assert.equal(both.accText, 'Medium (89%)');
+  assert.equal(both.accWer, 11);
+  // No German WER: an estimate from the models with one, marked (est.).
+  assert.equal(en.accWer, Fit.estimateWer(3e8, 'Q4_K_M', [{ params: 3e8, wer: 11 }]));
+  assert.match(en.accText, / \(est\.\)$/);
+  app.setLang({ target: { value: 'en' } });
+  assert.equal(en.accText, 'Very high (96%)');
+});
+
 test('Opening a card without a published WER shows the WER of its base model in the Accuracy line only', async () => {
   let alpineInit;
   let make;

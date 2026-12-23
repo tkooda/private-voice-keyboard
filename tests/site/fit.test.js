@@ -118,6 +118,13 @@ test('werByLang: the published WER of each language, of the quant when listed, e
   assert.deepEqual(Fit.werByLang({ transcribe_cpp: { wer_fleurs_en: { q8_0: 6, q4_k_m: 7 } } }, ''), { en: 6 });
   assert.deepEqual(Fit.werByLang(null, ''), {});
   assert.deepEqual(Fit.werByLang({}, ''), {});
+  // model-index results whose language is known count too.
+  const index = [{ results: [
+    { dataset: { name: 'LibriSpeech', args: { language: 'en' } }, metrics: [{ type: 'wer', value: 2.4 }] },
+    { dataset: { config: 'de_de' }, metrics: [{ type: 'WER', value: 5 }] },
+    { dataset: { name: 'Other' }, metrics: [{ type: 'wer', value: 9 }] }
+  ] }];
+  assert.deepEqual(Fit.werByLang({ transcribe_cpp: { wer_fleurs_en: { q8_0: 3 } } }, '', index), { en: 2.4, de: 5 });
 });
 
 test('parseHash ignores garbage', () => {

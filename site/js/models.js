@@ -116,7 +116,7 @@
       // The published WER of the file behind Download, 0 when unknown.
       wer: Fit.werOf(card, m['model-index'], Fit.quantOf(pickFile(ggufs) || '')),
       // The published WER of each language of that file (Fit.werByLang).
-      werByLang: Fit.werByLang(card, Fit.quantOf(pickFile(ggufs) || '')),
+      werByLang: Fit.werByLang(card, Fit.quantOf(pickFile(ggufs) || ''), m['model-index']),
       // The published speed (Fit.publishedSpeed), 0 when unknown.
       speed: Fit.publishedSpeed(card),
       base: base,
@@ -182,21 +182,44 @@
     return same.length ? same : all;
   }
 
+  // The WER of m in language l ('' = any): the published WER of l, else an
+  // estimate from the models of raw that publish one for l (else the
+  // estimate of the card). Any language gives the WER of the card (werOf),
+  // else its estimate. { wer, est }.
+  function werIn(m, l, raw) {
+    if (!l) return { wer: m.wer || m.estWer, est: !m.wer };
+    var v = m.werByLang[l];
+    if (v > 0) return { wer: v, est: false };
+    var refs = raw.filter(function (x) { return x.werByLang[l] > 0 && x.params > 0; }).map(function (x) {
+      return { arch: x.arch, params: x.params, wer: x.werByLang[l] };
+    });
+    return { wer: refs.length ? Fit.estimateWer(m.params, Fit.quantOf(m.file), werRefs(refs, m.arch)) : m.estWer, est: true };
+  }
+
+  // Shows the published WER of the base model of m in language l (b, from
+  // loadBase) in the Accuracy line, when m has only an estimate.
+  function showBase(m, l) {
+    var b = m.baseWers;
+    var wer = b && m.accEst ? (l ? b.by[l] : b.all) : 0;
+    if (wer > 0) setAccuracy(m, wer, false);
+  }
+
   // The published WER of the base model of m: fetched only when a card opens,
   // and shown in the Accuracy line only, so that the filters and the order keep the
-  // value from the list.
-  function loadBase(m) {
-    if (m.wer > 0 || !m.base || m.baseLoaded) return;
+  // value from the list. l is the language of the cards.
+  function loadBase(m, l) {
+    if (!m.accEst || !m.base || m.baseLoaded) return;
     m.baseLoaded = true;
     var key = 'pvk-base-' + m.base;
     var cached = cacheGet(key);
-    var p = Number.isFinite(cached) ? Promise.resolve(cached) :
+    var p = cached && typeof cached === 'object' && cached.by ? Promise.resolve(cached) :
       fetchJson(HF + '/api/models/' + repoPath(m.base) + '?expand%5B%5D=cardData&expand%5B%5D=model-index').then(function (r) {
-        var wer = Fit.werOf(r.data.cardData, r.data['model-index'], Fit.quantOf(m.file));
-        cacheSet(key, wer);
-        return wer;
+        var q = Fit.quantOf(m.file);
+        var b = { all: Fit.werOf(r.data.cardData, r.data['model-index'], q), by: Fit.werByLang(r.data.cardData, q, r.data['model-index']) };
+        cacheSet(key, b);
+        return b;
       });
-    p.then(function (wer) { if (wer > 0) setAccuracy(m, wer, false); }, function () { /* the estimate stays */ });
+    p.then(function (b) { m.baseWers = b; showBase(m, l); }, function () { /* the estimate stays */ });
   }
 
   // The version of a file: its quant, else its file name.
@@ -395,21 +418,19 @@
   // with ram GB and speed score bench (0 = unknown), chosen live from items
   // (the list cards) by Fit.pickLive: the models that list the language and
   // are not unsupported, minus those with a published WER of 100 or more for
-  // it. The accuracy is that of the published WER of the language, else of
-  // the WER of the card. A card shows the note of its repository in pool
+  // it. The accuracy is that of the WER of the language (werIn of acc). A card shows the note of its repository in pool
   // (recommended.json) when that entry is for the language ("for", else
   // languages), else none.
-  function liveRecs(items, pool, lang, ram, bench) {
+  function liveRecs(items, pool, lang, ram, bench, acc) {
     var l = lang || 'en';
     var cands = items.filter(function (m) {
       var v = m.werByLang[l];
       return !m.unsupported && m.langs.indexOf(l) >= 0 && !(Number.isFinite(v) && v >= 100);
     }).map(function (m) {
-      var v = m.werByLang[l];
-      var wer = Number.isFinite(v) && v > 0 ? v : 0;
+      var w = acc(m, l);
       return {
         m: m, streaming: m.streaming, speedLevel: m.speedLevel, speedNeed: m.speedNeed, ramCls: m.ramCls,
-        memBytes: m.memBytes, wer: wer || m.accWer, est: !wer, accLevel: Fit.accuracyLevel(wer || m.accWer)
+        memBytes: m.memBytes, wer: w.wer, est: w.est, accLevel: Fit.accuracyLevel(w.wer)
       };
     });
     return Fit.pickLive(cands, ram, bench).map(function (c) {
@@ -478,9 +499,9 @@
             self.engineNote = 'Unknown app version. Showing all models; some may not load.';
           }
 
-          var cached = cacheGet('pvk-models-9');
+          var cached = cacheGet('pvk-models-10');
           var list = Array.isArray(cached) ? Promise.resolve(cached) : fetchAll(LIST_URL, []).then(function (items) {
-            cacheSet('pvk-models-9', items);
+            cacheSet('pvk-models-10', items);
             return items;
           });
 
@@ -517,11 +538,12 @@
               m.speedText = Fit.speedText(m.speedLevel, m.speed * live, dev.bench);
               m.speedCls = Fit.levelClass(m.speedLevel);
               // A model without a published WER gets an estimate.
-              m.accWer = m.wer || Fit.estimateWer(m.params, Fit.quantOf(m.file), werRefs(raw, m.arch));
-              m.accLevel = setAccuracy(m, m.accWer, !m.wer);
+              m.estWer = Fit.estimateWer(m.params, Fit.quantOf(m.file), werRefs(raw, m.arch));
             });
+            var acc = function (m, l) { return werIn(m, l, raw); };
+            self.acc = acc;
             recs.then(function (pool) {
-              self.recommended = liveRecs(items, pool, user, dev.ram, dev.bench);
+              self.recommended = liveRecs(items, pool, user, dev.ram, dev.bench, acc);
             });
             var counts = {};
             items.forEach(function (m) {
@@ -535,6 +557,7 @@
               return { code: c, label: langName(c) + ' (' + counts[c] + ')', selected: c === self.lang };
             }).sort(function (a, b) { return a.label.localeCompare(b.label); });
             self.all = items;
+            self.relabel();
           }, function (e) {
             self.error = e.message;
           }).catch(function (e) {
@@ -573,7 +596,7 @@
         },
 
         setQ: function (e) { this.q = e.target.value; this.limit = PAGE; },
-        setLang: function (e) { this.lang = e.target.value; this.limit = PAGE; },
+        setLang: function (e) { this.lang = e.target.value; this.limit = PAGE; this.relabel(); },
         setParams: function (e) { this.params = e.target.value; this.limit = PAGE; },
         setDl: function (e) { this.dl = e.target.value; this.limit = PAGE; },
         setSource: function (e) { this.source = e.target.value; this.limit = PAGE; },
@@ -583,6 +606,18 @@
         setAccuracy: function (e) { this.accuracy = e.target.value; this.limit = PAGE; },
         setMemory: function (e) { this.memory = e.target.value; this.limit = PAGE; },
         more: function () { this.limit += PAGE; },
+        // The accuracy of every card in the language of the cards (werIn).
+        relabel: function () {
+          var self = this;
+          if (!self.acc) return;
+          self.all.forEach(function (m) {
+            var w = self.acc(m, self.lang);
+            m.accWer = w.wer;
+            m.accEst = w.est;
+            m.accLevel = setAccuracy(m, w.wer, w.est);
+            showBase(m, self.lang);
+          });
+        },
         // A tap on the Languages value of a card shows or hides its languages.
         toggleLangs: function () { this.m.langsOpen = !this.m.langsOpen; },
         toggleRecLangs: function () { this.r.langsOpen = !this.r.langsOpen; },
@@ -590,7 +625,7 @@
         opened: function (e) {
           var m = this.m;
           if (e.target.open && !m.rec && !m.loading) loadFiles(m, this.ram);
-          if (e.target.open) loadBase(m);
+          if (e.target.open) loadBase(m, this.lang || '');
         }
       };
     });

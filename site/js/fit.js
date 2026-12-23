@@ -298,17 +298,30 @@ var Fit = (function () {
   }
 
   // The published WER of each language of a model card (cardData.transcribe_cpp,
-  // read as in werOf) for a file with quant: { <lang>: WER }, the lowest of
-  // the sets of a language; {} when the card has none.
-  function werByLang(card, quant) {
+  // read as in werOf, and the model-index results whose language is known)
+  // for a file with quant: { <lang>: WER }, the lowest of the sets of a
+  // language; {} when the card has none.
+  function werByLang(card, quant, index) {
     var out = {};
+    var add = function (l, v) { if (l && v && !(out[l] <= v)) out[l] = v; };
     var t = card && card.transcribe_cpp;
-    if (!t || typeof t !== 'object') return out;
-    var q = String(quant || '').toLowerCase();
-    Object.keys(t).forEach(function (k) {
-      var m = /^(wer|cer)_.*_([a-z]{2,3})$/.exec(k);
-      var v = m ? (t[k] && num(t[k][q]) ? t[k][q] : lowest(wers(t[k]))) : 0;
-      if (v && !(out[m[2]] <= v)) out[m[2]] = v;
+    if (t && typeof t === 'object') {
+      var q = String(quant || '').toLowerCase();
+      Object.keys(t).forEach(function (k) {
+        var m = /^(wer|cer)_.*_([a-z]{2,3})$/.exec(k);
+        if (m) add(m[2], t[k] && num(t[k][q]) ? t[k][q] : lowest(wers(t[k])));
+      });
+    }
+    (Array.isArray(index) ? index : []).forEach(function (entry) {
+      ((entry && entry.results) || []).forEach(function (r) {
+        var d = (r && r.dataset) || {};
+        var a = d.args && typeof d.args.language === 'string' ? d.args.language.toLowerCase() : '';
+        var c = /^([a-z]{2,3})([_-]|$)/i.exec(d.config || '');
+        var l = /^[a-z]{2,3}$/.test(a) ? a : c ? c[1].toLowerCase() : /english/i.test(d.name || '') ? 'en' : '';
+        ((r && r.metrics) || []).forEach(function (mt) {
+          if (mt && /^wer$/i.test(mt.type || '') && num(mt.value)) add(l, mt.value);
+        });
+      });
     });
     return out;
   }
