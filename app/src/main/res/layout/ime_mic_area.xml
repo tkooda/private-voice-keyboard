@@ -11,7 +11,7 @@
     <LinearLayout
         android:id="@+id/ime_keys_left"
         android:layout_width="wrap_content"
-        android:layout_height="144dp"
+        android:layout_height="142dp"
         android:orientation="vertical"
         android:gravity="center"
         android:visibility="gone"/>
@@ -30,7 +30,7 @@
 
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="144dp">
+            android:layout_height="142dp">
 
             <com.ionecho.privatevoicekeyboard.MicLevelView
                 android:id="@+id/ime_mic_level"
@@ -69,6 +69,7 @@
             android:gravity="center"
             android:text="@string/ime_tap_to_record"
             android:textColor="?attr/colorOnSurfaceVariant"
+            android:includeFontPadding="false"
             android:textAppearance="?attr/textAppearanceBodyMedium"/>
 
         <TextView
@@ -77,13 +78,14 @@
             android:layout_height="wrap_content"
             android:text="@string/ime_tap_to_record"
             android:textColor="?attr/colorOnSurfaceVariant"
+            android:includeFontPadding="false"
             android:textAppearance="?attr/textAppearanceBodySmall"/>
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/ime_keys_right"
         android:layout_width="wrap_content"
-        android:layout_height="144dp"
+        android:layout_height="142dp"
         android:orientation="vertical"
         android:gravity="center"
         android:visibility="gone"/>
