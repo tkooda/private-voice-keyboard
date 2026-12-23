@@ -1,0 +1,4 @@
+- The title grows to fill the width.
+- Extra keys are no longer clipped at the screen edges.
+- Smaller mic area with a new round level ring; it shows "Listening..." while recording.
+- A model that fails to load now shows the reason.
