@@ -191,6 +191,8 @@ details[open] > summary { margin-bottom: 0.4rem; }
 
 .card .head { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; }
 .card .head .button { flex: none; padding: 0.3rem 0.8rem; }
+.button.dl { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
+.button.dl span { font-size: 0.75rem; }
 
 details { font-size: 0.9rem; margin-top: 0.2rem; }
 

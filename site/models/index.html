@@ -37,7 +37,7 @@
     <div class="card">
       <div class="head">
         <h3 x-text="r.name"></h3>
-        <a :href="r.url" class="button">Download</a>
+        <a :href="r.url" class="button dl">Download<span x-text="r.sizeText"></span></a>
       </div>
       <div class="meta small">
         <span class="pill vsmall" x-show="r.streamPill" x-text="r.streamPill"></span>
@@ -46,7 +46,6 @@
         <span class="pill" :class="r.sizeCls" x-show="r.sizePill" x-text="r.sizePill"></span>
         <span class="pill neutral" x-show="r.langPill" x-text="r.langPill"></span>
         <span class="muted" x-text="r.note"></span>
-        <span x-text="r.sizeText"></span>
       </div>
       <details>
         <summary>Details</summary>
@@ -141,7 +140,7 @@
     <div class="card">
       <div class="head">
         <h3 x-text="m.name"></h3>
-        <a :href="m.fileUrl" class="button" x-show="m.fileUrl">Download</a>
+        <a :href="m.fileUrl" class="button dl" x-show="m.fileUrl">Download<span x-show="m.sizeText" x-text="m.sizeText"></span></a>
       </div>
       <div class="meta small">
         <span class="pill vsmall" x-show="m.streaming" x-text="m.streamPill"></span>
@@ -149,7 +148,6 @@
         <span class="pill" :class="m.accCls" x-show="m.accPill" x-text="m.accPill"></span>
         <span class="pill" :class="m.sizeCls" x-show="m.sizePill" x-text="m.sizePill"></span>
         <span class="pill neutral" x-show="m.langPill" x-text="m.langPill"></span>
-        <span x-show="m.sizeText" x-text="m.sizeText"></span>
       </div>
       <details @toggle="opened">
         <summary x-text="m.moreText"></summary>
