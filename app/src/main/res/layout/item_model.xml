@@ -1,520 +1,526 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A row of the Your models card: the name with Active or Use at its end,
-     then the Type, Speed, Accuracy and RAM lines and Details, with a divider
-     above it (hidden on the first row). A tap shows the details read from the
-     file and Delete and Re-test. MainActivity fills it. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The card of a model under Your models: the name with Active or Use at
+     its end, then the Type, Speed, Accuracy and RAM lines and Details. A tap
+     shows the details read from the file and Delete and Re-test. The cards
+     have the style of the other cards of the screen, 8dp apart.
+     MainActivity fills it. -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:layout_marginBottom="8dp"
+    app:contentPaddingLeft="16dp"
+    app:contentPaddingRight="16dp"
+    app:contentPaddingTop="8dp"
+    app:contentPaddingBottom="8dp">
 
-    <View
-        android:id="@+id/model_divider"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="?attr/colorOutlineVariant"/>
-
-    <!-- Left: the name, then Streaming and size (the import row has its
-         trash at the end), then the info lines (MainActivity.showInfo) and
-         Details. Right, on the name line: Active or Use. A tap anywhere but
-         Use shows the details. Active and Use share one slot: the hidden one
-         stays invisible, so the slot takes the wider of the two and both
-         fill it, the same on every row. -->
     <LinearLayout
-        android:id="@+id/model_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-        android:background="?attr/selectableItemBackground"
-        android:clickable="true"
-        android:focusable="true">
+        android:orientation="vertical">
 
+        <!-- Left: the name, then Streaming and size (the import row has its
+             trash at the end), then the info lines (MainActivity.showInfo) and
+             Details. Right, on the name line: Active or Use. A tap anywhere but
+             Use shows the details. Active and Use share one slot: the hidden one
+             stays invisible, so the slot takes the wider of the two and both
+             fill it, the same on every row. -->
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/txt_model_name"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textStyle="bold"/>
-
-            <LinearLayout
-                android:id="@+id/model_actions"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <TextView
-                    android:id="@+id/txt_model_size"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="8dp"
-                    android:maxLines="1"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant"/>
-
-
-                <ImageButton
-                    android:id="@+id/btn_model_import_dismiss"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/models_delete"
-                    android:src="@drawable/ic_delete"
-                    app:tint="?attr/colorError"
-                    android:visibility="gone"/>
-            </LinearLayout>
-
-            <!-- "Label: value" lines, one step in from the name; a line
-                 without a value stays hidden. -->
-            <LinearLayout
-                android:id="@+id/model_info"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="16dp">
-
-                <TextView
-                    android:id="@+id/txt_model_kind"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:visibility="gone"/>
-
-                <TextView
-                    android:id="@+id/txt_model_speed"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:visibility="gone"/>
-
-                <TextView
-                    android:id="@+id/txt_model_accuracy"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:visibility="gone"/>
-
-                <TextView
-                    android:id="@+id/txt_model_ram"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:visibility="gone"/>
-
-                <!-- "Details >", or "Details v" while they show; 2sp below
-                     the 14sp lines. -->
-                <TextView
-                    android:id="@+id/txt_model_details"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:paddingTop="2dp"
-                    android:text="@string/model_details_closed"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textSize="12sp"
-                    android:textColor="?android:attr/textColorLink"/>
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- 32dp high, raised by 4dp: centered on the 24dp name line. -->
-        <FrameLayout
-            android:id="@+id/model_use_slot"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="-4dp">
-
-            <TextView
-                android:id="@+id/txt_model_active"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:gravity="center"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp"
-                android:background="@drawable/bg_rule_tag"
-                android:backgroundTint="@color/model_active_pill"
-                android:text="@string/models_active"
-                android:textAppearance="?attr/textAppearanceLabelMedium"
-                android:textColor="@color/status_ok"/>
-
-            <!-- Left and right padding: the button style sets them, and
-                 without RTL support they win over start and end. -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_model_use"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:minWidth="0dp"
-                android:minHeight="0dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingTop="0dp"
-                android:paddingBottom="0dp"
-                android:paddingLeft="12dp"
-                android:paddingRight="12dp"
-                android:text="@string/models_use"/>
-        </FrameLayout>
-    </LinearLayout>
-
-    <!-- The details, one step in from the info lines; a line without a
-         value stays hidden. Each line is "Label: value". -->
-    <LinearLayout
-        android:id="@+id/model_details"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="32dp"
-        android:paddingBottom="8dp"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:id="@+id/line_model_file"
+            android:id="@+id/model_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:paddingBottom="4dp"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/model_file"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant"/>
-
-            <TextView
-                android:id="@+id/txt_model_file"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:textAppearance="?attr/textAppearanceBodyMedium"/>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/line_model_added"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingBottom="4dp"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/model_added"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant"/>
-
-            <TextView
-                android:id="@+id/txt_model_added"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:textAppearance="?attr/textAppearanceBodyMedium"/>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/line_model_type"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingBottom="4dp"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/model_type"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant"/>
-
-            <TextView
-                android:id="@+id/txt_model_type"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:textAppearance="?attr/textAppearanceBodyMedium"/>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/line_model_params"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingBottom="4dp"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/model_parameters"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant"/>
-
-            <TextView
-                android:id="@+id/txt_model_params"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:textAppearance="?attr/textAppearanceBodyMedium"/>
-        </LinearLayout>
-
-        <!-- The count of the languages and (?) open their list; red
-             "No <language>" when the Spoken language setting is not one of
-             them. -->
-        <LinearLayout
-            android:id="@+id/line_model_languages"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:baselineAlignedChildIndex="0"
-            android:gravity="center_vertical"
-            android:paddingBottom="4dp"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/model_languages"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant"/>
-
-            <LinearLayout
-                android:id="@+id/btn_model_languages"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:background="?attr/selectableItemBackground"
-                android:baselineAlignedChildIndex="0"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/txt_model_languages"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"/>
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="6dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_help"
-                    app:tint="?attr/colorOnSurfaceVariant"/>
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/txt_model_no_language"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorError"
-                android:visibility="gone"/>
-        </LinearLayout>
-
-        <!-- Only for a model that can translate: its typed language,
-             which a tap picks. -->
-        <TextView
-            android:id="@+id/txt_model_translation"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
-            android:text="@string/model_translation"
-            android:textAppearance="?attr/textAppearanceTitleSmall"
-            android:visibility="gone"/>
-
-        <LinearLayout
-            android:id="@+id/line_model_typed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingBottom="4dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
             android:background="?attr/selectableItemBackground"
-            android:focusable="true"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/model_typed_language"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant"/>
-
-            <TextView
-                android:id="@+id/txt_model_typed"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:drawableEnd="@drawable/ic_chevron_right"
-                android:drawablePadding="4dp"
-                android:gravity="center_vertical"
-                app:drawableTint="?attr/colorOnSurfaceVariant"
-                android:textAppearance="?attr/textAppearanceBodyMedium"/>
-        </LinearLayout>
-
-        <!-- Delete and Re-test at the bottom, centered at 1/3 and 2/3 of the
-             span from the details column to the end: each sits in the
-             middle of a cell 2/3 of the span wide, the cells overlapping in
-             the middle third. -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp">
+            android:clickable="true"
+            android:focusable="true">
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <FrameLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="2">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_model_delete"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_horizontal"
-                        android:text="@string/models_delete_ok"
-                        android:textColor="?attr/colorError"/>
-                </FrameLayout>
-
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"/>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"/>
-
-                <FrameLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="2">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_model_retest"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_horizontal"
-                        android:text="@string/model_retest"/>
-                </FrameLayout>
-            </LinearLayout>
-        </FrameLayout>
-    </LinearLayout>
-
-    <!-- A test of this model: "Testing model...", the seconds left and its
-         progress; or a red note. Shown with the details open or closed. -->
-    <LinearLayout
-        android:id="@+id/model_status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingBottom="8dp"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/txt_model_status"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:textAppearance="?attr/textAppearanceBodyMedium"/>
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/txt_model_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
+                    android:textStyle="bold"/>
+
+                <LinearLayout
+                    android:id="@+id/model_actions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/txt_model_size"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="8dp"
+                        android:maxLines="1"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant"/>
+
+
+                    <ImageButton
+                        android:id="@+id/btn_model_import_dismiss"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/models_delete"
+                        android:src="@drawable/ic_delete"
+                        app:tint="?attr/colorError"
+                        android:visibility="gone"/>
+                </LinearLayout>
+
+                <!-- "Label: value" lines, one step in from the name; a line
+                     without a value stays hidden. -->
+                <LinearLayout
+                    android:id="@+id/model_info"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp">
+
+                    <TextView
+                        android:id="@+id/txt_model_kind"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:visibility="gone"/>
+
+                    <TextView
+                        android:id="@+id/txt_model_speed"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:visibility="gone"/>
+
+                    <TextView
+                        android:id="@+id/txt_model_accuracy"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:visibility="gone"/>
+
+                    <TextView
+                        android:id="@+id/txt_model_ram"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:visibility="gone"/>
+
+                    <!-- "Details >", or "Details v" while they show; 2sp below
+                         the 14sp lines. -->
+                    <TextView
+                        android:id="@+id/txt_model_details"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="2dp"
+                        android:text="@string/model_details_closed"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textSize="12sp"
+                        android:textColor="?android:attr/textColorLink"/>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 32dp high, raised by 4dp: centered on the 24dp name line. -->
+            <FrameLayout
+                android:id="@+id/model_use_slot"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="-4dp">
+
+                <TextView
+                    android:id="@+id/txt_model_active"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2dp"
+                    android:background="@drawable/bg_rule_tag"
+                    android:backgroundTint="@color/model_active_pill"
+                    android:text="@string/models_active"
+                    android:textAppearance="?attr/textAppearanceLabelMedium"
+                    android:textColor="@color/status_ok"/>
+
+                <!-- Left and right padding: the button style sets them, and
+                     without RTL support they win over start and end. -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_model_use"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingTop="0dp"
+                    android:paddingBottom="0dp"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
+                    android:text="@string/models_use"/>
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- The details, one step in from the info lines; a line without a
+             value stays hidden. Each line is "Label: value". -->
+        <LinearLayout
+            android:id="@+id/model_details"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="32dp"
+            android:paddingBottom="8dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/line_model_file"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingBottom="4dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/model_file"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                <TextView
+                    android:id="@+id/txt_model_file"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/line_model_added"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingBottom="4dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/model_added"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                <TextView
+                    android:id="@+id/txt_model_added"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/line_model_type"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingBottom="4dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/model_type"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                <TextView
+                    android:id="@+id/txt_model_type"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/line_model_params"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingBottom="4dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/model_parameters"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                <TextView
+                    android:id="@+id/txt_model_params"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"/>
+            </LinearLayout>
+
+            <!-- The count of the languages and (?) open their list; red
+                 "No <language>" when the Spoken language setting is not one of
+                 them. -->
+            <LinearLayout
+                android:id="@+id/line_model_languages"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:baselineAlignedChildIndex="0"
+                android:gravity="center_vertical"
+                android:paddingBottom="4dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/model_languages"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                <LinearLayout
+                    android:id="@+id/btn_model_languages"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:baselineAlignedChildIndex="0"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/txt_model_languages"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"/>
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginStart="6dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_help"
+                        app:tint="?attr/colorOnSurfaceVariant"/>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/txt_model_no_language"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorError"
+                    android:visibility="gone"/>
+            </LinearLayout>
+
+            <!-- Only for a model that can translate: its typed language,
+                 which a tap picks. -->
+            <TextView
+                android:id="@+id/txt_model_translation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:text="@string/model_translation"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:visibility="gone"/>
+
+            <LinearLayout
+                android:id="@+id/line_model_typed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingBottom="4dp"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/model_typed_language"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                <TextView
+                    android:id="@+id/txt_model_typed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:drawableEnd="@drawable/ic_chevron_right"
+                    android:drawablePadding="4dp"
+                    android:gravity="center_vertical"
+                    app:drawableTint="?attr/colorOnSurfaceVariant"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"/>
+            </LinearLayout>
+
+            <!-- Delete and Re-test at the bottom, centered at 1/3 and 2/3 of the
+                 span from the details column to the end: each sits in the
+                 middle of a cell 2/3 of the span wide, the cells overlapping in
+                 the middle third. -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="2">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_model_delete"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:text="@string/models_delete_ok"
+                            android:textColor="?attr/colorError"/>
+                    </FrameLayout>
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"/>
+
+                    <FrameLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="2">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_model_retest"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:text="@string/model_retest"/>
+                    </FrameLayout>
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- A test of this model: "Testing model...", the seconds left and its
+             progress; or a red note. Shown with the details open or closed. -->
+        <LinearLayout
+            android:id="@+id/model_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="8dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/txt_model_status"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"/>
+
+                <TextView
+                    android:id="@+id/txt_model_status_value"
+                    android:layout_width="wrap_content"
+                    android:minEms="3"
+                    android:gravity="end"
+                    android:fontFeatureSettings="tnum"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"/>
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/model_progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+        </LinearLayout>
+
+        <!-- After an import: its original may be deleted, with a red Delete when
+             the provider of the original can delete it and this app may still
+             write it. -->
+        <LinearLayout
+            android:id="@+id/model_original"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_rule_tag"
+            android:backgroundTint="@color/model_active_pill"
+            android:orientation="vertical"
+            android:padding="12dp"
+            android:visibility="gone">
 
             <TextView
-                android:id="@+id/txt_model_status_value"
-                android:layout_width="wrap_content"
-                android:minEms="3"
-                android:gravity="end"
-                android:fontFeatureSettings="tnum"
+                android:id="@+id/txt_model_original"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant"/>
-        </LinearLayout>
 
-        <ProgressBar
-            android:id="@+id/model_progress"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"/>
-    </LinearLayout>
-
-    <!-- After an import: its original may be deleted, with a red Delete when
-         the provider of the original can delete it and this app may still
-         write it. -->
-    <LinearLayout
-        android:id="@+id/model_original"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:background="@drawable/bg_rule_tag"
-        android:backgroundTint="@color/model_active_pill"
-        android:orientation="vertical"
-        android:padding="12dp"
-        android:visibility="gone">
-
-        <TextView
-            android:id="@+id/txt_model_original"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorOnSurfaceVariant"/>
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_model_original_dismiss"
-                style="@style/Widget.Material3.Button.TextButton"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/models_original_dismiss"/>
+                android:layout_gravity="end"
+                android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_model_original_delete"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/models_delete_ok"
-                android:textColor="?attr/colorOnError"
-                app:backgroundTint="?attr/colorError"/>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_model_original_dismiss"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/models_original_dismiss"/>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_model_original_delete"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/models_delete_ok"
+                    android:textColor="?attr/colorOnError"
+                    app:backgroundTint="?attr/colorError"/>
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</com.google.android.material.card.MaterialCardView>

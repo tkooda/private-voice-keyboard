@@ -553,8 +553,6 @@ public class MainActivity extends AppCompatActivity {
     private void addImportRow() {
         View row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
         row.setTag(IMPORT_ROW);
-        row.findViewById(R.id.model_divider).setVisibility(
-                modelList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(
                 ModelName.base(ModelJobs.importName()));
         for (int id : new int[] {R.id.model_info, R.id.model_use_slot}) {
@@ -590,8 +588,6 @@ public class MainActivity extends AppCompatActivity {
         // What the test of the model reported; null before its first test.
         ModelInfo info = ModelInfo.read(ModelInfo.file(file));
         String size = ModelImport.sizeText(file.length());
-        row.findViewById(R.id.model_divider).setVisibility(
-                index == 0 ? View.GONE : View.VISIBLE);
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(name);
         // Invisible, not gone: the slot keeps the width of the wider one.
         row.findViewById(R.id.txt_model_active).setVisibility(

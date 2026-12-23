@@ -305,47 +305,43 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Your models card: a row per imported model (item_model), or
-                 "No models yet". MainActivity fills it, and hides it and
-                 Import until a model exists (SetupState.showModels). -->
-            <com.google.android.material.card.MaterialCardView
+            <!-- Your models: the heading on the screen background, then a
+                 card per imported model (item_model), or "No models yet".
+                 MainActivity fills it, and hides it and Import until a model
+                 exists (SetupState.showModels). -->
+            <LinearLayout
                 android:id="@+id/card_models"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                app:contentPadding="16dp">
+                android:layout_marginBottom="8dp"
+                android:orientation="vertical">
 
-                <LinearLayout
+                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/models_yours"
+                    android:textAppearance="?attr/textAppearanceTitleLarge"/>
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:text="@string/models_yours"
-                        android:textAppearance="?attr/textAppearanceTitleLarge"/>
+                <TextView
+                    android:id="@+id/text_no_models"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/models_none"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:visibility="gone"/>
 
-                    <TextView
-                        android:id="@+id/text_no_models"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/models_none"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:visibility="gone"/>
+                <LinearLayout
+                    android:id="@+id/model_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"/>
+            </LinearLayout>
 
-                    <LinearLayout
-                        android:id="@+id/model_list"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"/>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Import, below the card; the import shows its progress in its
-                 own row of the card. -->
+            <!-- Import, below the cards; the import shows its progress in its
+                 own card. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
