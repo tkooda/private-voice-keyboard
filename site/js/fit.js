@@ -383,6 +383,30 @@ var Fit = (function () {
     });
   }
 
+  // The WER of a file with quant (quantOf) from the published WER of the
+  // quants of the same model (byQuant: { <quant, lower case>: WER }): the
+  // one of quant when listed, else an estimate anchored to the nearest
+  // listed quant (bits per weight): its WER times the quant penalty ratio
+  // of estimateWer (LOW_QUANT for Q4 and smaller), so a smaller quant never
+  // gets a lower WER, nor a larger one a higher. A file of unknown quant
+  // takes the lowest listed WER as an estimate. { wer, est }; null when
+  // byQuant lists none.
+  function anchorWer(byQuant, quant) {
+    var b = byQuant || {};
+    var keys = Object.keys(b).filter(function (k) { return num(b[k]); });
+    var q = String(quant || '').toUpperCase();
+    if (!keys.length) return null;
+    if (num(b[q.toLowerCase()])) return { wer: b[q.toLowerCase()], est: false };
+    var pen = function (x) { return /^(Q[234]|IQ[1234])/.test(x) ? LOW_QUANT : 1; };
+    var dist = function (k) {
+      var x = BPW[k.toUpperCase()];
+      return BPW[q] && x ? Math.abs(Math.log(x / BPW[q])) : Infinity;
+    };
+    var near = keys.slice().sort(function (x, y) { return dist(x) - dist(y) || b[x] - b[y]; })[0];
+    if (!BPW[q]) return { wer: b[near], est: true };
+    return { wer: b[near] * pen(q) / pen(near.toUpperCase()), est: true };
+  }
+
   // Index of the class in ACCURACY_LABELS; -1 without a WER. edges
   // (accuracyEdges) gives the relative classes, else the fixed WER_LIMITS apply.
   function accuracyLevel(wer, edges) {
@@ -567,6 +591,7 @@ var Fit = (function () {
     werByLang: werByLang,
     werByQuant: werByQuant,
     estimateWer: estimateWer,
+    anchorWer: anchorWer,
     accuracyEdges: accuracyEdges,
     accuracyLevel: accuracyLevel,
     accuracyText: accuracyText

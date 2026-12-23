@@ -119,6 +119,22 @@ test('Each version row has a line of accuracy, RAM and speed; unknown values are
   assert.match(text(none.line), /^\d+\.\d% \(est\.\) - \d+\.\dx$/);
 });
 
+test('The card and its default row show the same accuracy, anchored to the published quant', async () => {
+  // Multitalker: only Q8_0 is published (93.5%); the default file is Q4_K_M.
+  const p = {
+    id: 'zed/mt', tags: ['en'], gguf: { architecture: 'parakeet', total: 6e8 }, downloads: 1,
+    siblings: ['mt-Q4_K_M.gguf', 'mt-Q8_0.gguf'].map((rfilename) => ({ rfilename })),
+    cardData: { transcribe_cpp: { wer_fleurs_en: { q8_0: 6.5 } } }
+  };
+  const app = await load(['model.gguf'], [], '#e=0.4.0', { archs: ['parakeet'] }, [], [p]);
+  const m = app.all.find((x) => x.id === 'zed/mt');
+  assert.equal(m.file, 'mt-Q4_K_M.gguf');
+  assert.ok(m.accEst && 100 - m.accWer <= 93.5);
+  assert.equal(m.accText, 'High (est.)');
+  assert.equal(m.line[0].text, (100 - m.accWer).toFixed(1) + '% (est.)');
+  assert.equal(m.line[0].cls, m.accCls);
+});
+
 test('Other sizes picks from its own tree when the tree lacks the file that Download gives', async () => {
   const app = await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [entry('b-Q8_0.gguf', 700), entry('c.gguf', 300)]);
   const m = app.all[0];

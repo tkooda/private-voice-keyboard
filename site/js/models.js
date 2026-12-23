@@ -185,23 +185,26 @@
     return same.length ? same : all;
   }
 
-  // The WER of m in language l ('' = any): the published WER of l, else an
-  // estimate from the models of raw that publish one for l (else the
-  // estimate of the card). Any language gives the WER of the card (werOf),
-  // else its estimate. With path (a version of m), the published WER of
-  // that quant (any language: English, else the mean of the others), else
-  // the estimate for that quant. { wer, est }.
+  // The WER of a version of m (path; the file of the card when undefined)
+  // in language l ('' = any): Fit.anchorWer of the published WER of each
+  // quant in l (any language: English, else the mean of the others). A card
+  // without per-quant values anchors its published WER of l (any language:
+  // werOf) to the quant of its file. Without any published WER, an estimate
+  // from the models of raw that publish one for l (else from all measured
+  // models). { wer, est }.
   function werIn(m, l, raw, path) {
     var q = Fit.quantOf(path === undefined ? m.file : path);
-    if (path !== undefined) {
-      var b = (m.werQ || {})[q.toLowerCase()] || {};
-      var vals = Object.keys(b).map(function (k) { return b[k]; });
+    var byQ = {};
+    Object.keys(m.werQ || {}).forEach(function (k) {
+      var b = m.werQ[k];
+      var vals = Object.keys(b).map(function (x) { return b[x]; });
       var v = l ? b[l] : b.en || (vals.length ? vals.reduce(function (s, x) { return s + x; }, 0) / vals.length : 0);
-      if (v > 0) return { wer: v, est: false };
-    } else {
-      if (!l) return { wer: m.wer || m.estWer, est: !m.wer };
-      if (m.werByLang[l] > 0) return { wer: m.werByLang[l], est: false };
-    }
+      if (v > 0) byQ[k] = v;
+    });
+    var pub = l ? m.werByLang[l] : m.wer;
+    if (!Object.keys(byQ).length && pub > 0) byQ[Fit.quantOf(m.file).toLowerCase()] = pub;
+    var a = Fit.anchorWer(byQ, q);
+    if (a) return a;
     var refs = !l ? [] : raw.filter(function (x) { return x.werByLang[l] > 0 && x.params > 0; }).map(function (x) {
       return { arch: x.arch, params: x.params, wer: x.werByLang[l] };
     });
@@ -574,8 +577,6 @@
               m.memBytes = Fit.memoryOf(size);
               m.speedText = Fit.speedText(m.speedLevel, m.speed * live, dev.bench);
               m.speedCls = Fit.levelClass(m.speedLevel);
-              // A model without a published WER gets an estimate.
-              m.estWer = Fit.estimateWer(m.params, Fit.quantOf(m.file), werRefs(raw, m.arch));
             });
             var acc = function (m, l, path) { return werIn(m, l, raw, path); };
             // The accuracy edges of a language, from the loadable models that list it.

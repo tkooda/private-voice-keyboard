@@ -497,6 +497,21 @@ test('werOf: lowest English WER of model-index, else the mean of the others', ()
   assert.equal(Fit.werOf({ transcribe_cpp: { wer_fleurs_en: { q8_0: 3 } } }, index, ''), 2.4);
 });
 
+test('anchorWer: published per quant, else anchored to the nearest published quant', () => {
+  // Multitalker: only Q8_0 is published (93.5%). Q4_K_M is estimated at or below it; F16 not above it.
+  const b = { q8_0: 6.5 };
+  assert.deepEqual(Fit.anchorWer(b, 'Q8_0'), { wer: 6.5, est: false });
+  const q4 = Fit.anchorWer(b, 'Q4_K_M');
+  assert.ok(q4.est && Math.abs(q4.wer - 6.5 * 1.07) < 1e-9 && 100 - q4.wer <= 93.5);
+  assert.deepEqual(Fit.anchorWer(b, 'F16'), { wer: 6.5, est: true });
+  // The nearest listed quant is the anchor: Q8_0 takes Q6_K, not Q4_K_M.
+  assert.deepEqual(Fit.anchorWer({ q4_k_m: 9, q6_k: 7 }, 'Q8_0'), { wer: 7, est: true });
+  assert.ok(Math.abs(Fit.anchorWer({ q4_k_m: 9, q6_k: 7 }, 'Q2_K').wer - 9) < 1e-9);
+  // A file of unknown quant takes the lowest listed WER as an estimate; none listed gives null.
+  assert.deepEqual(Fit.anchorWer({ q4_k_m: 9, q8_0: 7 }, ''), { wer: 7, est: true });
+  assert.equal(Fit.anchorWer({}, 'Q4_K_M'), null);
+});
+
 test('accuracy bands and text', () => {
   const label = (w, est) => Fit.accuracyText(Fit.accuracyLevel(w), est, w);
   assert.equal(label(4.99), 'Very high (95%)');
