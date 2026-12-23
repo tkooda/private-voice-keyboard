@@ -99,6 +99,16 @@ test('pickLive: the best streaming model that meets the bar first, then the best
   assert.deepEqual(picked([cand('b1', 0, 0), cand('b2', 0, 1), cand('b3', 1, 1), cand('b4', 0, 2)], 16, 31), ['b1', 'b2', 'b3']);
 });
 
+test('pickLive: models with a published accuracy and speed first; the others fill the rest after them', () => {
+  const pub = { published: true };
+  // The better estimated models do not displace the published ones.
+  const l = [cand('e1', 0, 0), cand('e2', 0, 0, { streaming: true }), cand('p1', 2, 2, pub), cand('p2', 1, 2, pub), cand('p3', 2, 1, { ...pub, streaming: true }), cand('p4', 3, 3, pub)];
+  assert.deepEqual(picked(l, 0, 0), ['p3', 'p2', 'p1']);
+  // Fewer than three published: the estimated ones fill, streaming first within them.
+  assert.deepEqual(picked([cand('e1', 0, 0), cand('e2', 1, 1, { streaming: true }), cand('p1', 2, 2, pub)], 0, 0), ['p1', 'e2', 'e1']);
+  assert.deepEqual(picked([cand('e1', 0, 0), cand('e2', 0, 1)], 0, 0), ['e1', 'e2']);
+});
+
 test('pickLive: models that miss the bar fill up to three, best first; a slower pick is dropped', () => {
   const l = [cand('s', 0, 1, { streaming: true }), cand('medium', 2, 0), cand('big', 0, 0, { ramCls: 'too' }), cand('ok', 1, 2), cand('slow', 3, 0)];
   // 31 needs Fast: medium, big and slow miss it; the best of them fill the last slot.

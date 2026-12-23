@@ -442,26 +442,33 @@ var Fit = (function () {
 
   // The recommended models chosen live from cands, the models that cover the
   // language: { streaming, speedLevel, speedNeed, ramCls, memBytes, accLevel,
-  // wer (the WER of the language), est (wer is an estimate) }. Best first:
+  // wer (the WER of the language), est (wer is an estimate), published (a
+  // published WER and speed) }. Best first:
   // the higher score (liveScore), then the less memory (memBytes), then a
   // published WER, then the lower WER, then the faster model. The first is
   // the best streaming model that meets the bar (meetsBar), else the best
   // streaming model; then the best of the rest that meet the bar; then the
   // best of the others, up to three. A model of unknown memory is never
-  // picked: the RAM bar cannot check it.
+  // picked: the RAM bar cannot check it. The models with a published
+  // accuracy and speed (published) are picked first; when fewer than three
+  // are, the others fill the rest, picked the same way, after them.
   function pickLive(cands, ram, bench) {
     var l = (Array.isArray(cands) ? cands : []).filter(function (c) { return num(c.memBytes); }).sort(function (a, b) {
       return liveScore(b) - liveScore(a) || asc(a.memBytes, b.memBytes) || (a.est ? 1 : 0) - (b.est ? 1 : 0) || asc(a.wer, b.wer) ||
         speedAsc(a, b) || asc(a.speedNeed, b.speedNeed);
     });
-    var pass = l.filter(function (c) { return meetsBar(c, ram, bench); });
-    var stream = function (c) { return c.streaming; };
-    var first = pass.filter(stream)[0] || l.filter(stream)[0];
-    var out = first ? [first] : [];
-    pass.concat(l).forEach(function (c) {
-      if (out.length < 3 && out.indexOf(c) < 0) out.push(c);
-    });
-    return out;
+    var pick = function (g, n) {
+      var pass = g.filter(function (c) { return meetsBar(c, ram, bench); });
+      var stream = function (c) { return c.streaming; };
+      var first = pass.filter(stream)[0] || g.filter(stream)[0];
+      var out = first && n > 0 ? [first] : [];
+      pass.concat(g).forEach(function (c) {
+        if (out.length < n && out.indexOf(c) < 0) out.push(c);
+      });
+      return out;
+    };
+    var out = pick(l.filter(function (c) { return c.published; }), 3);
+    return out.concat(pick(l.filter(function (c) { return !c.published; }), 3 - out.length));
   }
 
   // The text of a file size in binary units, as in the app (MB of 2^20 bytes):

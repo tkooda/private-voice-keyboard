@@ -433,7 +433,8 @@
       var w = acc(m, l);
       return {
         m: m, streaming: m.streaming, speedLevel: m.speedLevel, speedNeed: m.speedNeed, ramCls: m.ramCls,
-        memBytes: m.memBytes, wer: w.wer, est: w.est, accLevel: Fit.accuracyLevel(w.wer, edges(l))
+        memBytes: m.memBytes, wer: w.wer, est: w.est, accLevel: Fit.accuracyLevel(w.wer, edges(l)),
+        published: !w.est && m.speed > 0
       };
     });
     return Fit.pickLive(cands, ram, bench).map(function (c) {
