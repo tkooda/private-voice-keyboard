@@ -202,5 +202,65 @@
     "streaming": false,
     "languages": ["vi"],
     "for": ["vi"]
+  },
+  {
+    "name": "Whisper Large v3 Turbo",
+    "note": "Accurate.",
+    "repo": "handy-computer/whisper-large-v3-turbo-gguf",
+    "file": "whisper-large-v3-turbo-Q4_K_M.gguf",
+    "size": 536069696,
+    "sha256": "c6e172d0074f0fa9440b88247854b50643cd4bb58b8515c797bbed16d858c7df",
+    "arch": "whisper",
+    "streaming": false,
+    "languages": ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"],
+    "for": ["id", "hi", "ar", "tr"]
+  },
+  {
+    "name": "Whisper Medium",
+    "note": "Accurate.",
+    "repo": "handy-computer/whisper-medium-gguf",
+    "file": "whisper-medium-Q4_K_M.gguf",
+    "size": 504102848,
+    "sha256": "6c9cad9c41d1fa0fcc624898f7ee3485b66127627878081a5655c6f6f3ce20ab",
+    "arch": "whisper",
+    "streaming": false,
+    "languages": ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"],
+    "for": ["ar", "tr"]
+  },
+  {
+    "name": "Qwen3-ASR 0.6B",
+    "note": "Accurate.",
+    "repo": "handy-computer/Qwen3-ASR-0.6B-gguf",
+    "file": "Qwen3-ASR-0.6B-Q4_K_M.gguf",
+    "size": 589560480,
+    "sha256": "5b58f32a58ffa2c8783e0b0963485623e286e6272d953dfc9e28bc3447dee0c0",
+    "arch": "qwen3_asr",
+    "streaming": false,
+    "languages": ["zh", "en", "yue", "ar", "de", "fr", "es", "pt", "id", "it", "ko", "ru", "th", "vi", "ja", "tr", "hi", "ms", "nl", "sv", "da", "fi", "pl", "cs", "fil", "fa", "el", "ro", "hu", "mk"],
+    "for": ["id", "hi"]
+  },
+  {
+    "name": "Fun-ASR MLT Nano",
+    "note": "Accurate.",
+    "repo": "handy-computer/Fun-ASR-MLT-Nano-2512-gguf",
+    "file": "Fun-ASR-MLT-Nano-2512-Q4_K_M.gguf",
+    "size": 556975328,
+    "sha256": "38c40bbaaf72f683acc8ac0ca2d37c6d34c5afecd475223b98285a16d1c01a7a",
+    "arch": "funasr_nano",
+    "streaming": false,
+    "languages": ["zh", "en", "yue", "ja", "ko", "vi", "id", "th", "ms", "tl", "ar", "hi", "bg", "hr", "cs", "da", "nl", "et", "fi", "el", "hu", "ga", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "sv"],
+    "for": ["id"]
+  },
+  {
+    "name": "GigaAM Multilingual v2",
+    "note": "Accurate.",
+    "repo": "handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf",
+    "file": "gigaam-multilingual-v2-e2e-rnnt-Q4_K_M.gguf",
+    "size": 465101952,
+    "sha256": "787de12c943d14c947376447260da75272e92a1ff3eb981203b3985fb82379b6",
+    "arch": "gigaam",
+    "streaming": false,
+    "languages": ["ru", "en", "kk", "ky", "uz", "be", "fr", "es", "ba", "ka", "hy", "ro", "tk", "az", "tg", "de", "it", "nl", "pl", "pt", "tt"],
+    "for": ["nl", "pl", "ru"]
   }
 ]

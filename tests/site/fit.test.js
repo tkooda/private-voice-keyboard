@@ -66,9 +66,14 @@ test('recommend: the first three models of the pool that cover the language; Eng
   assert.deepEqual(names('de'), ['Nemotron Unified 0.6B', 'Parakeet Ultra', 'Whisper Base']);
   assert.deepEqual(names('es'), ['Nemotron Unified 0.6B', 'Parakeet Ultra', 'Whisper Tiny']);
   assert.deepEqual(names('ja'), ['Nemotron 3.5 Streaming 0.6B', 'SenseVoice Small', 'Moonshine Tiny Japanese']);
-  // No other model of these languages is Medium or faster and not Low in accuracy.
-  for (const lang of ['ar', 'hi', 'tr']) assert.deepEqual(names(lang), ['Nemotron 3.5 Streaming 0.6B'], lang);
-  assert.deepEqual(names('id'), []);
+  // A language with fewer than three ruled picks is filled up to three with the most accurate models that cover it, even when they are Slow or not small.
+  assert.deepEqual(names('hi'), ['Nemotron 3.5 Streaming 0.6B', 'Whisper Large v3 Turbo', 'Qwen3-ASR 0.6B']);
+  assert.deepEqual(names('tr'), ['Nemotron 3.5 Streaming 0.6B', 'Whisper Large v3 Turbo', 'Whisper Medium']);
+  assert.deepEqual(names('ar'), ['Nemotron 3.5 Streaming 0.6B', 'Whisper Large v3 Turbo', 'Whisper Medium']);
+  assert.deepEqual(names('id'), ['Whisper Large v3 Turbo', 'Qwen3-ASR 0.6B', 'Fun-ASR MLT Nano']);
+  for (const lang of ['nl', 'pl', 'ru']) assert.equal(names(lang)[2], 'GigaAM Multilingual v2', lang);
+  const archs = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', 'site', 'compat', 'transcribe-cpp-0.4.0.json'), 'utf8')).archs;
+  for (const r of pool) assert.ok(archs.includes(r.arch), r.name);
   assert.ok(Fit.recommend(pool, 'de')[0].streaming);
   // "for" limits a model to some of its languages.
   assert.ok(!names('ko').includes('SenseVoice Small'));
