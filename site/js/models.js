@@ -234,11 +234,11 @@
   }
 
   // Shows the published WER of the base model of m in language l (b, from
-  // loadBase) in the Accuracy line, when m has only an estimate; edges as
-  // in setAccuracy.
+  // loadBase) in the Accuracy line, when m has only an estimate that is not
+  // anchored to a published quant of m; edges as in setAccuracy.
   function showBase(m, l, edges) {
     var b = m.baseWers;
-    var wer = b && m.accEst ? (l ? b.by[l] : b.all) : 0;
+    var wer = b && m.accEst && !m.accPub ? (l ? b.by[l] : b.all) : 0;
     if (wer > 0) setAccuracy(m, wer, false, edges);
   }
 
@@ -246,7 +246,7 @@
   // and shown in the Accuracy line only, so that the filters and the order keep the
   // value from the list. l is the language of the cards, edges its accuracy edges.
   function loadBase(m, l, edges) {
-    if (!m.accEst || !m.base || m.baseLoaded) return;
+    if (!m.accEst || m.accPub || !m.base || m.baseLoaded) return;
     m.baseLoaded = true;
     var key = 'pvk-base-' + m.base;
     var cached = cacheGet(key);
@@ -666,6 +666,7 @@
             var w = self.acc(m, self.lang);
             m.accWer = w.wer;
             m.accEst = w.est;
+            m.accPub = !!w.pub;
             m.accLevel = setAccuracy(m, w.wer, w.est, edges);
             showBase(m, self.lang, edges);
             self.lines(m);

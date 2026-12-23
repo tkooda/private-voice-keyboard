@@ -515,6 +515,32 @@ test('Opening a card without a published WER shows the WER of its base model in 
   assert.equal(m.accLevel, level);
 });
 
+test('Opening a card with an estimate anchored to its own published quant keeps that accuracy, not the base model WER', async () => {
+  let alpineInit;
+  let make;
+  const repo = { id: 'acme/model', tags: ['en'], gguf: { architecture: 'whisper', total: 6e8 }, siblings: [{ rfilename: 'a-Q4_K_M.gguf' }],
+    downloads: 1, cardData: { base_model: ['org/base'], transcribe_cpp: { wer_fleurs_en: { q8_0: 4 } } } };
+  const index = [{ results: [{ dataset: { name: 'LibriSpeech', args: { language: 'en' } }, metrics: [{ type: 'wer', value: 1.7 }] }] }];
+  vm.runInNewContext(SOURCE, {
+    Fit, URLSearchParams,
+    location: { hash: '', search: '?lang=en' },
+    localStorage: { getItem: () => null, setItem: () => {} },
+    document: { addEventListener: (type, fn) => { alpineInit = fn; } },
+    window: { Alpine: { data: (name, fn) => { make = fn; } } },
+    fetch: (url) => reply(/\/api\/models\?/.test(url) ? [repo] : /\/api\/models\/org\/base\?/.test(url) ? { 'model-index': index } : [])
+  });
+  alpineInit();
+  const app = make();
+  app.init();
+  await tick();
+  const m = app.all[0];
+  const text = m.accText;
+  assert.match(text, / \(est\.\)$/);
+  await openFiles(app, m);
+  await tick();
+  assert.equal(m.accText, text);
+});
+
 test('Languages value: one language only, else a count; Expand lists two or more', async () => {
   const pill = async (langs) => {
     const repo = { id: 'acme/x', tags: ['license:mit', 'ctc'].concat(langs), gguf: { architecture: 'whisper', total: 3e8 }, siblings: [{ rfilename: 'x-Q4_K_M.gguf' }], downloads: 1 };
