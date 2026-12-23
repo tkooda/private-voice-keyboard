@@ -239,7 +239,7 @@ var Fit = (function () {
 
   // Accuracy classes by the word error rate (WER, percent) a model card
   // publishes: under 5 is Very high, under 8 High, under 12 Medium, under 20
-  // Fair, else Low. Same 5-step ramp as the RAM and speed pills.
+  // Fair, else Low. Same 5 steps as the RAM and speed classes.
   var WER_LIMITS = [5, 8, 12, 20];
   var ACCURACY_LABELS = ['Very high', 'High', 'Medium', 'Fair', 'Low'];
   // Estimate without a published WER: WER = c * params^-WER_EXP, with c the
@@ -313,10 +313,12 @@ var Fit = (function () {
     return WER_LIMITS.length;
   }
 
-  // "Accuracy: High", or "Accuracy: High (est.)" for an estimate; '' for none.
-  function accuracyPill(level, est) {
+  // "High (WER 6.1%)" for a published WER, "High (est.)" for an estimate;
+  // '' for none.
+  function accuracyText(level, est, wer) {
     var label = ACCURACY_LABELS[level];
-    return label ? 'Accuracy: ' + label + (est ? ' (est.)' : '') : '';
+    if (!label) return '';
+    return label + (est ? ' (est.)' : num(wer) ? ' (WER ' + wer.toFixed(1) + '%)' : '');
   }
 
   // Model speed filter: filter is '' (any) or a class index as text; a model
@@ -371,23 +373,21 @@ var Fit = (function () {
       speedLabel(speedPreset(bench)) + '" or better.';
   }
 
-  // Pill texts name what they rate, as the app's RAM and Speed lines.
-  // With the class (known device RAM): "RAM: Small (0.9 GB)"; else the amount
-  // of memory in bytes: "RAM: ~922 MB"; '' when both are unknown.
-  function sizePill(cls, memory) {
+  // The value of the RAM line of a card. With the class (known device RAM):
+  // "Small (~717 MB)" or "Large (~1.4 GB)"; else the amount only: "~717 MB";
+  // '' when both are unknown.
+  function ramText(cls, memory) {
     var label = SIZE_LABELS[CLASSES.indexOf(cls)];
-    if (label) return 'RAM: ' + label + (num(memory) ? ' (' + (memory / GIB).toFixed(1) + ' GB)' : '');
-    return num(memory) ? 'RAM: ~' + sizeText(memory) : '';
+    var amount = !num(memory) ? '' : '~' + (memory >= GIB ? (memory / GIB).toFixed(1) + ' GB' : Math.round(memory / MIB) + ' MB');
+    if (label) return label + (amount ? ' (' + amount + ')' : '');
+    return amount;
   }
 
-  function speedPill(level) {
+  // The value of the Speed line of a card: the class, with the published
+  // speed (publishedSpeed) when there is one: "Very fast (36.2x speech)".
+  function speedText(level, speed) {
     var label = speedLabel(level);
-    return label ? 'Speed: ' + label : '';
-  }
-
-  // The pill class (same 5-step ramp as the RAM pill) of a speed level: Very fast = vsmall, Very slow = too.
-  function speedClass(level) {
-    return CLASSES[level] || '';
+    return label && num(speed) ? label + ' (' + speed.toFixed(1) + 'x speech)' : label;
   }
 
   return {
@@ -405,19 +405,18 @@ var Fit = (function () {
     benchNeeded: benchNeeded,
     speedLevel: speedLevel,
     speedLabel: speedLabel,
-    speedPill: speedPill,
-    speedClass: speedClass,
+    speedText: speedText,
     speedPreset: speedPreset,
     levelFilter: levelFilter,
     comparator: comparator,
     sizeText: sizeText,
     showingText: showingText,
     bannerText: bannerText,
-    sizePill: sizePill,
+    ramText: ramText,
     werOf: werOf,
     estimateWer: estimateWer,
     accuracyLevel: accuracyLevel,
-    accuracyPill: accuracyPill
+    accuracyText: accuracyText
   };
 })();
 

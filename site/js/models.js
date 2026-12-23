@@ -21,12 +21,12 @@
     try { return langNames.of(code) || ''; } catch (e) { return ''; }
   }
 
-  // The language pill of a model from its language codes: "English only"
-  // for one language, else "40 languages"; '' for none.
-  function langPill(codes) {
+  // The value of the Languages line of a model from its language codes:
+  // "English only" for one language, else the count ("40"); '' for none.
+  function langValue(codes) {
     var names = codes.map(langName).filter(Boolean);
     if (names.length === 1) return names[0] + ' only';
-    return names.length > 1 ? names.length + ' languages' : '';
+    return names.length > 1 ? String(names.length) : '';
   }
 
   // The language names of a model for Details when it has two or more, else ''.
@@ -159,12 +159,10 @@
     return q || (m ? m[1] : '');
   }
 
-  // Sets the Accuracy pill of x (a card) for a WER, estimated or not. The
-  // class uses the same ramp as the speed pill.
+  // Sets the Accuracy line of x (a card) for a WER, estimated or not.
   function setAccuracy(x, wer, est) {
     var level = Fit.accuracyLevel(wer);
-    x.accPill = Fit.accuracyPill(level, est);
-    x.accCls = Fit.speedClass(level);
+    x.accText = Fit.accuracyText(level, est, wer);
     return level;
   }
 
@@ -176,7 +174,7 @@
   }
 
   // The published WER of the base model of m: fetched only when a card opens,
-  // and shown in the pill only, so that the filters and the order keep the
+  // and shown in the Accuracy line only, so that the filters and the order keep the
   // value from the list.
   function loadBase(m) {
     if (m.wer > 0 || !m.base || m.baseLoaded) return;
@@ -307,14 +305,15 @@
       file: file,
       fileUrl: fileUrl(m.id, file),
       official: m.author === OFFICIAL,
-      streamPill: m.streaming ? 'Streaming' : '',
+      typeText: m.streaming ? 'Streaming' : 'Batch',
+      typeCls: m.streaming ? 'stream' : 'batch',
       familyText: familyText(m.arch),
       paramsText: paramsText(m.params),
       langNames: names,
-      langPill: langPill(m.langs),
+      langValue: langValue(m.langs),
       langText: langText(m.langs),
-      // The language pill when it gives no list to open, else ''.
-      langOne: langText(m.langs) ? '' : langPill(m.langs),
+      // The Languages value when it gives no list to open, else ''.
+      langOne: langText(m.langs) ? '' : langValue(m.langs),
       langsOpen: false,
       search: (name + ' ' + m.id + ' ' + m.arch + ' ' + m.license + ' ' + m.langs.join(' ') + ' ' + names.join(' ')).toLowerCase(),
       versions: versions,
@@ -363,14 +362,10 @@
       m.files = m.files.filter(function (f) { return f !== m.rec; });
       if (!m.rec) m.error = 'No .gguf file found in this repository.';
       // The exact size of the file behind Download replaces the estimate in
-      // the size pill only. The filters and the order keep the estimate, so
+      // the RAM line only. The filters and the order keep the estimate, so
       // that the card does not move or leave the list while it is open.
       if (m.rec) m.sizeText = m.rec.sizeText;
-      var cls = file ? Fit.sizeClass(Fit.memoryOf(file.size), ram) : '';
-      if (cls) {
-        m.sizeCls = cls;
-        m.sizePill = Fit.sizePill(cls, Fit.memoryOf(file.size));
-      }
+      if (file) m.ramText = Fit.ramText(Fit.sizeClass(Fit.memoryOf(file.size), ram), Fit.memoryOf(file.size));
     }, function (e) {
       m.error = e.message;
     }).then(function () {
@@ -420,21 +415,20 @@
           var recs = fetch('/recommended.json').then(function (r) { return r.json(); }).then(function (list) {
             self.recommended = Fit.recommend(list, user).map(function (r) {
               var cls = Fit.sizeClass(Fit.memoryOf(r.size), dev.ram);
+              var speed = Fit.speedLevel(Fit.benchNeeded(null, r.size, r.arch, r.streaming));
               return Object.assign({}, r, {
                 url: fileUrl(r.repo, r.file),
                 familyText: familyText(r.arch),
                 pageUrl: HF + '/' + repoPath(r.repo),
                 sizeText: Fit.sizeText(r.size),
-                sizeCls: cls,
-                sizePill: Fit.sizePill(cls, Fit.memoryOf(r.size)),
-                speedPill: Fit.speedPill(Fit.speedLevel(Fit.benchNeeded(null, r.size, r.arch, r.streaming))),
-                speedCls: Fit.speedClass(Fit.speedLevel(Fit.benchNeeded(null, r.size, r.arch, r.streaming))),
-                streamPill: r.streaming ? 'Streaming' : '',
-                accPill: '',
-                accCls: '',
-                langPill: langPill(r.languages),
+                ramText: Fit.ramText(cls, Fit.memoryOf(r.size)),
+                speedText: Fit.speedText(speed),
+                typeText: r.streaming ? 'Streaming' : 'Batch',
+                typeCls: r.streaming ? 'stream' : 'batch',
+                accText: '',
+                langValue: langValue(r.languages),
                 langText: langText(r.languages),
-                langOne: langText(r.languages) ? '' : langPill(r.languages),
+                langOne: langText(r.languages) ? '' : langValue(r.languages),
                 langsOpen: false
               });
             });
@@ -470,11 +464,9 @@
             var items = dedupe(raw).map(decorate);
             items.forEach(function (m) {
               m.unsupported = !!archs && archs.indexOf(m.arch) < 0;
-              // Pills, filter and order use the size estimate (the list has no file sizes).
+              // The card lines, filter and order use the size estimate (the list has no file sizes).
               var size = Fit.estimateSize(m.params, m.file);
-              m.fit = Fit.sizeClass(Fit.memoryOf(size), dev.ram);
-              m.sizeCls = m.fit;
-              m.sizePill = Fit.sizePill(m.fit, Fit.memoryOf(size));
+              m.ramText = Fit.ramText(Fit.sizeClass(Fit.memoryOf(size), dev.ram), Fit.memoryOf(size));
               m.sizeText = size ? '~' + Fit.sizeText(size) : '';
               m.dlSize = size;
               m.extras.forEach(function (x) {
@@ -486,8 +478,7 @@
               m.speedLevel = Fit.speedLevel(need);
               m.speedNeed = need ? need.ok : 0;
               m.memBytes = Fit.memoryOf(size);
-              m.speedPill = Fit.speedPill(m.speedLevel);
-              m.speedCls = Fit.speedClass(m.speedLevel);
+              m.speedText = Fit.speedText(m.speedLevel, m.speed);
               // A model without a published WER gets an estimate.
               m.accWer = m.wer || Fit.estimateWer(m.params, Fit.quantOf(m.file), werRefs(raw, m.arch));
               m.accLevel = setAccuracy(m, m.accWer, !m.wer);
@@ -496,11 +487,7 @@
               self.recommended.forEach(function (x) {
                 var m = raw.filter(function (y) { return y.id === x.repo; })[0];
                 if (!m) return;
-                if (m.speed > 0) {
-                  var level = Fit.speedLevel(Fit.benchNeeded(null, x.size, x.arch, x.streaming, m.speed));
-                  x.speedPill = Fit.speedPill(level);
-                  x.speedCls = Fit.speedClass(level);
-                }
+                if (m.speed > 0) x.speedText = Fit.speedText(Fit.speedLevel(Fit.benchNeeded(null, x.size, x.arch, x.streaming, m.speed)), m.speed);
                 var wer = m.wer;
                 setAccuracy(x, wer || Fit.estimateWer(m.params, Fit.quantOf(x.file), werRefs(raw, x.arch)), !wer);
               });
@@ -565,7 +552,7 @@
         setAccuracy: function (e) { this.accuracy = e.target.value; this.limit = PAGE; },
         setMemory: function (e) { this.memory = e.target.value; this.limit = PAGE; },
         more: function () { this.limit += PAGE; },
-        // A tap on the language pill of a card shows or hides its languages.
+        // A tap on the Languages value of a card shows or hides its languages.
         toggleLangs: function () { this.m.langsOpen = !this.m.langsOpen; },
         toggleRecLangs: function () { this.r.langsOpen = !this.r.langsOpen; },
 

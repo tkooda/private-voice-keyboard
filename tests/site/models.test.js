@@ -219,9 +219,9 @@ test('The RAM required filter is an up-to limit on the model memory', async () =
   m.memBytes = 0;
   assert.equal(n(''), 1);
   assert.equal(n('4'), 0);
-  assert.match(m.sizePill, /^RAM: ~\d+ MB$/);
+  assert.match(m.ramText, /^~\d+ MB$/);
   const known = (await load(['a-Q4_K_M.gguf'], [], '#ram=8')).all[0];
-  assert.match(known.sizePill, /^RAM: Small \(0\.\d GB\)$/);
+  assert.match(known.ramText, /^Small \(~\d+ MB\)$/);
 });
 
 test('The Language filter is English unless the link names one, and Any when no model lists it', async () => {
@@ -252,12 +252,11 @@ test('The Language filter is English unless the link names one, and Any when no 
   assert.equal((await run('', ['de'])).lang, '');
 });
 
-test('A card shows the speed class pill, and the Model speed filter is at-least', async () => {
+test('A card shows the speed class, and the Model speed filter is at-least', async () => {
   const app = await load(['a-Q4_K_M.gguf'], []); // 6e8 whisper Q4_K_M: needs about 233
   const m = app.all[0];
   assert.equal(m.speedLevel, 4);
-  assert.equal(m.speedPill, 'Speed: Very slow');
-  assert.equal(m.speedCls, 'too');
+  assert.equal(m.speedText, 'Very slow');
   assert.equal(app.speed, '');
   const n = (v) => { app.setSpeed({ target: { value: v } }); return app.filtered.length; };
   assert.equal(n(''), 1);
@@ -270,30 +269,30 @@ test('A card shows the speed class pill, and the Model speed filter is at-least'
   assert.equal(n('3'), 0);
 });
 
-test('With a device score, the Model speed filter is preset and cards show no per-device speed pill', async () => {
+test('With a device score, the Model speed filter is preset and cards show no per-device speed', async () => {
   const cal = { archs: ['whisper'] };
   const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16&bench=27', cal);
   assert.equal(app.speed, '1');
   assert.equal(app.banner, 'Your device has 16 GB RAM, and its CPU score (27) likely needs models that are "Fast" or better.');
-  assert.equal(app.all[0].speedCls, 'too');
-  assert.equal(app.all[0].speedPill, 'Speed: Very slow');
+  assert.equal(app.all[0].speedText, 'Very slow');
   const none = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16', cal);
   assert.equal(none.speed, '');
 });
 
-test('Recommended cards show Streaming, Speed and RAM pills; RAM amount when the device RAM is unknown', async () => {
+test('Recommended cards show Type, Speed and RAM lines; RAM amount when the device RAM is unknown', async () => {
   const list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'recommended.json'), 'utf8'));
   const unknown = await load(['a-Q4_K_M.gguf'], [], '', [], list);
   assert.deepEqual(unknown.recommended.map((r) => r.name), ['Nemotron 3.5 Streaming 0.6B', 'Granite Speech 5.0 470M', 'Parakeet TDT 110M']);
   const [n, s, p] = unknown.recommended;
-  assert.equal(n.streamPill, 'Streaming');
-  assert.equal(s.streamPill, '');
-  assert.match(n.sizePill, /^RAM: ~\d+ MB$/);
-  assert.equal(p.speedPill, 'Speed: Very fast');
-  assert.equal(p.speedCls, 'vsmall');
-  assert.match(n.speedPill, /^Speed: /);
+  assert.equal(n.typeText, 'Streaming');
+  assert.equal(n.typeCls, 'stream');
+  assert.equal(s.typeText, 'Batch');
+  assert.equal(s.typeCls, 'batch');
+  assert.match(n.ramText, /^~\d+ MB$/);
+  assert.equal(p.speedText, 'Very fast');
+  assert.ok(n.speedText);
   const known = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8', [], list);
-  assert.match(known.recommended[2].sizePill, /^RAM: Very small \(0\.\d GB\)$/);
+  assert.match(known.recommended[2].ramText, /^Very small \(~\d+ MB\)$/);
 });
 
 const copy = (id, downloads, file = 'm-Q4_K_M.gguf', total = 6e8) => ({
@@ -400,19 +399,18 @@ test('A card shows the published accuracy, else an estimate from the measured mo
     { ...copy('acme/other', 1, 'y-Q4_K_M.gguf', 6e7), cardData: card(9) }
   ]);
   const m = app.all.find((x) => x.id === 'acme/measured');
-  assert.equal(m.accPill, 'Accuracy: Very high');
-  assert.equal(m.accCls, 'vsmall');
+  assert.equal(m.accText, 'Very high (WER 4.5%)');
   const est = app.all.find((x) => x.id === 'acme/model');
   assert.equal(est.wer, 0);
   assert.equal(est.accWer, Fit.estimateWer(6e8, 'Q4_K_M', [{ params: 3e8, wer: 4.5 }, { params: 6e7, wer: 9 }]));
-  assert.match(est.accPill, / \(est\.\)$/);
+  assert.match(est.accText, / \(est\.\)$/);
   const n = (v) => { app.setAccuracy({ target: { value: v } }); return app.filtered.length; };
   assert.equal(n(''), 3);
   assert.equal(n('0'), app.all.filter((x) => x.accLevel === 0).length);
   assert.equal(n('2'), app.all.filter((x) => x.accLevel >= 0 && x.accLevel <= 2).length);
 });
 
-test('Opening a card without a published WER shows the WER of its base model in the pill only', async () => {
+test('Opening a card without a published WER shows the WER of its base model in the Accuracy line only', async () => {
   let alpineInit;
   let make;
   const repo = { id: 'acme/model', tags: [], gguf: { architecture: 'whisper', total: 6e8 }, siblings: [{ rfilename: 'a-Q4_K_M.gguf' }],
@@ -432,28 +430,28 @@ test('Opening a card without a published WER shows the WER of its base model in 
   await tick();
   const m = app.all[0];
   assert.equal(m.base, 'org/base');
-  assert.equal(m.accPill, '');
+  assert.equal(m.accText, '');
   const level = m.accLevel;
   await openFiles(app, m);
   await tick();
-  assert.equal(m.accPill, 'Accuracy: Very high');
+  assert.equal(m.accText, 'Very high (WER 3.0%)');
   assert.equal(m.accLevel, level);
 });
 
-test('Language pill: one language only, else a count; Expand lists two or more', async () => {
+test('Languages value: one language only, else a count; Expand lists two or more', async () => {
   const pill = async (langs) => {
     const repo = { id: 'acme/x', tags: ['license:mit', 'ctc'].concat(langs), gguf: { architecture: 'whisper', total: 3e8 }, siblings: [{ rfilename: 'x-Q4_K_M.gguf' }], downloads: 1 };
     const m = (await load(['a-Q4_K_M.gguf'], [], '', [], [], [repo])).all.filter((x) => x.id === 'acme/x')[0];
-    return [m.langPill, m.langText];
+    return [m.langValue, m.langText];
   };
   assert.deepEqual(await pill(['en']), ['English only', '']);
-  assert.deepEqual(await pill(['en', 'zh', 'ja']), ['3 languages', 'English, Chinese, Japanese']);
-  assert.deepEqual(await pill(['en', 'zh', 'ja', 'ko']), ['4 languages', 'English, Chinese, Japanese, Korean']);
+  assert.deepEqual(await pill(['en', 'zh', 'ja']), ['3', 'English, Chinese, Japanese']);
+  assert.deepEqual(await pill(['en', 'zh', 'ja', 'ko']), ['4', 'English, Chinese, Japanese, Korean']);
   assert.deepEqual(await pill(['de']), ['German only', '']);
   assert.deepEqual(await pill([]), ['', '']);
 });
 
-test('A tap on a language pill with a list shows and hides the languages; a single language gives a plain pill', async () => {
+test('A tap on a Languages value with a list shows and hides the languages; a single language gives plain text', async () => {
   const app = await load(['a-Q4_K_M.gguf'], [], '', [], [], [{ id: 'acme/x', tags: ['en', 'de'], gguf: { architecture: 'whisper', total: 3e8 }, siblings: [{ rfilename: 'x-Q4_K_M.gguf' }], downloads: 1 },
     { id: 'acme/y', tags: ['en'], gguf: { architecture: 'whisper', total: 4e8 }, siblings: [{ rfilename: 'y-Q4_K_M.gguf' }], downloads: 1 }]);
   const x = app.all.find((m) => m.id === 'acme/x');
@@ -478,12 +476,12 @@ test('Recommended cards follow the language of the app link, else of the browser
   for (const r of zh.recommended) assert.ok(r.languages.includes('zh'), r.name);
   assert.equal(zh.lang, 'zh');
   const sv = zh.recommended.filter((r) => r.name === 'SenseVoice Small')[0];
-  assert.equal(sv.langPill, '5 languages');
+  assert.equal(sv.langValue, '5');
   const de = await run('#e=0.4.0&lang=de', { languages: ['zh-CN'] });
   assert.equal(de.lang, 'de');
   assert.ok(de.recommended.every((r) => r.languages.includes('de')));
   const en = await run('', { languages: ['en-US'] });
-  assert.equal(en.recommended[1].langPill, 'English only');
+  assert.equal(en.recommended[1].langValue, 'English only');
   // A language no model lists gives the English filter.
   assert.equal((await run('', { languages: ['th'] })).lang, 'en');
 });
@@ -492,7 +490,7 @@ test('Recommended cards get the accuracy of their repository in the list', async
   const rec = [{ name: 'R', note: '', repo: 'acme/model', file: 'a-Q4_K_M.gguf', size: 4e8, arch: 'whisper', streaming: false, languages: ['en'] }];
   const app = await load(['a-Q4_K_M.gguf'], [], '', [], rec, [{ ...copy('zed/x', 1, 'z-Q8_0.gguf'), cardData: { transcribe_cpp: { wer_fleurs_en: { q8_0: 9 } } } }]);
   await tick();
-  assert.match(app.recommended[0].accPill, /^Accuracy: .* \(est\.\)$/);
+  assert.match(app.recommended[0].accText, /^[A-Z][a-z ]+ \(est\.\)$/);
 });
 
 test('A published speed sets the speed class of a card and of its recommended card', async () => {
@@ -502,9 +500,8 @@ test('A published speed sets the speed class of a card and of its recommended ca
   await tick();
   const m = app.all.filter((x) => x.id === 'zed/x')[0];
   assert.equal(m.speed, 30);
-  assert.equal(m.speedPill, 'Speed: Very fast');
-  assert.equal(app.recommended[0].speedPill, 'Speed: Very fast');
-  assert.equal(app.recommended[0].speedCls, 'vsmall');
+  assert.equal(m.speedText, 'Very fast (30.0x speech)');
+  assert.equal(app.recommended[0].speedText, 'Very fast (30.0x speech)');
   // Without a published speed the estimate stays: 6e8 whisper is Very slow.
-  assert.equal(app.all.filter((x) => x.id === 'acme/model')[0].speedPill, 'Speed: Very slow');
+  assert.equal(app.all.filter((x) => x.id === 'acme/model')[0].speedText, 'Very slow');
 });

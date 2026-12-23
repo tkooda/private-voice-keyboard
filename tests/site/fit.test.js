@@ -354,22 +354,25 @@ test('bannerText with and without device data', () => {
   assert.equal(Fit.bannerText(0), '');
 });
 
-test('pill texts', () => {
-  assert.deepEqual(['vsmall', 'small', 'medium', 'large', 'too', ''].map((c) => Fit.sizePill(c)),
-    ['RAM: Very small', 'RAM: Small', 'RAM: Medium', 'RAM: Large', 'RAM: Too big', '']);
-  assert.equal(Fit.sizePill('small', 0.9 * GIB), 'RAM: Small (0.9 GB)');
-  assert.equal(Fit.sizePill('', 0.9 * GIB), 'RAM: ~922 MB');
-  assert.equal(Fit.sizePill('', 0), '');
-  assert.deepEqual([0, 4, -1].map(Fit.speedPill), ['Speed: Very fast', 'Speed: Very slow', '']);
-  assert.deepEqual([0, 1, 2, 3, 4, -1].map(Fit.speedClass), ['vsmall', 'small', 'medium', 'large', 'too', '']);
-  assert.equal(Fit.sizePill('constructor'), '');
+test('card line values', () => {
+  assert.deepEqual(['vsmall', 'small', 'medium', 'large', 'too', ''].map((c) => Fit.ramText(c)),
+    ['Very small', 'Small', 'Medium', 'Large', 'Too big', '']);
+  assert.equal(Fit.ramText('small', 717 * MIB), 'Small (~717 MB)');
+  assert.equal(Fit.ramText('large', 1.4 * GIB), 'Large (~1.4 GB)');
+  assert.equal(Fit.ramText('', 0.9 * GIB), '~922 MB');
+  assert.equal(Fit.ramText('', 0), '');
+  assert.deepEqual([0, 4, -1].map((l) => Fit.speedText(l)), ['Very fast', 'Very slow', '']);
+  assert.equal(Fit.speedText(0, 36.24), 'Very fast (36.2x speech)');
+  assert.equal(Fit.speedText(-1, 36.24), '');
+  assert.equal(Fit.ramText('constructor'), '');
 });
 
-test('every size class has a pill color in site.css', () => {
+test('site.css colors the Type value in light and dark', () => {
   const css = fs.readFileSync(path.join(SITE, 'css', 'site.css'), 'utf8');
-  for (const cls of ['vsmall', 'small', 'medium', 'large', 'too']) {
-    assert.match(css, new RegExp('\\.pill\\.' + cls + ' \\{ background: var\\(--r[1-5]-bg\\)'));
-  }
+  assert.match(css, /--batch: #1565c0;[\s\S]*prefers-color-scheme: dark[\s\S]*--batch: #90caf9;/);
+  assert.match(css, /--stream: #2e7d32;[\s\S]*prefers-color-scheme: dark[\s\S]*--stream: #81c784;/);
+  assert.match(css, /\.lines \.stream \{ color: var\(--stream\)/);
+  assert.match(css, /\.lines \.batch \{ color: var\(--batch\)/);
 });
 
 test('werOf: per-quant English WER of transcribe_cpp, else the lowest; else the mean of other languages', () => {
@@ -400,15 +403,17 @@ test('werOf: lowest English WER of model-index, else the mean of the others', ()
   assert.equal(Fit.werOf({ transcribe_cpp: { wer_fleurs_en: { q8_0: 3 } } }, index, ''), 2.4);
 });
 
-test('accuracy bands and pill', () => {
-  const label = (w, est) => Fit.accuracyPill(Fit.accuracyLevel(w), est);
-  assert.equal(label(4.99), 'Accuracy: Very high');
-  assert.equal(label(5), 'Accuracy: High');
-  assert.equal(label(7.9), 'Accuracy: High');
-  assert.equal(label(11.9), 'Accuracy: Medium');
-  assert.equal(label(19.9), 'Accuracy: Fair');
-  assert.equal(label(20), 'Accuracy: Low');
-  assert.equal(label(6, true), 'Accuracy: High (est.)');
+test('accuracy bands and text', () => {
+  const label = (w, est) => Fit.accuracyText(Fit.accuracyLevel(w), est, w);
+  assert.equal(label(4.99), 'Very high (WER 5.0%)');
+  assert.equal(label(4.2), 'Very high (WER 4.2%)');
+  assert.equal(label(5), 'High (WER 5.0%)');
+  assert.equal(label(7.9), 'High (WER 7.9%)');
+  assert.equal(label(11.9), 'Medium (WER 11.9%)');
+  assert.equal(label(19.9), 'Fair (WER 19.9%)');
+  assert.equal(label(20), 'Low (WER 20.0%)');
+  assert.equal(label(6, true), 'High (est.)');
+  assert.equal(Fit.accuracyText(1), 'High');
   assert.equal(Fit.accuracyLevel(0), -1);
   assert.equal(label(0), '');
 });
