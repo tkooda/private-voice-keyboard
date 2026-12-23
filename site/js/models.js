@@ -12,6 +12,8 @@
   // Archs that do not turn speech into text (VAD, diarization, language ID, turn detection).
   var NON_ASR = /vad|diariz|lang.?id|sortformer|ecapa|silero|smart.?turn/i;
   var STREAMING_ARCHS = ['moonshine_streaming', 'voxtral_realtime'];
+  // The engine of the current app (the newest file in site/compat/), for a visit without an app link.
+  var DEFAULT_ENGINE = 'transcribe-cpp-0.4.0';
 
   var langNames = null;
   try { langNames = new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' }); } catch (e) { /* old browser */ }
@@ -446,7 +448,7 @@
           var self = this;
           // The app link (#e=0.4.0&ram=8&bench=42); ram and bench never leave this page.
           var dev = Fit.parseHash(location.hash);
-          var engine = Fit.engineName(dev.e) || new URLSearchParams(location.search).get('engine') || '';
+          var engine = Fit.engineName(dev.e) || new URLSearchParams(location.search).get('engine') || (dev.e ? '' : DEFAULT_ENGINE);
           // A visit from the app presets the filters for the device.
           self.ram = dev.ram;
           self.memory = Fit.ramPreset(dev.ram); // the largest limit under the Too big boundary

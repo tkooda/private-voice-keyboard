@@ -536,8 +536,8 @@ test('With device info, the bar is the banner speed and the device RAM; models t
 test('Without device info the bar is Medium or better and 1 GB of RAM or less', async () => {
   // huge has the best score but needs more than 1 GB; F2 meets the bar but scores less.
   assert.deepEqual(repos(await live('#e=0.4.0')), ['handy-computer/s', 'zed/m', 'zed/f1']);
-  // Without an app version every arch counts (compat unknown).
-  assert.deepEqual(repos(await live('')), ['handy-computer/s', 'zed/whisper', 'zed/m']);
+  // Without an app link the compat file of the current app applies.
+  assert.deepEqual(repos(await live('')), ['handy-computer/s', 'zed/m', 'zed/f1']);
 });
 
 test('No streaming model meets the bar: the best streaming model is still first; none at all gives three others', async () => {
@@ -589,4 +589,16 @@ test('A variant the engine cannot load, such as GigaAM v4 (zapformer), is never 
   assert.ok(ids.includes(v3.id));
   assert.ok(!repos(app).includes(v4.id) && !repos(app).includes(dev.id) && !repos(app).includes(crisp.id));
   assert.ok(repos(app).includes(v3.id));
+});
+
+test('Without an app link the compat file of the current app hides GigaAM v4 (zapformer)', async () => {
+  const compat = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'compat', 'transcribe-cpp-0.4.0.json'), 'utf8'));
+  const v4 = asr('handy-computer/gigaam-v4-e2e-rnnt-gguf', 50, 2, { arch: 'gigaam', tags: ['gigaam', 'zapformer', 'rnnt', 'base_model:ai-sage/GigaAM-v4'] });
+  const v3 = asr('zed/gigaam-v3-e2e-rnnt-gguf', 50, 3, { arch: 'gigaam', tags: ['gigaam', 'conformer', 'base_model:ai-sage/GigaAM-v3'] });
+  const app = await load(['a-Q4_K_M.gguf'], [], '', compat, [], [v4, v3]);
+  await tick();
+  const ids = app.filtered.map((m) => m.id);
+  assert.ok(!ids.includes(v4.id) && !repos(app).includes(v4.id));
+  assert.ok(ids.includes(v3.id));
+  assert.equal(app.engineNote, '');
 });
