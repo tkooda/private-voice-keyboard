@@ -19,8 +19,9 @@ Releases: [GitHub releases](https://github.com/tkooda/private-voice-keyboard/rel
 ## Screenshots
 
 <p float="left">
-  <img src=".screenshots/screenshot_home.png" width="45%" />
-  <img src=".screenshots/screenshot_recording.png" width="45%" />
+  <img src=".screenshots/main.png" width="30%" />
+  <img src=".screenshots/keyboard.png" width="30%" />
+  <img src=".screenshots/settings.png" width="30%" />
 </p>
 
 ## Usage
