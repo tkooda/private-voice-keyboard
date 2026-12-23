@@ -18,11 +18,14 @@ import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextUtils;
 import android.text.format.DateUtils;
+import android.text.style.ForegroundColorSpan;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -31,7 +34,6 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
-import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -76,11 +78,6 @@ public class MainActivity extends AppCompatActivity {
             R.id.step_mic_details, R.id.step_keyboard_on_details, R.id.step_voice_details};
     private static final int[] STEP_TITLES = {R.string.setup_model, R.string.setup_import,
             R.string.setup_mic, R.string.setup_keyboard_on, R.string.setup_voice};
-    /** The lines of the model details whose label comes first: part 1, then the measured part. */
-    private static final int[] LABELED_LINES = {R.id.line_model_file, R.id.line_model_added,
-            R.id.line_model_type, R.id.line_model_params, R.id.line_model_languages,
-            R.id.line_model_typed, R.id.line_model_speed, R.id.line_model_accuracy,
-            R.id.line_model_memory};
 
     static {
         try {
@@ -560,7 +557,7 @@ public class MainActivity extends AppCompatActivity {
                 modelList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(
                 ModelName.base(ModelJobs.importName()));
-        for (int id : new int[] {R.id.model_pills_line, R.id.img_model_expand}) {
+        for (int id : new int[] {R.id.model_info, R.id.model_use_slot}) {
             row.findViewById(id).setVisibility(View.GONE);
         }
         // The empty size keeps the trash at the end of its line.
@@ -583,10 +580,6 @@ public class MainActivity extends AppCompatActivity {
             boolean active) {
         if (row == null) {
             row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
-        } else {
-            ViewGroup pills = row.findViewById(R.id.model_pills);
-            pills.removeAllViews();
-            pills.setVisibility(View.VISIBLE);
         }
         if (modelList.getChildAt(index) != row) {
             if (row.getParent() != null) modelList.removeView(row);
@@ -614,7 +607,7 @@ public class MainActivity extends AppCompatActivity {
             showDetails(shown, file, info);
         });
         showDetails(row, file, info);
-        showPills(row, file, info);
+        showInfo(row, info);
         showStatus(row);
         showOriginal(row, ModelJobs.original(fileName));
     }
@@ -660,20 +653,20 @@ public class MainActivity extends AppCompatActivity {
      */
     private void showDetails(View row, File file, ModelInfo result) {
         boolean open = expanded.contains(file.getName());
-        row.findViewById(R.id.img_model_expand).setRotation(open ? -90 : 90);
+        ((TextView) row.findViewById(R.id.txt_model_details)).setText(
+                open ? R.string.model_details_open : R.string.model_details_closed);
         View details = row.findViewById(R.id.model_details);
         details.setVisibility(open ? View.VISIBLE : View.GONE);
         if (!open) return;
         if (details.getTag() != null) {
             // Read before: only the parts of the test result can change.
-            showMeasured(row, file);
+            showRetest(row, file);
             showLanguages(row, file.getName(), result);
             showTranslation(row, file.getName(), result);
-            alignLabels(row);
             return;
         }
         details.setTag(file);
-        showMeasured(row, file);
+        showRetest(row, file);
 
         long added = file.lastModified();
         setLine(row, R.id.line_model_file, R.id.txt_model_file, file.getName());
@@ -692,7 +685,6 @@ public class MainActivity extends AppCompatActivity {
         }, "model-header").start();
         showLanguages(row, file.getName(), result);
         showTranslation(row, file.getName(), result);
-        alignLabels(row);
     }
 
     /**
@@ -731,148 +723,71 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
-    /**
-     * Gives every label of the details the width of the widest, so the values
-     * of the measured part start where the values of part 1 start. A hidden
-     * Typed language line does not count: only a model that can translate
-     * shows it, and its long label would narrow the values of the others.
-     */
-    private static void alignLabels(View row) {
-        int unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
-        int width = 0;
-        for (int id : LABELED_LINES) {
-            ViewGroup line = row.findViewById(id);
-            if (id == R.id.line_model_typed && line.getVisibility() == View.GONE) continue;
-            View label = line.getChildAt(0);
-            label.measure(unspecified, unspecified);
-            width = Math.max(width, label.getMeasuredWidth());
-        }
-        for (int id : LABELED_LINES) {
-            ((ViewGroup) row.findViewById(id)).getChildAt(0).setMinimumWidth(width);
-        }
-    }
-
     /** Shows a line of the details with its value, or hides it when there is none. */
     private static void setLine(View row, int lineId, int valueId, String value) {
         ((TextView) row.findViewById(valueId)).setText(value);
         row.findViewById(lineId).setVisibility(value.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    /**
-     * The measured part of the details: Speed, Accuracy and Memory of the
-     * kept test result, and Re-test; without a result only Re-test. Hidden
-     * while the model is tested; Re-test is hidden while any test runs.
-     */
-    private void showMeasured(View row, File file) {
-        row.findViewById(R.id.model_measured).setVisibility(
-                ModelJobs.run(file.getPath()) != null ? View.GONE : View.VISIBLE);
+    /** Re-test of the details: hidden while any test runs. */
+    private void showRetest(View row, File file) {
         View retest = row.findViewById(R.id.btn_model_retest);
         retest.setVisibility(ModelJobs.canTest() ? View.VISIBLE : View.GONE);
         retest.setOnClickListener(v -> ModelJobs.retest(this, file));
-
-        ModelInfo info = ModelInfo.read(ModelInfo.file(file));
-        if (info == null) return;
-        String reference = clipReference();
-        int words = Accuracy.words(reference);
-        if (words > 0) {
-            // A stopped test reads "Too slow" instead of a rating word.
-            setMeasured(row, R.id.line_model_speed, R.id.txt_model_speed,
-                    ModelTest.speedText(info, getString(R.string.model_speed_live),
-                            getString(R.string.model_speed_wait),
-                            getString(R.string.model_too_slow),
-                            getString(R.string.model_too_slow_speed)),
-                    ModelTest.speedLevel(info), info.stopped ? 0 : R.array.rating_speed);
-        }
-        int percent = Accuracy.percent(reference, info.text);
-        setMeasured(row, R.id.line_model_accuracy, R.id.txt_model_accuracy,
-                ModelTest.accuracyText(info, percent, getString(R.string.model_accuracy),
-                        getString(R.string.model_accuracy_na)),
-                info.hasEnglish() ? ModelTest.accuracyLevel(percent) : -1,
-                R.array.rating_accuracy);
-        if (info.memKb > 0) {
-            ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(this);
-            setMeasured(row, R.id.line_model_memory, R.id.txt_model_memory,
-                    ModelImport.sizeText(info.memKb * 1024),
-                    memory != null && memory.totalMem > 0
-                            ? ModelTest.memoryLevel(info.memKb, memory.totalMem) : -1,
-                    R.array.rating_memory);
-        }
     }
 
     /**
-     * The pills of a collapsed row, in this order: Streaming, then Speed,
-     * Accuracy and RAM of the test result {@code info}, rated as in the
-     * measured part; "Not tested"
-     * before the first test; none while the model is tested.
+     * The info lines of a row: Type (Streaming in green, Batch in blue), then
+     * Speed, Accuracy and RAM of the test result {@code info} with their
+     * rating words; "Speed: Not tested" alone before the first test. A line
+     * without a value is hidden.
      */
-    private void showPills(View row, File file, ModelInfo info) {
-        ViewGroup pills = row.findViewById(R.id.model_pills);
-        if (ModelJobs.run(file.getPath()) != null) return;
+    private void showInfo(View row, ModelInfo info) {
+        TextView kind = row.findViewById(R.id.txt_model_kind);
+        TextView speed = row.findViewById(R.id.txt_model_speed);
+        TextView accuracy = row.findViewById(R.id.txt_model_accuracy);
+        TextView ram = row.findViewById(R.id.txt_model_ram);
         if (info == null) {
-            addPill(pills, getString(R.string.model_not_tested), -1);
-        } else {
-            String reference = clipReference();
-            ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(this);
-            int[] levels = ModelTest.pillLevels(info, Accuracy.words(reference),
-                    Accuracy.percent(reference, info.text),
-                    memory != null ? memory.totalMem : 0);
-            int[] labels = {R.string.model_speed_label, R.string.model_accuracy_label,
-                    R.string.model_memory_label};
-            int[] words = {R.array.rating_speed, R.array.rating_accuracy,
-                    R.array.rating_memory};
-            String[] values = ModelTest.pillValues(info, Accuracy.percent(reference, info.text));
-            // Pill order, most important first: Streaming, Speed, Accuracy, RAM.
-            if (info.streaming) addStreamingPill(pills);
-            for (int i = 0; i < levels.length; i++) {
-                if (levels[i] < 0) continue;
-                addPill(pills, getString(labels[i]) + " "
-                        + getResources().getStringArray(words[i])[levels[i]] + values[i], levels[i]);
-            }
+            setInfo(kind, R.string.model_kind_label, null);
+            setInfo(speed, R.string.model_speed_label, getString(R.string.model_not_tested));
+            setInfo(accuracy, R.string.model_accuracy_label, null);
+            setInfo(ram, R.string.model_memory_label, null);
+            return;
         }
-        pills.setVisibility(pills.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+        SpannableString type = new SpannableString(getString(info.streaming
+                ? R.string.models_streaming : R.string.models_batch));
+        type.setSpan(new ForegroundColorSpan(ContextCompat.getColor(this,
+                info.streaming ? R.color.status_ok : R.color.type_batch)),
+                0, type.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        setInfo(kind, R.string.model_kind_label, type);
+
+        String reference = clipReference();
+        int percent = Accuracy.percent(reference, info.text);
+        ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(this);
+        int[] levels = ModelTest.lineLevels(info, Accuracy.words(reference), percent,
+                memory != null ? memory.totalMem : 0);
+        setInfo(speed, R.string.model_speed_label, levels[0] < 0 ? null
+                : ModelTest.speedText(info, rating(R.array.rating_speed, levels[0]),
+                        getString(R.string.model_speed_live),
+                        getString(R.string.model_speed_wait),
+                        getString(R.string.model_too_slow),
+                        getString(R.string.model_too_slow_speed)));
+        setInfo(accuracy, R.string.model_accuracy_label, ModelTest.accuracyText(info, percent,
+                rating(R.array.rating_accuracy, levels[1]), getString(R.string.model_accuracy),
+                getString(R.string.model_accuracy_na)));
+        setInfo(ram, R.string.model_memory_label, info.memKb <= 0 ? null
+                : ModelTest.ramText(info.memKb, rating(R.array.rating_memory, levels[2])));
     }
 
-    /** Adds the Streaming pill: the model shows text while it listens. */
-    private void addStreamingPill(ViewGroup pills) {
-        TextView pill = (TextView) getLayoutInflater().inflate(R.layout.item_model_pill,
-                pills, false);
-        pill.setText(R.string.models_streaming);
-        pill.setBackgroundTintList(ContextCompat.getColorStateList(this,
-                R.color.model_streaming_pill));
-        pill.setTextColor(MaterialColors.getColor(pill,
-                com.google.android.material.R.attr.colorPrimary));
-        pills.addView(pill);
+    /** The word of rating step {@code level} from the {@code words} array; null for -1. */
+    private String rating(int words, int level) {
+        return level < 0 ? null : getResources().getStringArray(words)[level];
     }
 
-    /** Adds a pill in the color of its rating {@code level}; muted for -1. */
-    private void addPill(ViewGroup pills, String text, int level) {
-        TextView pill = (TextView) getLayoutInflater().inflate(R.layout.item_model_pill,
-                pills, false);
-        pill.setText(text);
-        if (level >= 0) pill.setTextColor(ContextCompat.getColor(this, RATING_COLORS[level]));
-        pills.addView(pill);
-    }
-
-    /** The colors of the rating steps of ModelTest, best to worst. */
-    private static final int[] RATING_COLORS = {R.color.rating_1, R.color.rating_2,
-            R.color.rating_3, R.color.rating_4, R.color.rating_5};
-
-    /**
-     * Shows a measured line, or hides it when there is no value. A rating
-     * {@code level} (ModelTest, 0 best; -1 for none) colors the value and puts
-     * its word from the {@code words} array before it ("Fast: ..."; 0 for the
-     * color alone).
-     */
-    private void setMeasured(View row, int lineId, int valueId, String value, int level,
-            int words) {
-        if (value != null && level >= 0 && words != 0) {
-            value = getString(R.string.model_rated,
-                    getResources().getStringArray(words)[level], value);
-        }
-        setLine(row, lineId, valueId, value != null ? value : "");
-        if (level < 0) return;
-        ((TextView) row.findViewById(valueId)).setTextColor(
-                ContextCompat.getColor(this, RATING_COLORS[level]));
+    /** Shows an info line as "Label: value", or hides it when there is no value. */
+    private void setInfo(TextView line, int label, CharSequence value) {
+        line.setVisibility(value != null ? View.VISIBLE : View.GONE);
+        if (value != null) line.setText(TextUtils.concat(getString(label), " ", value));
     }
 
     /** The reference text of the test clip; "" when it can't be read. */

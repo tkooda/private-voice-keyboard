@@ -21,8 +21,8 @@ public class ModelTestTest {
 
     // The English texts of R.string.model_speed_live, model_speed_wait,
     // model_too_slow and model_too_slow_speed.
-    private static final String LIVE = "keeps up live (%1$sx)";
-    private static final String WAIT = "about %1$s s wait per 30 s of speech (%2$sx)";
+    private static final String LIVE = "%1$s (%2$sx speech)";
+    private static final String WAIT = "%1$s (%2$sx, ~%3$ss wait / 30s)";
     private static final String TOO_SLOW = "Too slow";
     private static final String TOO_SLOW_SPEED = "Too slow: %1$s";
 
@@ -45,9 +45,9 @@ public class ModelTestTest {
                 + doneMs + "\nrun_ms=" + runMs + "\nstopped=" + (stopped ? 1 : 0));
     }
 
-    /** The Speed line. */
+    /** The Speed line, rated Fast. */
     private static String speed(ModelInfo info) {
-        return ModelTest.speedText(info, LIVE, WAIT, TOO_SLOW, TOO_SLOW_SPEED);
+        return ModelTest.speedText(info, "Fast", LIVE, WAIT, TOO_SLOW, TOO_SLOW_SPEED);
     }
 
     @Test
@@ -88,34 +88,29 @@ public class ModelTestTest {
     }
 
     @Test
-    public void pillValues() {
-        ModelInfo ok = ModelInfo.parse("audio_ms=10850\nrun_ms=760\nmem_kb=295936\ntext=hello");
-        assertArrayEquals(new String[] {" (14.3x)", " (100%)", " (289 MB)"},
-                ModelTest.pillValues(ok, 100));
-        ModelInfo big = ModelInfo.parse("audio_ms=10850\nrun_ms=760\nmem_kb=1250000\ntext=hello");
-        assertEquals(" (1.2 GB)", ModelTest.pillValues(big, 90)[2]);
-        // No accuracy and no RAM measured: no parenthesis on those pills.
-        assertArrayEquals(new String[] {" (14.3x)", "", ""},
-                ModelTest.pillValues(ModelInfo.parse("audio_ms=10850\nrun_ms=760"), -1));
+    public void ramText() {
+        assertEquals("Small (289 MB)", ModelTest.ramText(295936, "Small"));
+        assertEquals("999 MB", ModelTest.ramText(1022976, null));
+        // GB with one decimal from 1000 MB.
+        assertEquals("Large (1.2 GB)", ModelTest.ramText(1250000, "Large"));
+        assertEquals("1.0 GB", ModelTest.ramText(1024000, null));
     }
 
     @Test
     public void speedText() {
         // A streaming model: the 10.85 s clip in 3 s is 3.6 times.
-        assertEquals("keeps up live (3.6x)", speed(run(true, 3000, 10850, false)));
-        assertEquals("keeps up live (4x)", speed(run(true, 2713, 10850, false)));
-        // A batch model: 7.2 times is a wait of 4.2 s per 30 s.
-        assertEquals("about 4.2 s wait per 30 s of speech (7.2x)",
-                speed(run(false, 1507, 0, false)));
-        // A whole wait below 10 s, then whole seconds from 10 s.
-        assertEquals("about 3 s wait per 30 s of speech (10x)", speed(run(false, 1085, 0, false)));
-        assertEquals("about 10 s wait per 30 s of speech (3x)", speed(run(false, 3617, 0, false)));
-        assertEquals("about 30 s wait per 30 s of speech (1x)",
-                speed(run(false, 10850, 0, false)));
+        assertEquals("Fast (3.6x speech)", speed(run(true, 3000, 10850, false)));
+        assertEquals("Fast (4x speech)", speed(run(true, 2713, 10850, false)));
+        // A batch model: 14.3 times is a wait of 2.1 s per 30 s.
+        assertEquals("Fast (14.3x, ~2.1s wait / 30s)", speed(run(false, 760, 0, false)));
+        assertEquals("Fast (7.2x, ~4.2s wait / 30s)", speed(run(false, 1507, 0, false)));
+        // Whole numbers without ".0"; one decimal also from 10 s of wait.
+        assertEquals("Fast (10x, ~3s wait / 30s)", speed(run(false, 1085, 0, false)));
+        assertEquals("Fast (2.8x, ~10.6s wait / 30s)", speed(run(false, 3830, 0, false)));
+        assertEquals("Fast (1x, ~30s wait / 30s)", speed(run(false, 10850, 0, false)));
         Locale.setDefault(Locale.GERMANY);
-        assertEquals("keeps up live (3,6x)", speed(run(true, 3000, 10850, false)));
-        assertEquals("about 4,2 s wait per 30 s of speech (7,2x)",
-                speed(run(false, 1507, 0, false)));
+        assertEquals("Fast (3,6x speech)", speed(run(true, 3000, 10850, false)));
+        assertEquals("Fast (7,2x, ~4,2s wait / 30s)", speed(run(false, 1507, 0, false)));
     }
 
     @Test
@@ -154,16 +149,16 @@ public class ModelTestTest {
 
     @Test
     public void accuracyText() {
-        String format = "%1$d%%";
+        String format = "%1$s (%2$d%%)";
         String na = "n/a (English clip)";
         ModelInfo english = ModelInfo.parse("languages=en,de\naudio_ms=10850\nrun_ms=2000");
-        assertEquals("96%", ModelTest.accuracyText(english, 96, format, na));
-        assertEquals("0%", ModelTest.accuracyText(english, 0, format, na));
-        assertNull(ModelTest.accuracyText(english, -1, format, na));
+        assertEquals("Very high (96%)", ModelTest.accuracyText(english, 96, "Very high", format, na));
+        assertEquals("Low (0%)", ModelTest.accuracyText(english, 0, "Low", format, na));
+        assertNull(ModelTest.accuracyText(english, -1, null, format, na));
         ModelInfo german = ModelInfo.parse("languages=de\naudio_ms=10850\nrun_ms=2000");
-        assertEquals(na, ModelTest.accuracyText(german, 12, format, na));
+        assertEquals(na, ModelTest.accuracyText(german, 12, null, format, na));
         // No Accuracy line after a stopped test.
-        assertNull(ModelTest.accuracyText(run(true, 10000, 8400, true), 96, format, na));
+        assertNull(ModelTest.accuracyText(run(true, 10000, 8400, true), 96, null, format, na));
     }
 
     @Test
@@ -290,19 +285,19 @@ public class ModelTestTest {
     }
 
     @Test
-    public void pillLevelsFollowTheMeasuredLines() {
+    public void lineLevelsFollowTheMeasuredLines() {
         long gb = 1L << 30;
         ModelInfo info = ModelInfo.parse("streaming=1\naudio_ms=10850\nrun_ms=1808"
                 + "\nlanguages=en\nmem_kb=1048576");
-        assertArrayEquals(new int[] {0, 1, 2}, ModelTest.pillLevels(info, 28, 95, 8 * gb));
-        // No clip text, no accuracy and an unknown RAM: no pills.
-        assertArrayEquals(new int[] {-1, -1, -1}, ModelTest.pillLevels(info, 0, -1, 0));
+        assertArrayEquals(new int[] {0, 1, 2}, ModelTest.lineLevels(info, 28, 95, 8 * gb));
+        // No clip text, no accuracy and an unknown RAM: no ratings.
+        assertArrayEquals(new int[] {-1, -1, -1}, ModelTest.lineLevels(info, 0, -1, 0));
         // Without English the accuracy is not rated.
         ModelInfo german = ModelInfo.parse("streaming=1\naudio_ms=10850\nrun_ms=1808"
                 + "\nlanguages=de");
-        assertArrayEquals(new int[] {0, -1, -1}, ModelTest.pillLevels(german, 28, 97, 8 * gb));
+        assertArrayEquals(new int[] {0, -1, -1}, ModelTest.lineLevels(german, 28, 97, 8 * gb));
         // A stopped test is Very slow, without accuracy.
         assertArrayEquals(new int[] {4, -1, -1},
-                ModelTest.pillLevels(run(true, 9000, 5000, true), 28, 50, 8 * gb));
+                ModelTest.lineLevels(run(true, 9000, 5000, true), 28, 50, 8 * gb));
     }
 }

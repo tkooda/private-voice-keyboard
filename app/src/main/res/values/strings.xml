@@ -140,9 +140,11 @@
     <string name="models_active">Active</string>
     <string name="models_use">Use</string>
     <string name="models_streaming">Streaming</string>
+    <string name="models_batch">Batch</string>
+    <string name="model_kind_label">Type:</string>
     <string name="model_file">File:</string>
     <string name="model_added">Added:</string>
-    <string name="model_type">Type:</string>
+    <string name="model_type">Family:</string>
     <string name="model_parameters">Parameters:</string>
     <string name="model_languages">Languages:</string>
     <plurals name="model_languages_title">
@@ -162,22 +164,22 @@
     <string name="models_original_dismiss">Dismiss</string>
     <string name="models_original_delete_title">Delete \"%1$s\"?</string>
     <string name="models_original_not_deleted">Can\'t delete the file.</string>
-    <!-- Speed and Accuracy lines of a model test (ModelTest) -->
-    <string name="model_speed_live">keeps up live (%1$sx)</string>
-    <string name="model_speed_wait">about %1$s s wait per 30 s of speech (%2$sx)</string>
+    <!-- Speed and Accuracy values of a model row after the rating word (ModelTest) -->
+    <string name="model_speed_live">%1$s (%2$sx speech)</string>
+    <string name="model_speed_wait">%1$s (%2$sx, ~%3$ss wait / 30s)</string>
     <string name="model_too_slow">Too slow</string>
     <string name="model_too_slow_speed">Too slow: %1$s</string>
-    <string name="model_accuracy">%1$d%%</string>
+    <string name="model_accuracy">%1$s (%2$d%%)</string>
     <string name="model_accuracy_na">n/a (English clip)</string>
-    <!-- Measured part of a model's details, and its test -->
+    <!-- The info lines of a model row -->
     <string name="model_speed_label">Speed:</string>
     <string name="model_accuracy_label">Accuracy:</string>
     <string name="model_memory_label">RAM:</string>
-    <!-- The pill of a collapsed model row before its first test. -->
+    <!-- The Speed line of a model row before its first test. -->
     <string name="model_not_tested">Not tested</string>
-    <!-- A measured value after its rating word (ModelTest steps). -->
-    <string name="model_rated">%1$s: %2$s</string>
-    <!-- The 5 rating steps, best to worst; the speed and memory words are those of the website models page. -->
+    <string name="model_details_closed">Details &gt;</string>
+    <string name="model_details_open">Details v</string>
+    <!-- The 5 rating steps, best to worst; the words are those of the website models page. -->
     <string-array name="rating_speed">
         <item>Very fast</item>
         <item>Fast</item>

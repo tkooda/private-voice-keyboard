@@ -3,8 +3,7 @@ package com.ionecho.privatevoicekeyboard;
 /**
  * The model test as a model's row shows it: whether it can run, when to stop
  * a slow test, the seconds left, and the texts and rating steps of the
- * Speed, Accuracy and Memory lines. The Memory text is ModelImport.sizeText(memKb *
- * 1024), like the file sizes.
+ * Speed, Accuracy and RAM lines.
  */
 final class ModelTest {
 
@@ -26,9 +25,8 @@ final class ModelTest {
     /*
      * The rating scales of the measured lines. Each has 5 steps, 0 (best) to
      * 4 (worst), with the words of R.array.rating_speed, rating_accuracy and
-     * rating_memory and the colors R.color.rating_1 to rating_5. The models
-     * page of the website (site/js/fit.js) uses the same speed words and the
-     * same memory limits and words for its size pill.
+     * rating_memory. The models page of the website (site/js/fit.js) uses the
+     * same words, the same memory limits and the same accuracy limits.
      */
 
     /** Steps of a rating scale. */
@@ -96,25 +94,23 @@ final class ModelTest {
     }
 
     /**
-     * The text of the Speed line, with the audio time per run time ("3.6x").
-     * A streaming model reads {@code live} (R.string.model_speed_live, "keeps
-     * up live (%1$sx)"); a batch model {@code wait} (R.string.model_speed_wait,
-     * "about %1$s s wait per 30 s of speech (%2$sx)"), the wait with one
-     * decimal below 10 s. A stopped test reads {@code tooSlow}
+     * The value of the Speed line, with its rating word {@code rating} and
+     * the audio time per run time N ("3.6x"). A streaming model reads
+     * {@code live} (R.string.model_speed_live, "%1$s (%2$sx speech)"); a batch
+     * model {@code wait} (R.string.model_speed_wait, "%1$s (%2$sx, ~%3$ss
+     * wait / 30s)"), the wait 30 / N. A stopped test reads {@code tooSlow}
      * (R.string.model_too_slow), or {@code tooSlowSpeed}
      * (R.string.model_too_slow_speed, "Too slow: %1$s") around the "0.8x" it
      * measured.
      */
-    static String speedText(ModelInfo info, String live, String wait, String tooSlow,
-            String tooSlowSpeed) {
+    static String speedText(ModelInfo info, String rating, String live, String wait,
+            String tooSlow, String tooSlowSpeed) {
         double times = info.times();
         if (info.stopped) {
             return times > 0 ? String.format(tooSlowSpeed, decimal(times) + "x") : tooSlow;
         }
-        if (info.streaming) return String.format(live, decimal(times));
-        double seconds = 30 / times;
-        return String.format(wait, seconds < 10 ? decimal(seconds)
-                : String.format("%d", Math.round(seconds)), decimal(times));
+        if (info.streaming) return String.format(live, rating, decimal(times));
+        return String.format(wait, rating, decimal(times), decimal(30 / times));
     }
 
     /** A number with one decimal unless whole: "3.6", "4". */
@@ -140,25 +136,27 @@ final class ModelTest {
     }
 
     /**
-     * The text of the Accuracy line, or null when the line is left out (a
+     * The value of the Accuracy line, or null when the line is left out (a
      * stopped test, or no reference text). {@code percent} is
-     * Accuracy.percent of the transcript; {@code format} is
-     * R.string.model_accuracy ("%1$d%%"), {@code notEnglish}
-     * R.string.model_accuracy_na for a model without English.
+     * Accuracy.percent of the transcript and {@code rating} its word;
+     * {@code format} is R.string.model_accuracy ("%1$s (%2$d%%)"),
+     * {@code notEnglish} R.string.model_accuracy_na for a model without
+     * English.
      */
-    static String accuracyText(ModelInfo info, int percent, String format, String notEnglish) {
+    static String accuracyText(ModelInfo info, int percent, String rating, String format,
+            String notEnglish) {
         if (info.stopped) return null;
         if (!info.hasEnglish()) return notEnglish;
-        return percent < 0 ? null : String.format(format, percent);
+        return percent < 0 ? null : String.format(format, rating, percent);
     }
 
     /**
-     * The rating steps of the Speed, Accuracy and RAM pills of a collapsed
-     * row, each -1 when the measured part has no rated line for it: no clip
+     * The rating steps of the Speed, Accuracy and RAM lines of a row, each -1
+     * when it is not rated: no clip
      * text ({@code words} 0), no accuracy ({@code percent} below 0, a stopped
      * test or no English), or no memory ({@code totalMem} bytes 0).
      */
-    static int[] pillLevels(ModelInfo info, int words, int percent, long totalMem) {
+    static int[] lineLevels(ModelInfo info, int words, int percent, long totalMem) {
         return new int[] {
                 words > 0 ? speedLevel(info) : -1,
                 !info.stopped && info.hasEnglish() && percent >= 0 ? accuracyLevel(percent) : -1,
@@ -166,20 +164,14 @@ final class ModelTest {
     }
 
     /**
-     * The measured values that end the Speed, Accuracy and RAM pills, as
-     * " (14.3x)", " (100%)" and " (289 MB)" (GB with one decimal from 1000
-     * MB); "" for a value not measured.
+     * The value of the RAM line: "289 MB", or GB with one decimal from 1000
+     * MB, after its rating word {@code rating} as "Small (289 MB)"; the size
+     * alone when {@code rating} is null.
      */
-    static String[] pillValues(ModelInfo info, int percent) {
-        double times = info.times();
-        long mb = Math.round(info.memKb / 1024.0);
-        return new String[] {
-                times > 0 ? " (" + decimal(times) + "x)" : "",
-                !info.stopped && info.hasEnglish() && percent >= 0
-                        ? " (" + percent + "%)" : "",
-                info.memKb <= 0 ? ""
-                        : mb < 1000 ? " (" + mb + " MB)"
-                        : " (" + String.format("%.1f", mb / 1024.0) + " GB)"};
+    static String ramText(long memKb, String rating) {
+        long mb = Math.round(memKb / 1024.0);
+        String size = mb < 1000 ? mb + " MB" : String.format("%.1f GB", mb / 1024.0);
+        return rating != null ? rating + " (" + size + ")" : size;
     }
 
     /** The step of the Accuracy line by ACCURACY_LIMITS. */

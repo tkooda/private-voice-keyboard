@@ -132,9 +132,11 @@
     <string name="models_active">Activo</string>
     <string name="models_use">Usar</string>
     <string name="models_streaming">Streaming</string>
+    <string name="models_batch">Por lotes</string>
+    <string name="model_kind_label">Tipo:</string>
     <string name="model_file">Archivo:</string>
     <string name="model_added">Añadido:</string>
-    <string name="model_type">Tipo:</string>
+    <string name="model_type">Familia:</string>
     <string name="model_parameters">Parámetros:</string>
     <string name="model_languages">Idiomas:</string>
     <plurals name="model_languages_title">
@@ -154,17 +156,18 @@
     <string name="models_original_dismiss">Descartar</string>
     <string name="models_original_delete_title">¿Eliminar \"%1$s\"?</string>
     <string name="models_original_not_deleted">No se puede eliminar el archivo.</string>
-    <string name="model_speed_live">sigue el ritmo en vivo (%1$sx)</string>
-    <string name="model_speed_wait">unos %1$s s de espera por 30 s de voz (%2$sx)</string>
+    <string name="model_speed_live">%1$s (%2$sx voz)</string>
+    <string name="model_speed_wait">%1$s (%2$sx, ~%3$s s de espera / 30 s)</string>
     <string name="model_too_slow">Demasiado lento</string>
     <string name="model_too_slow_speed">Demasiado lento: %1$s</string>
-    <string name="model_accuracy">%1$d %%</string>
+    <string name="model_accuracy">%1$s (%2$d %%)</string>
     <string name="model_accuracy_na">n/d (clip en inglés)</string>
     <string name="model_speed_label">Velocidad:</string>
     <string name="model_accuracy_label">Precisión:</string>
     <string name="model_memory_label">RAM:</string>
     <string name="model_not_tested">Sin probar</string>
-    <string name="model_rated">%1$s: %2$s</string>
+    <string name="model_details_closed">Detalles &gt;</string>
+    <string name="model_details_open">Detalles v</string>
     <string-array name="rating_speed">
         <item>Muy r\u00e1pido</item>
         <item>R\u00e1pido</item>

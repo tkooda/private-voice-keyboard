@@ -134,9 +134,11 @@
     <string name="models_active">Активна</string>
     <string name="models_use">Выбрать</string>
     <string name="models_streaming">Потоковая</string>
+    <string name="models_batch">\u041f\u0430\u043a\u0435\u0442\u043d\u0430\u044f</string>
+    <string name="model_kind_label">\u0422\u0438\u043f:</string>
     <string name="model_file">\u0424\u0430\u0439\u043b:</string>
     <string name="model_added">Добавлена:</string>
-    <string name="model_type">Тип:</string>
+    <string name="model_type">\u0421\u0435\u043c\u0435\u0439\u0441\u0442\u0432\u043e:</string>
     <string name="model_parameters">Параметры:</string>
     <string name="model_languages">Языки:</string>
     <plurals name="model_languages_title">
@@ -157,17 +159,18 @@
     <string name="models_original_dismiss">\u0421\u043a\u0440\u044b\u0442\u044c</string>
     <string name="models_original_delete_title">Удалить \"%1$s\"?</string>
     <string name="models_original_not_deleted">Не удалось удалить файл.</string>
-    <string name="model_speed_live">\u0443\u0441\u043f\u0435\u0432\u0430\u0435\u0442 \u0432 \u0440\u0435\u0430\u043b\u044c\u043d\u043e\u043c \u0432\u0440\u0435\u043c\u0435\u043d\u0438 (%1$sx)</string>
-    <string name="model_speed_wait">\u043e\u043a\u043e\u043b\u043e %1$s \u0441 \u043e\u0436\u0438\u0434\u0430\u043d\u0438\u044f \u043d\u0430 30 \u0441 \u0440\u0435\u0447\u0438 (%2$sx)</string>
+    <string name="model_speed_live">%1$s (%2$sx \u0440\u0435\u0447\u0438)</string>
+    <string name="model_speed_wait">%1$s (%2$sx, ~%3$s \u0441 \u043e\u0436\u0438\u0434\u0430\u043d\u0438\u044f / 30 \u0441)</string>
     <string name="model_too_slow">Слишком медленно</string>
     <string name="model_too_slow_speed">Слишком медленно: %1$s</string>
-    <string name="model_accuracy">%1$d %%</string>
+    <string name="model_accuracy">%1$s (%2$d %%)</string>
     <string name="model_accuracy_na">н/д (английский клип)</string>
     <string name="model_speed_label">Скорость:</string>
     <string name="model_accuracy_label">Точность:</string>
     <string name="model_memory_label">RAM:</string>
     <string name="model_not_tested">\u041d\u0435 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043e</string>
-    <string name="model_rated">%1$s: %2$s</string>
+    <string name="model_details_closed">\u041f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435 &gt;</string>
+    <string name="model_details_open">\u041f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435 v</string>
     <string-array name="rating_speed">
         <item>\u041e\u0447\u0435\u043d\u044c \u0431\u044b\u0441\u0442\u0440\u043e</item>
         <item>\u0411\u044b\u0441\u0442\u0440\u043e</item>
