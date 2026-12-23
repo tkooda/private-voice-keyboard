@@ -135,6 +135,20 @@ test('The card and its default row show the same accuracy, anchored to the publi
   assert.equal(m.line[0].cls, m.accCls);
 });
 
+test('An estimate anchored to a published quant counts as published for the Recommended picks; a modeled one does not', async () => {
+  const model = (id, cpu, wer) => ({
+    id, tags: ['en'], gguf: { architecture: 'parakeet', total: 1e8 }, downloads: 1,
+    siblings: [{ rfilename: id.split('/')[1] + '-Q4_K_M.gguf' }],
+    cardData: { transcribe_cpp: Object.assign({ rtf_ryzen_4750u: { cpu } }, wer ? { wer_fleurs_en: { q8_0: wer } } : {}) }
+  });
+  // anc publishes only Q8_0 and downloads Q4_K_M; mod publishes no WER at all and is faster.
+  const app = await load(['model.gguf'], [], '#e=0.4.0', { archs: ['parakeet'] }, [], [model('zed/anc', 20, 5), model('zed/mod', 50, 0)]);
+  await tick();
+  const anc = app.all.find((x) => x.id === 'zed/anc');
+  assert.match(anc.accText, / \(est\.\)$/);
+  assert.deepEqual(repos(app), ['zed/anc', 'zed/mod']);
+});
+
 test('Other sizes picks from its own tree when the tree lacks the file that Download gives', async () => {
   const app = await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [entry('b-Q8_0.gguf', 700), entry('c.gguf', 300)]);
   const m = app.all[0];

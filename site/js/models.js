@@ -191,7 +191,8 @@
   // without per-quant values anchors its published WER of l (any language:
   // werOf) to the quant of its file. Without any published WER, an estimate
   // from the models of raw that publish one for l (else from all measured
-  // models). { wer, est }.
+  // models). { wer, est, pub (the WER is published, or anchored to a
+  // published quant of the same model) }.
   function werIn(m, l, raw, path) {
     var q = Fit.quantOf(path === undefined ? m.file : path);
     var byQ = {};
@@ -204,7 +205,7 @@
     var pub = l ? m.werByLang[l] : m.wer;
     if (!Object.keys(byQ).length && pub > 0) byQ[Fit.quantOf(m.file).toLowerCase()] = pub;
     var a = Fit.anchorWer(byQ, q);
-    if (a) return a;
+    if (a) return { wer: a.wer, est: a.est, pub: true };
     var refs = !l ? [] : raw.filter(function (x) { return x.werByLang[l] > 0 && x.params > 0; }).map(function (x) {
       return { arch: x.arch, params: x.params, wer: x.werByLang[l] };
     });
@@ -471,7 +472,7 @@
       return {
         m: m, streaming: m.streaming, speedLevel: m.speedLevel, xSpeech: m.xSpeech, ramCls: m.ramCls,
         memBytes: m.memBytes, wer: w.wer, est: w.est, accLevel: Fit.accuracyLevel(w.wer, edges(l)),
-        published: !w.est && m.speed > 0
+        published: !!w.pub && m.speed > 0
       };
     });
     return Fit.pickLive(cands, ram, bench).map(function (c) {

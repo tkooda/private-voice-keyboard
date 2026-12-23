@@ -504,7 +504,8 @@ var Fit = (function () {
   // The recommended models chosen live from cands, the models that cover the
   // language: { streaming, speedLevel, xSpeech, ramCls, memBytes, accLevel,
   // wer (the WER of the language), est (wer is an estimate), published (a
-  // published WER and speed) }, up to three. Best first: the higher score
+  // published WER, or one anchored to a published quant, and a published
+  // speed) }, up to three. Best first: the higher score
   // (liveScore), then the less memory, then the lower WER, then the faster
   // model. The order: the models with a published accuracy and speed
   // (published) that meet the bar (meetsBar), then the others that meet it,
