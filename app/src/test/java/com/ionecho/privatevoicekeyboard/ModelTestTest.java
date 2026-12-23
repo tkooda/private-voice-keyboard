@@ -88,6 +88,18 @@ public class ModelTestTest {
     }
 
     @Test
+    public void pillValues() {
+        ModelInfo ok = ModelInfo.parse("audio_ms=10850\nrun_ms=760\nmem_kb=295936\ntext=hello");
+        assertArrayEquals(new String[] {" (14.3x)", " (100%)", " (289 MB)"},
+                ModelTest.pillValues(ok, 100));
+        ModelInfo big = ModelInfo.parse("audio_ms=10850\nrun_ms=760\nmem_kb=1250000\ntext=hello");
+        assertEquals(" (1.2 GB)", ModelTest.pillValues(big, 90)[2]);
+        // No accuracy and no RAM measured: no parenthesis on those pills.
+        assertArrayEquals(new String[] {" (14.3x)", "", ""},
+                ModelTest.pillValues(ModelInfo.parse("audio_ms=10850\nrun_ms=760"), -1));
+    }
+
+    @Test
     public void speedText() {
         // A streaming model: the 10.85 s clip in 3 s is 3.6 times.
         assertEquals("keeps up live (3.6x)", speed(run(true, 3000, 10850, false)));

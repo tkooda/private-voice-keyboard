@@ -16,7 +16,7 @@
 
     <!-- Line 1: the name and the chevron. Line 2: Streaming and size (the
          import row has its trash at the end). Line 3: the test result pills
-         (MainActivity.showPills), wrapped when narrow, and Active or Use at
+         (MainActivity.showPills), stacked one per line, and Active or Use at
          the end, two lines below the chevron so taps do not collide. A tap
          anywhere but Use shows the details. Active and Use share one slot:
          the hidden one stays invisible, so the slot takes the wider of the
@@ -94,13 +94,15 @@
             android:gravity="end|center_vertical"
             android:paddingBottom="8dp">
 
-            <com.google.android.material.chip.ChipGroup
+            <LinearLayout
                 android:id="@+id/model_pills"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                app:chipSpacingHorizontal="6dp"
-                app:chipSpacingVertical="4dp"
+                android:orientation="vertical"
+                android:gravity="start"
+                android:divider="@drawable/gap_pills"
+                android:showDividers="middle"
                 android:visibility="gone"/>
 
             <FrameLayout

@@ -600,7 +600,6 @@ public class MainActivity extends AppCompatActivity {
         row.findViewById(R.id.model_divider).setVisibility(
                 index == 0 ? View.GONE : View.VISIBLE);
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(name);
-        ((TextView) row.findViewById(R.id.txt_model_size)).setText(size);
         // Invisible, not gone: the slot keeps the width of the wider one.
         row.findViewById(R.id.txt_model_active).setVisibility(
                 active ? View.VISIBLE : View.INVISIBLE);
@@ -821,12 +820,13 @@ public class MainActivity extends AppCompatActivity {
                     R.string.model_memory_label};
             int[] words = {R.array.rating_speed, R.array.rating_accuracy,
                     R.array.rating_memory};
+            String[] values = ModelTest.pillValues(info, Accuracy.percent(reference, info.text));
             // Pill order, most important first: Streaming, Speed, Accuracy, RAM.
             if (info.streaming) addStreamingPill(pills);
             for (int i = 0; i < levels.length; i++) {
                 if (levels[i] < 0) continue;
                 addPill(pills, getString(labels[i]) + " "
-                        + getResources().getStringArray(words[i])[levels[i]], levels[i]);
+                        + getResources().getStringArray(words[i])[levels[i]] + values[i], levels[i]);
             }
         }
         pills.setVisibility(pills.getChildCount() > 0 ? View.VISIBLE : View.GONE);

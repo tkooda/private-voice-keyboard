@@ -161,6 +161,23 @@ final class ModelTest {
                 info.memKb > 0 && totalMem > 0 ? memoryLevel(info.memKb, totalMem) : -1};
     }
 
+    /**
+     * The measured values that end the Speed, Accuracy and RAM pills, as
+     * " (14.3x)", " (100%)" and " (289 MB)" (GB with one decimal from 1000
+     * MB); "" for a value not measured.
+     */
+    static String[] pillValues(ModelInfo info, int percent) {
+        double times = info.times();
+        long mb = Math.round(info.memKb / 1024.0);
+        return new String[] {
+                times > 0 ? " (" + decimal(times) + "x)" : "",
+                !info.stopped && info.hasEnglish() && percent >= 0
+                        ? " (" + percent + "%)" : "",
+                info.memKb <= 0 ? ""
+                        : mb < 1000 ? " (" + mb + " MB)"
+                        : " (" + String.format("%.1f", mb / 1024.0) + " GB)"};
+    }
+
     /** The step of the Accuracy line by ACCURACY_LIMITS. */
     static int accuracyLevel(int percent) {
         int i = 0;
