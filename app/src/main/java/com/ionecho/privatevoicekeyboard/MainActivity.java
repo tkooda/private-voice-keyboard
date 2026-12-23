@@ -34,6 +34,7 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -649,8 +650,9 @@ public class MainActivity extends AppCompatActivity {
      */
     private void showDetails(View row, File file, ModelInfo result) {
         boolean open = expanded.contains(file.getName());
-        ((TextView) row.findViewById(R.id.txt_model_details)).setText(
-                open ? R.string.model_details_open : R.string.model_details_closed);
+        ((TextView) row.findViewById(R.id.txt_model_details))
+                .setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0,
+                        open ? R.drawable.ic_triangle_down : R.drawable.ic_triangle_right, 0);
         View details = row.findViewById(R.id.model_details);
         details.setVisibility(open ? View.VISIBLE : View.GONE);
         if (!open) return;
@@ -665,17 +667,17 @@ public class MainActivity extends AppCompatActivity {
         showRetest(row, file);
 
         long added = file.lastModified();
-        setLine(row, R.id.line_model_file, R.id.txt_model_file, file.getName());
-        setLine(row, R.id.line_model_added, R.id.txt_model_added, added <= 0 ? ""
+        setLine(row, R.id.line_model_file, R.string.model_file, file.getName());
+        setLine(row, R.id.line_model_added, R.string.model_added, added <= 0 ? ""
                 : DateUtils.formatDateTime(this, added, DateUtils.FORMAT_SHOW_DATE
                         | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_MONTH));
         new Thread(() -> {
             GgufInfo info = GgufInfo.read(file);
             if (info == null) return;
             runOnUiThread(() -> {
-                setLine(row, R.id.line_model_type, R.id.txt_model_type,
+                setLine(row, R.id.line_model_type, R.string.model_type,
                         info.typeText(file.getName()));
-                setLine(row, R.id.line_model_params, R.id.txt_model_params,
+                setLine(row, R.id.line_model_params, R.string.model_parameters,
                         GgufInfo.parametersText(info.parameters));
             });
         }, "model-header").start();
@@ -719,10 +721,18 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
-    /** Shows a line of the details with its value, or hides it when there is none. */
-    private static void setLine(View row, int lineId, int valueId, String value) {
-        ((TextView) row.findViewById(valueId)).setText(value);
-        row.findViewById(lineId).setVisibility(value.isEmpty() ? View.GONE : View.VISIBLE);
+    /**
+     * Shows a line of the details as "Label: value", the label grey, or hides
+     * it when there is no value.
+     */
+    private void setLine(View row, int lineId, int label, String value) {
+        TextView line = row.findViewById(lineId);
+        line.setVisibility(value.isEmpty() ? View.GONE : View.VISIBLE);
+        SpannableString name = new SpannableString(getString(label));
+        name.setSpan(new ForegroundColorSpan(MaterialColors.getColor(line,
+                com.google.android.material.R.attr.colorOnSurfaceVariant)),
+                0, name.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        line.setText(TextUtils.concat(name, " ", value));
     }
 
     /** Re-test of the details: hidden while any test runs. */

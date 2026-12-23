@@ -33,6 +33,7 @@
             android:orientation="horizontal"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
+            android:clipToPadding="false"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
             android:focusable="true">
@@ -55,7 +56,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:gravity="center_vertical"
+                    android:visibility="gone">
 
                     <TextView
                         android:id="@+id/txt_model_size"
@@ -116,21 +118,25 @@
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:visibility="gone"/>
 
-                    <!-- "Details >", or "Details v" while they show; 2sp below
-                         the 14sp lines. -->
+                    <!-- "Details" with a right triangle, or a down one while
+                         they show; 2sp below the 14sp lines. -->
                     <TextView
                         android:id="@+id/txt_model_details"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:paddingTop="2dp"
-                        android:text="@string/model_details_closed"
+                        android:drawableEnd="@drawable/ic_triangle_right"
+                        android:drawablePadding="2dp"
+                        app:drawableTint="?android:attr/textColorLink"
+                        android:text="@string/model_details"
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textSize="12sp"
                         android:textColor="?android:attr/textColorLink"/>
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- 32dp high, raised by 4dp: centered on the 24dp name line. -->
+            <!-- 32dp high, raised by 4dp into the padding of the header, which
+                 does not clip it: centered on the 24dp name line. -->
             <FrameLayout
                 android:id="@+id/model_use_slot"
                 android:layout_width="wrap_content"
@@ -174,7 +180,8 @@
         </LinearLayout>
 
         <!-- The details, one step in from the info lines; a line without a
-             value stays hidden. Each line is "Label: value". -->
+             value stays hidden. Each line is "Label: value", one text that wraps
+             under its label. -->
         <LinearLayout
             android:id="@+id/model_details"
             android:layout_width="match_parent"
@@ -184,97 +191,37 @@
             android:paddingBottom="8dp"
             android:visibility="gone">
 
-            <LinearLayout
+            <TextView
                 android:id="@+id/line_model_file"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
                 android:paddingBottom="4dp"
-                android:visibility="gone">
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:visibility="gone"/>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/model_file"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant"/>
-
-                <TextView
-                    android:id="@+id/txt_model_file"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"/>
-            </LinearLayout>
-
-            <LinearLayout
+            <TextView
                 android:id="@+id/line_model_added"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
                 android:paddingBottom="4dp"
-                android:visibility="gone">
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:visibility="gone"/>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/model_added"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant"/>
-
-                <TextView
-                    android:id="@+id/txt_model_added"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"/>
-            </LinearLayout>
-
-            <LinearLayout
+            <TextView
                 android:id="@+id/line_model_type"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
                 android:paddingBottom="4dp"
-                android:visibility="gone">
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:visibility="gone"/>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/model_type"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant"/>
-
-                <TextView
-                    android:id="@+id/txt_model_type"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"/>
-            </LinearLayout>
-
-            <LinearLayout
+            <TextView
                 android:id="@+id/line_model_params"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
                 android:paddingBottom="4dp"
-                android:visibility="gone">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/model_parameters"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant"/>
-
-                <TextView
-                    android:id="@+id/txt_model_params"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"/>
-            </LinearLayout>
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:visibility="gone"/>
 
             <!-- The count of the languages and (?) open their list; red
                  "No <language>" when the Spoken language setting is not one of
@@ -377,7 +324,9 @@
             <!-- Delete and Re-test at the bottom, centered at 1/3 and 2/3 of the
                  span from the details column to the end: each sits in the
                  middle of a cell 2/3 of the span wide, the cells overlapping in
-                 the middle third. -->
+                 the middle third. The centers are 1/3 of the span apart, so the
+                 buttons keep 12dp side padding, not the 24dp of the style, to
+                 leave space between them. -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -398,6 +347,8 @@
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:paddingLeft="12dp"
+                            android:paddingRight="12dp"
                             android:layout_gravity="center_horizontal"
                             android:text="@string/models_delete_ok"
                             android:textColor="?attr/colorError"/>
@@ -429,6 +380,8 @@
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:paddingLeft="12dp"
+                            android:paddingRight="12dp"
                             android:layout_gravity="center_horizontal"
                             android:text="@string/model_retest"/>
                     </FrameLayout>

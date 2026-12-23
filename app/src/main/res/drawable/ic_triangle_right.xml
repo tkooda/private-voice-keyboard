@@ -1,0 +1,11 @@
+<!-- The closed Details toggle: a small right-pointing triangle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="12dp"
+    android:height="12dp"
+    android:viewportWidth="12"
+    android:viewportHeight="12"
+    android:autoMirrored="true">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M4,2L9,6L4,10z" />
+</vector>

@@ -178,8 +178,7 @@
     <string name="model_memory_label">RAM:</string>
     <!-- The Speed line of a model row before its first test. -->
     <string name="model_not_tested">Not tested</string>
-    <string name="model_details_closed">Details &gt;</string>
-    <string name="model_details_open">Details v</string>
+    <string name="model_details">Details</string>
     <!-- The 5 rating steps, best to worst; the words are those of the website models page. -->
     <string-array name="rating_speed">
         <item>Very fast</item>

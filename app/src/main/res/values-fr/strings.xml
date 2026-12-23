@@ -167,8 +167,7 @@
     <string name="model_accuracy_label">Précision :</string>
     <string name="model_memory_label">RAM :</string>
     <string name="model_not_tested">Non test\u00e9</string>
-    <string name="model_details_closed">D\u00e9tails &gt;</string>
-    <string name="model_details_open">D\u00e9tails v</string>
+    <string name="model_details">D\u00e9tails</string>
     <string-array name="rating_speed">
         <item>Tr\u00e8s rapide</item>
         <item>Rapide</item>

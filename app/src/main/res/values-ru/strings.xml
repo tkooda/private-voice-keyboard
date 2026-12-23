@@ -170,8 +170,7 @@
     <string name="model_accuracy_label">Точность:</string>
     <string name="model_memory_label">RAM:</string>
     <string name="model_not_tested">\u041d\u0435 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043e</string>
-    <string name="model_details_closed">\u041f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435 &gt;</string>
-    <string name="model_details_open">\u041f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435 v</string>
+    <string name="model_details">\u041f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435</string>
     <string-array name="rating_speed">
         <item>\u041e\u0447\u0435\u043d\u044c \u0431\u044b\u0441\u0442\u0440\u043e</item>
         <item>\u0411\u044b\u0441\u0442\u0440\u043e</item>
