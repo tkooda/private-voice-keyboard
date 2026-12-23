@@ -229,8 +229,10 @@ test('The RAM required filter is an up-to limit on the model memory', async () =
   assert.equal(n(''), 1);
   assert.equal(n('4'), 0);
   assert.match(m.ramText, /^~\d+ MB$/);
+  assert.equal(m.ramCls, '');
   const known = (await load(['a-Q4_K_M.gguf'], [], '#ram=8')).all[0];
   assert.match(known.ramText, /^Small \(~\d+ MB\)$/);
+  assert.equal(known.ramCls, 'small');
 });
 
 test('The Language filter is English unless the link names one, and Any when no model lists it', async () => {
@@ -266,6 +268,7 @@ test('A card shows the speed class, and the Model speed filter is at-least', asy
   const m = app.all[0];
   assert.equal(m.speedLevel, 4);
   assert.equal(m.speedText, 'Very slow');
+  assert.equal(m.speedCls, 'too');
   assert.equal(app.speed, '');
   const n = (v) => { app.setSpeed({ target: { value: v } }); return app.filtered.length; };
   assert.equal(n(''), 1);
@@ -299,10 +302,12 @@ test('Recommended cards show Type, Speed, RAM and Version lines; RAM amount when
   assert.equal(s.typeCls, 'batch');
   assert.match(n.ramText, /^~\d+ MB$/);
   assert.equal(p.speedText, 'Very fast');
+  assert.equal(p.speedCls, 'vsmall');
   assert.ok(n.speedText);
   assert.equal(n.versionText, 'Q4_K_M');
   const known = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8', [], list);
   assert.match(known.recommended[2].ramText, /^Very small \(~\d+ MB\)$/);
+  assert.equal(known.recommended[2].ramCls, 'vsmall');
 });
 
 const copy = (id, downloads, file = 'm-Q4_K_M.gguf', total = 6e8) => ({
@@ -410,6 +415,7 @@ test('A card shows the published accuracy, else an estimate from the measured mo
   ]);
   const m = app.all.find((x) => x.id === 'acme/measured');
   assert.equal(m.accText, 'Very high (WER 4.5%)');
+  assert.equal(m.accCls, 'vsmall');
   const est = app.all.find((x) => x.id === 'acme/model');
   assert.equal(est.wer, 0);
   assert.equal(est.accWer, Fit.estimateWer(6e8, 'Q4_K_M', [{ params: 3e8, wer: 4.5 }, { params: 6e7, wer: 9 }]));
@@ -512,6 +518,7 @@ test('A published speed sets the speed class of a card and of its recommended ca
   assert.equal(m.speed, 30);
   assert.equal(m.speedText, 'Very fast (30.0x speech)');
   assert.equal(app.recommended[0].speedText, 'Very fast (30.0x speech)');
+  assert.equal(app.recommended[0].speedCls, 'vsmall');
   // Without a published speed the estimate stays: 6e8 whisper is Very slow.
   assert.equal(app.all.filter((x) => x.id === 'acme/model')[0].speedText, 'Very slow');
 });

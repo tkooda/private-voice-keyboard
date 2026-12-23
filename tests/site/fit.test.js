@@ -365,6 +365,8 @@ test('card line values', () => {
   assert.equal(Fit.speedText(0, 36.24), 'Very fast (36.2x speech)');
   assert.equal(Fit.speedText(-1, 36.24), '');
   assert.equal(Fit.ramText('constructor'), '');
+  assert.deepEqual([0, 1, 2, 3, 4, -1, 5].map(Fit.levelClass),
+    ['vsmall', 'small', 'medium', 'large', 'too', '', '']);
 });
 
 test('site.css colors the Type value in light and dark', () => {

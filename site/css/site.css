@@ -13,6 +13,15 @@
      and type_batch). */
   --stream: #2e7d32;
   --batch: #1565c0;
+  /* The 5-step rating ramp of the Speed, Accuracy and RAM values, best to
+     worst: strong green, lighter green, light orange, lighter red, strong
+     red; text at least 4.5:1 on the card. The app uses the same steps
+     (colors.xml rating_1..5). */
+  --r1: #1b5e20;
+  --r2: #33752a;
+  --r3: #a84d08;
+  --r4: #c62828;
+  --r5: #9b1b1b;
   color-scheme: light dark;
 }
 
@@ -30,6 +39,11 @@
     --info-bg: #16283b;
     --stream: #81c784;
     --batch: #90caf9;
+    --r1: #4caf50;
+    --r2: #a5d6a7;
+    --r3: #ffb74d;
+    --r4: #ff8a80;
+    --r5: #ff5252;
   }
 }
 
@@ -130,6 +144,11 @@ button.small { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
 .lines { margin: 0.4rem 0 0.4rem 1.25rem; }
 .lines .stream { color: var(--stream); font-weight: 600; }
 .lines .batch { color: var(--batch); font-weight: 600; }
+.lines span.vsmall { color: var(--r1); }
+.lines span.small { color: var(--r2); }
+.lines span.medium { color: var(--r3); }
+.lines span.large { color: var(--r4); }
+.lines span.too { color: var(--r5); }
 button.link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; }
 .langs { margin: 0.2rem 0 0.2rem 1.25rem; }
 

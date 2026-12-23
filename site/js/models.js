@@ -163,6 +163,7 @@
   function setAccuracy(x, wer, est) {
     var level = Fit.accuracyLevel(wer);
     x.accText = Fit.accuracyText(level, est, wer);
+    x.accCls = Fit.levelClass(level);
     return level;
   }
 
@@ -371,7 +372,10 @@
       // the RAM line only. The filters and the order keep the estimate, so
       // that the card does not move or leave the list while it is open.
       if (m.rec) m.sizeText = m.rec.sizeText;
-      if (file) m.ramText = Fit.ramText(Fit.sizeClass(Fit.memoryOf(file.size), ram), Fit.memoryOf(file.size));
+      if (file) {
+        m.ramCls = Fit.sizeClass(Fit.memoryOf(file.size), ram);
+        m.ramText = Fit.ramText(m.ramCls, Fit.memoryOf(file.size));
+      }
     }, function (e) {
       m.error = e.message;
     }).then(function () {
@@ -428,10 +432,13 @@
                 pageUrl: HF + '/' + repoPath(r.repo),
                 sizeText: Fit.sizeText(r.size),
                 ramText: Fit.ramText(cls, Fit.memoryOf(r.size)),
+                ramCls: cls,
                 speedText: Fit.speedText(speed),
+                speedCls: Fit.levelClass(speed),
                 typeText: r.streaming ? 'Streaming' : 'Batch',
                 typeCls: r.streaming ? 'stream' : 'batch',
                 accText: '',
+                accCls: '',
                 versionText: versionText(r.file, 0, []),
                 langValue: langValue(r.languages),
                 langText: langText(r.languages),
@@ -473,7 +480,8 @@
               m.unsupported = !!archs && archs.indexOf(m.arch) < 0;
               // The card lines, filter and order use the size estimate (the list has no file sizes).
               var size = Fit.estimateSize(m.params, m.file);
-              m.ramText = Fit.ramText(Fit.sizeClass(Fit.memoryOf(size), dev.ram), Fit.memoryOf(size));
+              m.ramCls = Fit.sizeClass(Fit.memoryOf(size), dev.ram);
+              m.ramText = Fit.ramText(m.ramCls, Fit.memoryOf(size));
               m.sizeText = size ? '~' + Fit.sizeText(size) : '';
               m.dlSize = size;
               m.extras.forEach(function (x) {
@@ -488,6 +496,7 @@
               m.speedNeed = need ? need.ok : 0;
               m.memBytes = Fit.memoryOf(size);
               m.speedText = Fit.speedText(m.speedLevel, m.speed);
+              m.speedCls = Fit.levelClass(m.speedLevel);
               // A model without a published WER gets an estimate.
               m.accWer = m.wer || Fit.estimateWer(m.params, Fit.quantOf(m.file), werRefs(raw, m.arch));
               m.accLevel = setAccuracy(m, m.accWer, !m.wer);
@@ -496,7 +505,11 @@
               self.recommended.forEach(function (x) {
                 var m = raw.filter(function (y) { return y.id === x.repo; })[0];
                 if (!m) return;
-                if (m.speed > 0) x.speedText = Fit.speedText(Fit.speedLevel(Fit.benchNeeded(null, x.size, x.arch, x.streaming, m.speed)), m.speed);
+                if (m.speed > 0) {
+                  var level = Fit.speedLevel(Fit.benchNeeded(null, x.size, x.arch, x.streaming, m.speed));
+                  x.speedText = Fit.speedText(level, m.speed);
+                  x.speedCls = Fit.levelClass(level);
+                }
                 x.versionText = versionText(x.file, Fit.estimateSize(m.params, x.file), m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); }));
                 var wer = m.wer;
                 setAccuracy(x, wer || Fit.estimateWer(m.params, Fit.quantOf(x.file), werRefs(raw, x.arch)), !wer);

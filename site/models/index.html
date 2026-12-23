@@ -41,9 +41,9 @@
       </div>
       <div class="lines small">
         <div>Type: <span :class="r.typeCls" x-text="r.typeText"></span></div>
-        <div x-show="r.speedText">Speed: <span x-text="r.speedText"></span></div>
-        <div x-show="r.accText">Accuracy: <span x-text="r.accText"></span></div>
-        <div x-show="r.ramText">RAM: <span x-text="r.ramText"></span></div>
+        <div x-show="r.speedText">Speed: <span :class="r.speedCls" x-text="r.speedText"></span></div>
+        <div x-show="r.accText">Accuracy: <span :class="r.accCls" x-text="r.accText"></span></div>
+        <div x-show="r.ramText">RAM: <span :class="r.ramCls" x-text="r.ramText"></span></div>
         <div x-show="r.langOne">Languages: <span x-text="r.langOne"></span></div>
         <div x-show="r.langText">Languages: <button type="button" class="link" x-text="r.langValue" :aria-expanded="r.langsOpen" @click="toggleRecLangs"></button></div>
         <p class="muted langs" x-show="r.langsOpen" x-text="r.langText"></p>
@@ -148,9 +148,9 @@
       </div>
       <div class="lines small">
         <div>Type: <span :class="m.typeCls" x-text="m.typeText"></span></div>
-        <div x-show="m.speedText">Speed: <span x-text="m.speedText"></span></div>
-        <div x-show="m.accText">Accuracy: <span x-text="m.accText"></span></div>
-        <div x-show="m.ramText">RAM: <span x-text="m.ramText"></span></div>
+        <div x-show="m.speedText">Speed: <span :class="m.speedCls" x-text="m.speedText"></span></div>
+        <div x-show="m.accText">Accuracy: <span :class="m.accCls" x-text="m.accText"></span></div>
+        <div x-show="m.ramText">RAM: <span :class="m.ramCls" x-text="m.ramText"></span></div>
         <div x-show="m.langOne">Languages: <span x-text="m.langOne"></span></div>
         <div x-show="m.langText">Languages: <button type="button" class="link" x-text="m.langValue" :aria-expanded="m.langsOpen" @click="toggleLangs"></button></div>
         <p class="muted langs" x-show="m.langsOpen" x-text="m.langText"></p>

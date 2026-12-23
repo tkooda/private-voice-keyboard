@@ -390,6 +390,12 @@ var Fit = (function () {
     return label && num(speed) ? label + ' (' + speed.toFixed(1) + 'x speech)' : label;
   }
 
+  // The color class of a Speed or Accuracy level on the 5-step ramp of the
+  // RAM classes: 0 (best) = vsmall ... 4 = too; '' for none.
+  function levelClass(level) {
+    return CLASSES[level] || '';
+  }
+
   return {
     parseHash: parseHash,
     userLang: userLang,
@@ -406,6 +412,7 @@ var Fit = (function () {
     speedLevel: speedLevel,
     speedLabel: speedLabel,
     speedText: speedText,
+    levelClass: levelClass,
     speedPreset: speedPreset,
     levelFilter: levelFilter,
     comparator: comparator,
