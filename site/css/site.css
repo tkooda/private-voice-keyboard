@@ -203,6 +203,8 @@ details { font-size: 0.9rem; margin-top: 0.2rem; }
 
 .info { color: var(--muted); }
 
+.note { margin: 0.3rem 0; }
+
 ol.steps { padding-left: 1.4rem; }
 
 footer {
