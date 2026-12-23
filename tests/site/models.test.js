@@ -231,7 +231,7 @@ test('The RAM required filter is an up-to limit on the model memory', async () =
   assert.match(m.ramText, /^~\d+ MB$/);
   assert.equal(m.ramCls, '');
   const known = (await load(['a-Q4_K_M.gguf'], [], '#ram=8')).all[0];
-  assert.match(known.ramText, /^Small \(0\.\d GB\)$/);
+  assert.match(known.ramText, /^Small \(~\d+ MB\)$/);
   assert.equal(known.ramCls, 'small');
 });
 
@@ -306,7 +306,7 @@ test('Recommended cards show Type, Speed, RAM and Version lines; RAM amount when
   assert.ok(n.speedText);
   assert.equal(n.versionText, 'Q4_K_M');
   const known = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8', [], list);
-  assert.match(known.recommended[2].ramText, /^Very small \(0\.\d GB\)$/);
+  assert.match(known.recommended[2].ramText, /^Very small \(~\d+ MB\)$/);
   assert.equal(known.recommended[2].ramCls, 'vsmall');
 });
 

@@ -357,7 +357,7 @@ test('bannerText with and without device data', () => {
 test('card line values', () => {
   assert.deepEqual(['vsmall', 'small', 'medium', 'large', 'too', ''].map((c) => Fit.ramText(c)),
     ['Very small', 'Small', 'Medium', 'Large', 'Too big', '']);
-  assert.equal(Fit.ramText('small', 0.9 * GIB), 'Small (0.9 GB)');
+  assert.equal(Fit.ramText('small', 0.9 * GIB), 'Small (~922 MB)');
   assert.equal(Fit.ramText('', 0.9 * GIB), '~922 MB');
   assert.equal(Fit.ramText('', 0), '');
   assert.deepEqual([0, 4, -1].map((l) => Fit.speedText(l)), ['Very fast', 'Very slow', '']);

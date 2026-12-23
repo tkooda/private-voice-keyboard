@@ -378,7 +378,7 @@ var Fit = (function () {
   // both are unknown.
   function ramText(cls, memory) {
     var label = SIZE_LABELS[CLASSES.indexOf(cls)];
-    if (label) return label + (num(memory) ? ' (' + (memory / GIB).toFixed(1) + ' GB)' : '');
+    if (label) return label + (num(memory) ? ' (~' + sizeText(memory) + ')' : '');
     return num(memory) ? '~' + sizeText(memory) : '';
   }
 
