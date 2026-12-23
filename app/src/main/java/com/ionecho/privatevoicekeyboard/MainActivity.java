@@ -23,6 +23,7 @@ import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.format.DateUtils;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.LeadingMarginSpan;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
@@ -732,7 +733,7 @@ public class MainActivity extends AppCompatActivity {
         name.setSpan(new ForegroundColorSpan(MaterialColors.getColor(line,
                 com.google.android.material.R.attr.colorOnSurfaceVariant)),
                 0, name.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        line.setText(TextUtils.concat(name, " ", value));
+        line.setText(hanging(line, name, value));
     }
 
     /** Re-test of the details: hidden while any test runs. */
@@ -808,7 +809,19 @@ public class MainActivity extends AppCompatActivity {
     /** Shows an info line as "Label: value", or hides it when there is no value. */
     private void setInfo(TextView line, int label, CharSequence value) {
         line.setVisibility(value != null ? View.VISIBLE : View.GONE);
-        if (value != null) line.setText(TextUtils.concat(getString(label), " ", value));
+        if (value != null) line.setText(hanging(line, getString(label), value));
+    }
+
+    /**
+     * "label value" with the wrapped lines indented to the start of the value,
+     * measured with the paint of {@code line}.
+     */
+    private static CharSequence hanging(TextView line, CharSequence label, CharSequence value) {
+        SpannableString text = new SpannableString(TextUtils.concat(label, " ", value));
+        int indent = (int) Math.ceil(line.getPaint().measureText(label + " "));
+        text.setSpan(new LeadingMarginSpan.Standard(0, indent), 0, text.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
     }
 
     /** The reference text of the test clip; "" when it can't be read. */
