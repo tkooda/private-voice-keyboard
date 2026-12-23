@@ -19,8 +19,10 @@
 
             <ImageButton
                 android:id="@+id/btn_settings"
-                android:layout_width="48dp"
+                android:layout_width="40dp"
                 android:layout_height="48dp"
+                android:padding="4dp"
+                android:scaleType="fitCenter"
                 android:layout_gravity="end"
                 android:layout_marginEnd="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
@@ -29,12 +31,13 @@
                 app:tint="?attr/colorOnSurfaceVariant" />
 
             <!-- The title, after Settings so it takes the width left, which
-                 ends 12dp before the gear; it shrinks in 1px steps only as far
-                 as the full app name needs. -->
+                 ends 20dp before the 32dp gear (16dp margin plus the 4dp icon
+                 padding); autosize fits the full app name into that width. -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:autoSizeMaxTextSize="26sp"
+                android:layout_marginEnd="16dp"
+                android:autoSizeMaxTextSize="34sp"
                 android:autoSizeMinTextSize="14sp"
                 android:autoSizeTextType="uniform"
                 android:gravity="center_vertical"
