@@ -325,6 +325,17 @@ test('Copies under other repository names with the same arch, parameters and mai
   assert.equal(app.all.find((x) => x.id === 'handy-computer/m-gguf').extras.length, 0);
 });
 
+test('A repository with a file of the same name that quantizes the same model with the same arch gives no card of its own', async () => {
+  const q = (id, downloads, files, bases, total = 7e8) => ({ ...copy(id, downloads, files[0], total), siblings: files.map((rfilename) => ({ rfilename })), tags: ['license:mit'].concat(bases.map((b) => 'base_model:quantized:' + b)) });
+  const app = await load(['m-Q4_K_M.gguf'], [], '', [], [], [
+    q('handy-computer/nemotron-gguf', 1, ['n-Q4_K_M.gguf', 'n-Q8_0.gguf'], ['nvidia/Nemotron']),
+    q('glimpse/Nemotron-coreml', 9, ['n-Q8_0-decoder.gguf', 'N-Q8_0.gguf'], ['nvidia/nemotron']),
+    q('zed/other', 5, ['n-Q8_0.gguf'], ['nvidia/other']),
+    q('yan/bundle', 5, ['n-Q8_0.gguf'], ['nvidia/nemotron', 'nvidia/other'], 8e8)
+  ]);
+  assert.equal(app.all.map((x) => x.id).sort().join(), 'acme/model,handy-computer/nemotron-gguf,yan/bundle,zed/other');
+});
+
 test('Other owners give rows only for the versions the original lacks, from the copy with more downloads', async () => {
   const app = await load(['m-Q4_K_M.gguf'], [entry('m-Q4_K_M.gguf', 400e6)], '', [], [], [
     { ...copy('zed/model', 3), siblings: [{ rfilename: 'm-Q4_K_M.gguf' }, { rfilename: 'm-Q8_0.gguf' }] },

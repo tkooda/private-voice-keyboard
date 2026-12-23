@@ -79,8 +79,11 @@
     var tags = m.tags || [];
     var license = '';
     var langs = [];
+    var qbase = null;
     tags.forEach(function (t) {
       if (t.indexOf('license:') === 0) license = t.slice(8);
+      // A repository of several models (two or more such tags) gives none.
+      else if (t.indexOf('base_model:quantized:') === 0) qbase = qbase === null ? t.slice(21).toLowerCase() : '';
       else if (/^[a-z]{2,3}$/.test(t)) langs.push(t);
     });
     var arch = (m.gguf && m.gguf.architecture) || '';
@@ -103,6 +106,8 @@
       // The published speed (Fit.publishedSpeed), 0 when unknown.
       speed: Fit.publishedSpeed(card),
       base: base,
+      // The model this repository quantizes, from its tags; '' when none.
+      qbase: qbase || '',
       downloads: m.downloads || 0
     };
   }
@@ -111,7 +116,7 @@
   // as a bad cached one, is dropped.
   function valid(m) {
     var str = function (s) { return typeof s === 'string'; };
-    return !!m && [m.id, m.author, m.arch, m.license, m.base].every(str) &&
+    return !!m && [m.id, m.author, m.arch, m.license, m.base, m.qbase].every(str) &&
       Number.isFinite(m.params) && Number.isFinite(m.downloads) && Number.isFinite(m.wer) && Number.isFinite(m.speed) &&
       Array.isArray(m.langs) && m.langs.every(str) && Array.isArray(m.ggufs) && m.ggufs.every(str);
   }
@@ -221,7 +226,8 @@
   // the versions (quants) that this entry lacks, as extras. Entries
   // are the same model when they share the repository name, or the arch, the
   // parameter count and the name of the main file (the list has no file
-  // hashes).
+  // hashes), or the arch, the model they quantize (one only) and the name of
+  // any of their files.
   function dedupe(items) {
     var groupOf = {};
     var groups = [];
@@ -229,6 +235,7 @@
       var keys = ['n:' + m.id.split('/').pop().toLowerCase()];
       var file = pickFile(m.ggufs);
       if (m.arch && m.params > 0 && file) keys.push('f:' + m.arch + ':' + m.params + ':' + file.split('/').pop().toLowerCase());
+      if (m.arch && m.qbase) m.ggufs.forEach(function (n) { keys.push('b:' + m.arch + ':' + m.qbase + ':' + n.split('/').pop().toLowerCase()); });
       var g = null;
       keys.forEach(function (k) {
         var h = groupOf[k];
@@ -436,9 +443,9 @@
             self.engineNote = 'Unknown app version. Showing all models; some may not load.';
           }
 
-          var cached = cacheGet('pvk-models-5');
+          var cached = cacheGet('pvk-models-6');
           var list = Array.isArray(cached) ? Promise.resolve(cached) : fetchAll(LIST_URL, []).then(function (items) {
-            cacheSet('pvk-models-5', items);
+            cacheSet('pvk-models-6', items);
             return items;
           });
 
