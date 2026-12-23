@@ -21,13 +21,12 @@
     try { return langNames.of(code) || ''; } catch (e) { return ''; }
   }
 
-  // The language pill of a model from its language codes: "English only",
-  // up to three names ("English, Chinese, Japanese"), else "40 languages";
-  // '' for none.
+  // The language pill of a model from its language codes: "English only"
+  // for one language, else "40 languages"; '' for none.
   function langPill(codes) {
     var names = codes.map(langName).filter(Boolean);
-    if (names.length === 1 && codes.indexOf('en') >= 0) return 'English only';
-    return names.length > 3 ? names.length + ' languages' : names.join(', ');
+    if (names.length === 1) return names[0] + ' only';
+    return names.length > 1 ? names.length + ' languages' : '';
   }
 
   function cacheGet(key) {
@@ -292,7 +291,7 @@
       paramsText: paramsText(m.params),
       langNames: names,
       langPill: langPill(m.langs),
-      langText: names.length > 3 ? names.join(', ') : '',
+      langText: names.length > 1 ? names.join(', ') : '',
       search: (name + ' ' + m.id + ' ' + m.arch + ' ' + m.license + ' ' + m.langs.join(' ') + ' ' + names.join(' ')).toLowerCase(),
       moreText: versions ? 'More versions' : 'Details',
       unsupported: false,

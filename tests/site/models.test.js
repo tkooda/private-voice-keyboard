@@ -415,16 +415,16 @@ test('Opening a card without a published WER shows the WER of its base model in 
   assert.equal(m.accLevel, level);
 });
 
-test('Language pill: English only, up to three names, else a count; Expand lists more than three', async () => {
+test('Language pill: one language only, else a count; Expand lists two or more', async () => {
   const pill = async (langs) => {
     const repo = { id: 'acme/x', tags: ['license:mit', 'ctc'].concat(langs), gguf: { architecture: 'whisper', total: 3e8 }, siblings: [{ rfilename: 'x-Q4_K_M.gguf' }], downloads: 1 };
     const m = (await load(['a-Q4_K_M.gguf'], [], '', [], [], [repo])).all.filter((x) => x.id === 'acme/x')[0];
     return [m.langPill, m.langText];
   };
   assert.deepEqual(await pill(['en']), ['English only', '']);
-  assert.deepEqual(await pill(['en', 'zh', 'ja']), ['English, Chinese, Japanese', '']);
+  assert.deepEqual(await pill(['en', 'zh', 'ja']), ['3 languages', 'English, Chinese, Japanese']);
   assert.deepEqual(await pill(['en', 'zh', 'ja', 'ko']), ['4 languages', 'English, Chinese, Japanese, Korean']);
-  assert.deepEqual(await pill(['de']), ['German', '']);
+  assert.deepEqual(await pill(['de']), ['German only', '']);
   assert.deepEqual(await pill([]), ['', '']);
 });
 

@@ -9,6 +9,7 @@
   --warn: #8a4b00;
   --warn-bg: #fff3e0;
   --info-bg: #e5f0fb;
+  --pill-bg: #cfe2f7;
   /* The 5-step rating ramp, best to worst (text on background, all at
      least 4.5:1): strong green, lighter green, light orange, lighter red,
      strong red. The app uses the same steps (colors.xml rating_1..5). */
@@ -37,6 +38,7 @@
     --warn: #ffcc80;
     --warn-bg: #3a2a12;
     --info-bg: #16283b;
+    --pill-bg: #1d3b5c;
     --r1: #102a14;
     --r1-bg: #66bb6a;
     --r2: #b9e19a;
@@ -152,7 +154,7 @@ button.small { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
   white-space: nowrap;
 }
 
-.pill.neutral, .pill[class="pill"] { background: var(--info-bg); color: var(--accent); }
+.pill.neutral, .pill[class="pill"] { background: var(--pill-bg); color: var(--accent); }
 .pill.vsmall { background: var(--r1-bg); color: var(--r1); }
 .pill.small { background: var(--r2-bg); color: var(--r2); }
 .pill.medium { background: var(--r3-bg); color: var(--r3); }
