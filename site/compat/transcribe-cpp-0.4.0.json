@@ -23,6 +23,7 @@
   "unsupportedTags": [
     "zapformer",
     "base_model:ai-sage/GigaAM-v4",
-    "base_model:ai-sage/GigaAM-Multilingual-v2"
+    "base_model:ai-sage/GigaAM-Multilingual-v2",
+    "crispasr"
   ]
 }

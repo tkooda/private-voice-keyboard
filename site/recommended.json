@@ -84,18 +84,6 @@
     "for": ["vi"]
   },
   {
-    "name": "GigaAM v4",
-    "note": "Most accurate Russian.",
-    "repo": "handy-computer/gigaam-v4-e2e-rnnt-gguf",
-    "file": "gigaam-v4-e2e-rnnt-Q4_K_M.gguf",
-    "size": 143673344,
-    "sha256": "69720d3f4f3b9e92babc29afb4c556569095b31c4581a696804dd236d4d26fbc",
-    "arch": "gigaam",
-    "streaming": false,
-    "languages": ["ru", "en"],
-    "for": ["ru"]
-  },
-  {
     "name": "Parakeet TDT 110M",
     "note": "Smallest and fastest.",
     "repo": "handy-computer/parakeet-tdt_ctc-110m-gguf",
@@ -250,18 +238,6 @@
     "streaming": false,
     "languages": ["zh", "en", "yue", "ja", "ko", "vi", "id", "th", "ms", "tl", "ar", "hi", "bg", "hr", "cs", "da", "nl", "et", "fi", "el", "hu", "ga", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "sv"],
     "for": ["id", "ga", "ms", "th", "yue"]
-  },
-  {
-    "name": "GigaAM Multilingual v2",
-    "note": "Accurate.",
-    "repo": "handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf",
-    "file": "gigaam-multilingual-v2-e2e-rnnt-Q4_K_M.gguf",
-    "size": 465101952,
-    "sha256": "787de12c943d14c947376447260da75272e92a1ff3eb981203b3985fb82379b6",
-    "arch": "gigaam",
-    "streaming": false,
-    "languages": ["ru", "en", "kk", "ky", "uz", "be", "fr", "es", "ba", "ka", "hy", "ro", "tk", "az", "tg", "de", "it", "nl", "pl", "pt", "tt"],
-    "for": ["nl", "pl", "ru", "az", "ba", "be", "hy", "ka", "kk", "ky", "ro", "tg", "tk", "tt", "uz"]
   },
   {
     "name": "Whisper Large v3",

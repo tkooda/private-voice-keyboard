@@ -579,11 +579,13 @@ test('A variant the engine cannot load, such as GigaAM v4 (zapformer), is never 
   const v4 = asr('handy-computer/gigaam-v4-e2e-rnnt-gguf', 50, 2, { arch: 'gigaam', tags: ['gigaam', 'zapformer', 'rnnt', 'base_model:ai-sage/GigaAM-v4'] });
   const dev = asr('zed/GigaAM-Dev-GGUF', 50, 2, { arch: 'gigaam', tags: ['gigaam', 'gigaam-v4', 'base_model:ai-sage/GigaAM-v4'] });
   const v3 = asr('zed/gigaam-v3-e2e-rnnt-gguf', 50, 3, { arch: 'gigaam', tags: ['gigaam', 'conformer', 'base_model:ai-sage/GigaAM-v3'] });
-  const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0', compat, [], [v4, dev, v3]);
+  // A CrispASR file has its own format, though its arch name is one the engine knows.
+  const crisp = asr('zed/gigaam-kk-ru-mix-gguf', 50, 2, { arch: 'gigaam', tags: ['gigaam', 'transcribe.cpp', 'crispasr'] });
+  const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0', compat, [], [v4, dev, v3, crisp]);
   await tick();
   const ids = app.filtered.map((m) => m.id);
-  assert.ok(!ids.includes(v4.id) && !ids.includes(dev.id));
+  assert.ok(!ids.includes(v4.id) && !ids.includes(dev.id) && !ids.includes(crisp.id));
   assert.ok(ids.includes(v3.id));
-  assert.ok(!repos(app).includes(v4.id) && !repos(app).includes(dev.id));
+  assert.ok(!repos(app).includes(v4.id) && !repos(app).includes(dev.id) && !repos(app).includes(crisp.id));
   assert.ok(repos(app).includes(v3.id));
 });
