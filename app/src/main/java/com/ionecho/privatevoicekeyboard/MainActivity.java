@@ -651,8 +651,8 @@ public class MainActivity extends AppCompatActivity {
     private void showDetails(View row, File file, ModelInfo result) {
         boolean open = expanded.contains(file.getName());
         ((TextView) row.findViewById(R.id.txt_model_details))
-                .setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0,
-                        open ? R.drawable.ic_triangle_down : R.drawable.ic_triangle_right, 0);
+                .setCompoundDrawablesRelativeWithIntrinsicBounds(
+                        open ? R.drawable.ic_triangle_down : R.drawable.ic_triangle_right, 0, 0, 0);
         View details = row.findViewById(R.id.model_details);
         details.setVisibility(open ? View.VISIBLE : View.GONE);
         if (!open) return;
