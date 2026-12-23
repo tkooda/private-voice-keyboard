@@ -219,7 +219,6 @@
     <string name="voice_done">Listo</string>
     <string name="voice_text_on_stop">El texto aparece al detener</string>
     <string name="ime_tap_to_record">Toca para grabar</string>
-    <string name="ime_tap_to_stop">Toca para detener</string>
     <string name="ime_listening">Escuchando...</string>
     <string name="ime_listening_language">Escuchando (%1$s)...</string>
     <string name="ime_need_mic">Sin permiso de micrófono</string>

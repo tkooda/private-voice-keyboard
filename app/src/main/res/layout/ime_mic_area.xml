@@ -7,7 +7,7 @@
     android:orientation="horizontal"
     android:baselineAligned="false">
 
-    <!-- As high as the mic area, so the keys center on the mic. Only vertical
+    <!-- 142dp: 3 keys, as high as the record area. Only vertical
          centering: horizontal centering shifts each key outward by half its
          8dp gap margin, past the column edge. -->
     <LinearLayout
@@ -18,13 +18,18 @@
         android:gravity="center_vertical"
         android:visibility="gone"/>
 
-    <!-- Record area: mic-level ring behind a circular record button, with
-         the status and the hint under it -->
+    <!-- Record area, as high as the key columns: the level band behind a
+         circular record button at the top, and the status (with the hint
+         under it when idle) at the bottom. At rest the band is small, so
+         idle text may rise 18dp into the band box, to just under the button;
+         while listening only the one status line shows, under the band at
+         its full 113dp. Text longer than that makes the area taller. -->
     <LinearLayout
         android:id="@+id/ime_record_container"
         android:layout_width="0dp"
         android:layout_weight="1"
         android:layout_height="wrap_content"
+        android:minHeight="142dp"
         android:orientation="vertical"
         android:gravity="center_horizontal"
         android:clickable="true"
@@ -32,7 +37,8 @@
 
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="142dp">
+            android:layout_height="113dp"
+            android:layout_marginBottom="-18dp">
 
             <com.ionecho.privatevoicekeyboard.MicLevelView
                 android:id="@+id/ime_mic_level"
@@ -41,15 +47,15 @@
 
             <View
                 android:id="@+id/ime_record_circle"
-                android:layout_width="84dp"
-                android:layout_height="84dp"
+                android:layout_width="67dp"
+                android:layout_height="67dp"
                 android:layout_gravity="center"
                 android:background="@drawable/bg_ime_record"/>
 
             <ImageView
                 android:id="@+id/ime_mic_icon"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="29dp"
+                android:layout_height="29dp"
                 android:src="@drawable/ic_mic"
                 android:layout_gravity="center"
                 android:contentDescription="@string/section_ime"/>
@@ -57,12 +63,17 @@
             <!-- In place of the mic while transcribing -->
             <ProgressBar
                 android:id="@+id/ime_progress"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="29dp"
+                android:layout_height="29dp"
                 android:layout_gravity="center"
                 android:indeterminateTint="?attr/colorOnPrimary"
                 android:visibility="gone"/>
         </FrameLayout>
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"/>
 
         <TextView
             android:id="@+id/ime_status_text"
@@ -74,10 +85,13 @@
             android:includeFontPadding="false"
             android:textAppearance="?attr/textAppearanceBodyMedium"/>
 
+        <!-- Smaller and dimmer than the status -->
         <TextView
             android:id="@+id/ime_hint"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:gravity="center"
+            android:alpha="0.72"
             android:text="@string/ime_tap_to_record"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:includeFontPadding="false"

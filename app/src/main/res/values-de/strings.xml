@@ -216,7 +216,6 @@
     <string name="voice_done">Fertig</string>
     <string name="voice_text_on_stop">Text erscheint beim Beenden</string>
     <string name="ime_tap_to_record">Zum Aufnehmen tippen</string>
-    <string name="ime_tap_to_stop">Zum Beenden tippen</string>
     <string name="ime_listening">Ich höre zu...</string>
     <string name="ime_listening_language">Ich höre zu (%1$s)...</string>
     <string name="ime_need_mic">Keine Mikrofonberechtigung</string>

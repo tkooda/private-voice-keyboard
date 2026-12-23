@@ -219,7 +219,6 @@
     <string name="voice_done">Fine</string>
     <string name="voice_text_on_stop">Il testo appare quando ti fermi</string>
     <string name="ime_tap_to_record">Tocca per registrare</string>
-    <string name="ime_tap_to_stop">Tocca per fermare</string>
     <string name="ime_listening">In ascolto...</string>
     <string name="ime_listening_language">In ascolto (%1$s)...</string>
     <string name="ime_need_mic">Nessun permesso del microfono</string>

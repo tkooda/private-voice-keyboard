@@ -262,7 +262,7 @@ public class RecognizeActivity extends AppCompatActivity {
     private void showState() {
         if (isRecording) {
             status.setText(Dictation.listeningStatus(this));
-            hint.setText(R.string.ime_tap_to_stop);
+            hint.setText(null);
             tint(Dictation.MIC_LISTENING);
         } else {
             status.setText(busy ? R.string.voice_processing : R.string.ime_tap_to_record);

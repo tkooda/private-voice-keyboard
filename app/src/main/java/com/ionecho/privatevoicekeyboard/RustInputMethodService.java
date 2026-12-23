@@ -467,7 +467,7 @@ public class RustInputMethodService extends InputMethodService {
         tintRecordButton(recording ? Dictation.MIC_LISTENING : Dictation.MIC_BUSY);
         if (recording) {
             statusView.setText(Dictation.listeningStatus(this));
-            hintView.setText(R.string.ime_tap_to_stop);
+            hintView.setText(null);
         } else {
             statusView.setText(R.string.voice_processing);
             hintView.setText(R.string.ime_tap_to_record);

@@ -365,7 +365,8 @@ final class Dictation {
         }
         if (micLevelView != null) {
             micLevelView.setColor(circle,
-                    look == MIC_LISTENING ? ctx.getColor(R.color.record_red_heard) : circle);
+                    look == MIC_LISTENING ? ctx.getColor(R.color.record_red_heard) : circle,
+                    look == MIC_LISTENING);
         }
     }
 
@@ -423,12 +424,13 @@ final class Dictation {
     }
 
     /**
-     * Hides the hint under the status while both say the same ("Tap to record"
-     * when idle). It keeps its space, so the layout does not change height.
+     * Hides the hint under the status while it is empty (listening) or both
+     * say the same ("Tap to record" when idle), so the status sits at the
+     * bottom of the mic area, under the level band.
      */
     static void showHint(TextView status, TextView hint) {
         if (status == null || hint == null) return;
         boolean same = TextUtils.equals(status.getText(), hint.getText());
-        hint.setVisibility(same ? View.INVISIBLE : View.VISIBLE);
+        hint.setVisibility(same || hint.length() == 0 ? View.GONE : View.VISIBLE);
     }
 }

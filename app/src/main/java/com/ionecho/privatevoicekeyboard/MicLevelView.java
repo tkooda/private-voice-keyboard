@@ -11,11 +11,13 @@ import android.view.View;
 import com.google.android.material.color.MaterialColors;
 
 /**
- * Level ring around the mic that reacts to the mic level (0..1), smoothed by
- * MicLevel: it rests in silence, grows with the voice, and takes the heard
- * color while the level is above the noise floor. The ring color follows the
- * Material 3 theme (colorPrimary), so it matches the app, the keyboard, and the
- * recognizer popup in both light and dark mode.
+ * Level band around the mic that reacts to the mic level (0..1), smoothed by
+ * MicLevel: a solid round band in the button color that rests thin in silence,
+ * grows with the voice, and takes the heard color while the level is above the
+ * noise floor. While listening, a thin rim just outside the button goes from
+ * orange toward yellow and widens with the level. The band color follows the
+ * Material 3 theme (colorPrimary) until set, so it matches the app, the
+ * keyboard, and the recognizer popup in both light and dark mode.
  */
 public class MicLevelView extends View {
 
@@ -23,6 +25,7 @@ public class MicLevelView extends View {
     private final MicLevel level = new MicLevel();
     private int baseColor = Color.WHITE;
     private int heardColor = Color.WHITE;
+    private boolean rim;
 
     public MicLevelView(Context c) { super(c); init(); }
     public MicLevelView(Context c, AttributeSet a) { super(c, a); init(); }
@@ -41,12 +44,14 @@ public class MicLevelView extends View {
     }
 
     /**
-     * Override the ring color (defaults to the theme's colorPrimary) and its
-     * color while the voice is heard (defaults to the same).
+     * Override the band color (defaults to the theme's colorPrimary), its
+     * color while the voice is heard (defaults to the same), and whether the
+     * level rim shows (while listening).
      */
-    public void setColor(int color, int heardColor) {
+    public void setColor(int color, int heardColor, boolean rim) {
         baseColor = color;
         this.heardColor = heardColor;
+        this.rim = rim;
         invalidate();
     }
 
@@ -66,13 +71,23 @@ public class MicLevelView extends View {
 
         float cx = getWidth() / 2f;
         float cy = getHeight() / 2f;
-        float min = Math.min(getWidth(), getHeight()) / 2f;
+        // Around the 67dp record button of ime_mic_area, from 3dp past its
+        // edge out to 2.2dp at rest and 20dp at full level: a 113dp circle.
+        float inner = dp(33.5f + 3f);
+        float full = Math.min(1f, shown * 1.3f);
+        float outer = inner + dp(2.2f + 17.8f * full);
 
-        // A thin light ring at rest; wider, larger and solid with the voice.
-        paint.setStrokeWidth(min * (0.03f + 0.05f * shown));
+        paint.setStrokeWidth(outer - inner);
         paint.setColor(level.heard() ? heardColor : baseColor);
-        paint.setAlpha((int) (96 + 159 * shown));  // 96..255
-        canvas.drawCircle(cx, cy, min * (0.72f + 0.2f * shown), paint);
+        paint.setAlpha(Math.round(255 * (0.4f + 0.55f * shown)));
+        canvas.drawCircle(cx, cy, (inner + outer) / 2f, paint);
+
+        if (rim) {
+            paint.setStrokeWidth(dp(1f + 1.5f * full));
+            paint.setColor(Color.argb(Math.round(255 * (0.4f + 0.6f * full)),
+                    255, Math.round(120 + 100 * full), Math.round(100 * full)));
+            canvas.drawCircle(cx, cy, inner + dp(0.8f), paint);
+        }
 
         if (moving) postInvalidateOnAnimation();
     }
