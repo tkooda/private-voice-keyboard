@@ -32,11 +32,14 @@
 
             <!-- The title, after Settings so it takes the width left, which
                  ends 20dp before the 32dp gear (16dp margin plus the 4dp icon
-                 padding); autosize fits the full app name into that width. -->
+                 padding); autosize fits the full app name into that width. It
+                 starts at the 14sp minimum: a first layout that wraps past
+                 maxLines makes autosize fit only one line's height. -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:layout_marginEnd="16dp"
+                android:textSize="14sp"
                 android:autoSizeMaxTextSize="34sp"
                 android:autoSizeMinTextSize="14sp"
                 android:autoSizeTextType="uniform"
