@@ -801,9 +801,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * The pills of a collapsed row, in this order: Speed, Accuracy and RAM
-     * of the test result {@code info}, rated as in the measured part, then
-     * Streaming; "Not tested"
+     * The pills of a collapsed row, in this order: Streaming, then Speed,
+     * Accuracy and RAM of the test result {@code info}, rated as in the
+     * measured part; "Not tested"
      * before the first test; none while the model is tested.
      */
     private void showPills(View row, File file, ModelInfo info) {
@@ -821,13 +821,13 @@ public class MainActivity extends AppCompatActivity {
                     R.string.model_memory_label};
             int[] words = {R.array.rating_speed, R.array.rating_accuracy,
                     R.array.rating_memory};
+            // Pill order, most important first: Streaming, Speed, Accuracy, RAM.
+            if (info.streaming) addStreamingPill(pills);
             for (int i = 0; i < levels.length; i++) {
                 if (levels[i] < 0) continue;
                 addPill(pills, getString(labels[i]) + " "
                         + getResources().getStringArray(words[i])[levels[i]], levels[i]);
             }
-            // Pill order, most important first: Speed, Accuracy, RAM, Streaming.
-            if (info.streaming) addStreamingPill(pills);
         }
         pills.setVisibility(pills.getChildCount() > 0 ? View.VISIBLE : View.GONE);
     }
