@@ -313,12 +313,12 @@ var Fit = (function () {
     return WER_LIMITS.length;
   }
 
-  // "High (WER 6.1%)" for a published WER, "High (est.)" for an estimate;
-  // '' for none.
+  // "High (94%)" for a published WER (100 - WER, rounded), "High (est.)" for
+  // an estimate; '' for none.
   function accuracyText(level, est, wer) {
     var label = ACCURACY_LABELS[level];
     if (!label) return '';
-    return label + (est ? ' (est.)' : num(wer) ? ' (WER ' + wer.toFixed(1) + '%)' : '');
+    return label + (est ? ' (est.)' : num(wer) ? ' (' + Math.round(100 - wer) + '%)' : '');
   }
 
   // Model speed filter: filter is '' (any) or a class index as text; a model

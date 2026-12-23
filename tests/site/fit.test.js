@@ -407,13 +407,13 @@ test('werOf: lowest English WER of model-index, else the mean of the others', ()
 
 test('accuracy bands and text', () => {
   const label = (w, est) => Fit.accuracyText(Fit.accuracyLevel(w), est, w);
-  assert.equal(label(4.99), 'Very high (WER 5.0%)');
-  assert.equal(label(4.2), 'Very high (WER 4.2%)');
-  assert.equal(label(5), 'High (WER 5.0%)');
-  assert.equal(label(7.9), 'High (WER 7.9%)');
-  assert.equal(label(11.9), 'Medium (WER 11.9%)');
-  assert.equal(label(19.9), 'Fair (WER 19.9%)');
-  assert.equal(label(20), 'Low (WER 20.0%)');
+  assert.equal(label(4.99), 'Very high (95%)');
+  assert.equal(label(4.2), 'Very high (96%)');
+  assert.equal(label(5), 'High (95%)');
+  assert.equal(label(7.9), 'High (92%)');
+  assert.equal(label(11.9), 'Medium (88%)');
+  assert.equal(label(19.9), 'Fair (80%)');
+  assert.equal(label(20), 'Low (80%)');
   assert.equal(label(6, true), 'High (est.)');
   assert.equal(Fit.accuracyText(1), 'High');
   assert.equal(Fit.accuracyLevel(0), -1);

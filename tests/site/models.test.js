@@ -414,7 +414,7 @@ test('A card shows the published accuracy, else an estimate from the measured mo
     { ...copy('acme/other', 1, 'y-Q4_K_M.gguf', 6e7), cardData: card(9) }
   ]);
   const m = app.all.find((x) => x.id === 'acme/measured');
-  assert.equal(m.accText, 'Very high (WER 4.5%)');
+  assert.equal(m.accText, 'Very high (96%)');
   assert.equal(m.accCls, 'vsmall');
   const est = app.all.find((x) => x.id === 'acme/model');
   assert.equal(est.wer, 0);
@@ -450,7 +450,7 @@ test('Opening a card without a published WER shows the WER of its base model in 
   const level = m.accLevel;
   await openFiles(app, m);
   await tick();
-  assert.equal(m.accText, 'Very high (WER 3.0%)');
+  assert.equal(m.accText, 'Very high (97%)');
   assert.equal(m.accLevel, level);
 });
 
