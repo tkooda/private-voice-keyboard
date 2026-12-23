@@ -11,7 +11,7 @@
     <LinearLayout
         android:id="@+id/ime_keys_left"
         android:layout_width="wrap_content"
-        android:layout_height="190dp"
+        android:layout_height="144dp"
         android:orientation="vertical"
         android:gravity="center"
         android:visibility="gone"/>
@@ -30,7 +30,7 @@
 
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="190dp">
+            android:layout_height="144dp">
 
             <com.ionecho.privatevoicekeyboard.MicLevelView
                 android:id="@+id/ime_mic_level"
@@ -39,15 +39,15 @@
 
             <View
                 android:id="@+id/ime_record_circle"
-                android:layout_width="104dp"
-                android:layout_height="104dp"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
                 android:layout_gravity="center"
                 android:background="@drawable/bg_ime_record"/>
 
             <ImageView
                 android:id="@+id/ime_mic_icon"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:src="@drawable/ic_mic"
                 android:layout_gravity="center"
                 android:contentDescription="@string/section_ime"/>
@@ -55,8 +55,8 @@
             <!-- In place of the mic while transcribing -->
             <ProgressBar
                 android:id="@+id/ime_progress"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:layout_gravity="center"
                 android:indeterminateTint="?attr/colorOnPrimary"
                 android:visibility="gone"/>
@@ -83,7 +83,7 @@
     <LinearLayout
         android:id="@+id/ime_keys_right"
         android:layout_width="wrap_content"
-        android:layout_height="190dp"
+        android:layout_height="144dp"
         android:orientation="vertical"
         android:gravity="center"
         android:visibility="gone"/>

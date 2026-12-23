@@ -170,7 +170,7 @@ final class Dictation {
         view.setOnClickListener(v -> onExtraKey(key));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
-        lp.setMargins(0, dp(4), 0, dp(4));
+        lp.setMargins(0, dp(2), 0, dp(2));
         if (left) lp.setMarginEnd(dp(8)); else lp.setMarginStart(dp(8));
         view.setLayoutParams(lp);
         return view;

@@ -5,7 +5,8 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:background="?attr/colorSurface"
-    android:padding="12dp">
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="6dp">
 
     <!-- Extra keys left and right of the record area, filled from settings -->
     <include layout="@layout/ime_mic_area"/>
@@ -16,7 +17,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:baselineAligned="false"
-        android:paddingTop="8dp">
+        android:paddingTop="4dp">
 
         <ImageView
             android:id="@+id/ime_switch_keyboard"
