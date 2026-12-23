@@ -99,6 +99,7 @@ public class TextRulesTest {
         assertEquals("Hello.", t.apply("Hello period", ""));
         assertEquals("Are you there?", t.apply("Are you there question mark", ""));
         assertEquals("Stop! Now", t.apply("Stop exclamation point. Now", ""));
+        assertEquals("Note: milk", t.apply("Note colon milk", ""));
     }
 
     @Test

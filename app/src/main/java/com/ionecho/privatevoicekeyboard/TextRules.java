@@ -422,6 +422,7 @@ final class TextRules {
 
     static List<Rule> defaultRules() {
         List<Rule> rules = new ArrayList<>();
+        rules.add(new Rule("colon", ":"));
         rules.add(new Rule("comma", ","));
         rules.add(new Rule("exclamation point", "!"));
         rules.add(new Rule("period", "."));
