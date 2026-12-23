@@ -526,9 +526,10 @@ var Fit = (function () {
   // goes to the best streaming model of the first non-empty group that meets
   // the bar, only when its accuracy is at least SCORE_ACC_MIN; else to the
   // best model. A model of unknown memory is never picked: the RAM bar cannot
-  // check it.
+  // check it. A model of the lowest accuracy class (Low) is never picked, so
+  // fewer than three may come back.
   function pickLive(cands, ram, bench) {
-    var l = (Array.isArray(cands) ? cands : []).filter(function (c) { return num(c.memBytes); }).sort(function (a, b) {
+    var l = (Array.isArray(cands) ? cands : []).filter(function (c) { return num(c.memBytes) && c.accLevel !== ACCURACY_LABELS.length - 1; }).sort(function (a, b) {
       return liveScore(b) - liveScore(a) || asc(a.memBytes, b.memBytes) || asc(a.wer, b.wer) || desc(a.xSpeech, b.xSpeech);
     });
     var bar = function (c) { return meetsBar(c, ram, bench); };

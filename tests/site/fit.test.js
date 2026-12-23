@@ -112,6 +112,15 @@ test('pickLive: slot 1 is the best streaming model only at 90% or more and over 
   assert.deepEqual(picked([b1, b2, live('s', 99, 1.5, 500, { streaming: true })], 16, 31), ['b1', 'b2', 's']);
 });
 
+test('pickLive: a Low accuracy model is never picked, in any group; unknown accuracy stays', () => {
+  const lowBar = cand('low', 0, 4);
+  const lowMiss = cand('lowmiss', 5, 4);
+  const ok = cand('ok', 0, 1);
+  assert.deepEqual(picked([lowBar, lowMiss, ok], 16, 31), ['ok']);
+  assert.deepEqual(picked([lowBar, lowMiss], 16, 31), []);
+  assert.deepEqual(picked([cand('unk', 0, -1), lowBar], 16, 31), ['unk']);
+});
+
 test('pickLive: the floor, then published first; the others fill', () => {
   const pub = live('pub', 92, 12, 500);
   // An estimated model never displaces a published one over the bar.
@@ -134,9 +143,9 @@ test('pickLive: models that miss the bar fill up to three, best first; a slower 
   assert.deepEqual(picked(l.filter((c) => c.name !== 'medium'), 16, 31), ['s', 'ok', 'big']);
   // No device: medium meets the bar (Medium or better), big too (500 MB).
   assert.deepEqual(picked(l, 0, 0), ['s', 'big', 'medium']);
-  assert.deepEqual(picked([cand('slow', 4, 4)], 16, 31), ['slow']);
+  assert.deepEqual(picked([cand('slow', 4, 3)], 16, 31), ['slow']);
   // A model of unknown memory is never picked, not even as a fill.
-  assert.deepEqual(picked([cand('unknown', 0, 0, { memBytes: 0, ramCls: '', streaming: true }), cand('slow', 4, 4)], 4, 10), ['slow']);
+  assert.deepEqual(picked([cand('unknown', 0, 0, { memBytes: 0, ramCls: '', streaming: true }), cand('slow', 4, 3)], 4, 10), ['slow']);
   assert.deepEqual(picked([cand('unknown', 0, 0, { memBytes: 0 })], 0, 0), []);
 });
 
