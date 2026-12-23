@@ -31,7 +31,7 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
-
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -604,8 +604,6 @@ public class MainActivity extends AppCompatActivity {
         // Invisible, not gone: the slot keeps the width of the wider one.
         row.findViewById(R.id.txt_model_active).setVisibility(
                 active ? View.VISIBLE : View.INVISIBLE);
-        row.findViewById(R.id.txt_model_streaming).setVisibility(
-                info != null && info.streaming ? View.VISIBLE : View.GONE);
         View use = row.findViewById(R.id.btn_model_use);
         use.setVisibility(active ? View.INVISIBLE : View.VISIBLE);
         use.setOnClickListener(v -> selectModel(fileName));
@@ -803,8 +801,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * The pills of a collapsed row: Speed, Accuracy and RAM of the test
-     * result {@code info}, rated as in the measured part; "Not tested"
+     * The pills of a collapsed row, in this order: Speed, Accuracy and RAM
+     * of the test result {@code info}, rated as in the measured part, then
+     * Streaming; "Not tested"
      * before the first test; none while the model is tested.
      */
     private void showPills(View row, File file, ModelInfo info) {
@@ -827,8 +826,22 @@ public class MainActivity extends AppCompatActivity {
                 addPill(pills, getString(labels[i]) + " "
                         + getResources().getStringArray(words[i])[levels[i]], levels[i]);
             }
+            // Pill order, most important first: Speed, Accuracy, RAM, Streaming.
+            if (info.streaming) addStreamingPill(pills);
         }
         pills.setVisibility(pills.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    /** Adds the Streaming pill: the model shows text while it listens. */
+    private void addStreamingPill(ViewGroup pills) {
+        TextView pill = (TextView) getLayoutInflater().inflate(R.layout.item_model_pill,
+                pills, false);
+        pill.setText(R.string.models_streaming);
+        pill.setBackgroundTintList(ContextCompat.getColorStateList(this,
+                R.color.model_streaming_pill));
+        pill.setTextColor(MaterialColors.getColor(pill,
+                com.google.android.material.R.attr.colorPrimary));
+        pills.addView(pill);
     }
 
     /** Adds a pill in the color of its rating {@code level}; muted for -1. */
