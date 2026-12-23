@@ -42,8 +42,12 @@ final class ModelTest {
     /** Speed (in tenths) from which a streaming and a batch model is Slow. */
     private static final long STREAMING_SLOW = 13;
     private static final long BATCH_SLOW = 40;
-    /** Lowest accuracy in percent of steps 0 to 3. */
-    static final int[] ACCURACY_LIMITS = {98, 95, 90, 80};
+    /**
+     * Lowest accuracy in percent of steps 0 to 3: the WER_LIMITS of fit.js
+     * (5, 8, 12 and 20) with the word error rate 100 - percent, as a step
+     * needs a WER below its limit.
+     */
+    static final int[] ACCURACY_LIMITS = {96, 93, 89, 81};
     /**
      * Highest memory in percent of the device RAM of steps 0 to 3 (fit.js
      * SIZE_LIMITS); more is Too big.

@@ -173,9 +173,9 @@
         <item>Tr\u00e8s lent</item>
     </string-array>
     <string-array name="rating_accuracy">
-        <item>Excellente</item>
-        <item>Tr\u00e8s bonne</item>
-        <item>Bonne</item>
+        <item>Tr\u00e8s \u00e9lev\u00e9e</item>
+        <item>\u00c9lev\u00e9e</item>
+        <item>Moyenne</item>
         <item>Passable</item>
         <item>Faible</item>
     </string-array>

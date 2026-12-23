@@ -173,11 +173,11 @@
         <item>Muito lento</item>
     </string-array>
     <string-array name="rating_accuracy">
-        <item>Excelente</item>
-        <item>Muito boa</item>
-        <item>Boa</item>
+        <item>Muito alta</item>
+        <item>Alta</item>
+        <item>M\u00e9dia</item>
         <item>Razo\u00e1vel</item>
-        <item>Fraca</item>
+        <item>Baixa</item>
     </string-array>
     <string-array name="rating_memory">
         <item>Muito pequeno</item>

@@ -168,7 +168,9 @@ public class ModelTestTest {
 
     @Test
     public void accuracyLevel() {
-        int[] percents = {100, 98, 97, 95, 94, 90, 89, 80, 79, 0};
+        // The website's WER limits 5, 8, 12 and 20 with WER = 100 - percent:
+        // Very high from 96, High from 93, Medium from 89, Fair from 81.
+        int[] percents = {100, 96, 95, 93, 92, 89, 88, 81, 80, 0};
         int[] levels = {0, 0, 1, 1, 2, 2, 3, 3, 4, 4};
         for (int i = 0; i < percents.length; i++) {
             assertEquals("at " + percents[i], levels[i], ModelTest.accuracyLevel(percents[i]));
@@ -292,7 +294,7 @@ public class ModelTestTest {
         long gb = 1L << 30;
         ModelInfo info = ModelInfo.parse("streaming=1\naudio_ms=10850\nrun_ms=1808"
                 + "\nlanguages=en\nmem_kb=1048576");
-        assertArrayEquals(new int[] {0, 1, 2}, ModelTest.pillLevels(info, 28, 97, 8 * gb));
+        assertArrayEquals(new int[] {0, 1, 2}, ModelTest.pillLevels(info, 28, 95, 8 * gb));
         // No clip text, no accuracy and an unknown RAM: no pills.
         assertArrayEquals(new int[] {-1, -1, -1}, ModelTest.pillLevels(info, 0, -1, 0));
         // Without English the accuracy is not rated.

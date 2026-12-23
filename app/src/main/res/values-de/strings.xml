@@ -170,11 +170,11 @@
         <item>Sehr langsam</item>
     </string-array>
     <string-array name="rating_accuracy">
-        <item>Ausgezeichnet</item>
-        <item>Sehr gut</item>
-        <item>Gut</item>
-        <item>Befriedigend</item>
-        <item>Schwach</item>
+        <item>Sehr hoch</item>
+        <item>Hoch</item>
+        <item>Mittel</item>
+        <item>Ausreichend</item>
+        <item>Niedrig</item>
     </string-array>
     <string-array name="rating_memory">
         <item>Sehr klein</item>

@@ -186,11 +186,11 @@
         <item>Very slow</item>
     </string-array>
     <string-array name="rating_accuracy">
-        <item>Excellent</item>
-        <item>Very good</item>
-        <item>Good</item>
+        <item>Very high</item>
+        <item>High</item>
+        <item>Medium</item>
         <item>Fair</item>
-        <item>Poor</item>
+        <item>Low</item>
     </string-array>
     <string-array name="rating_memory">
         <item>Very small</item>
