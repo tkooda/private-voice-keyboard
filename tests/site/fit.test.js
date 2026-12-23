@@ -74,11 +74,16 @@ test('recommend: the first three models of the pool that cover the language; Eng
   for (const lang of ['nl', 'pl', 'ru']) assert.equal(names(lang)[2], 'GigaAM Multilingual v2', lang);
   const archs = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', 'site', 'compat', 'transcribe-cpp-0.4.0.json'), 'utf8')).archs;
   for (const r of pool) assert.ok(archs.includes(r.arch), r.name);
+  // Every language of the pool has three picks, except these: no compat model of about 1 GB or less covers them well enough (published WER 100 or more, or none).
+  const short = ['am', 'as', 'bn', 'fil', 'ga', 'gu', 'ka', 'km', 'ky', 'lo', 'ml', 'mn', 'my', 'nb', 'pa', 'sd', 'sn', 'so'];
+  const all = [...new Set(pool.flatMap((r) => r.languages))].filter((l) => l !== 'en');
+  assert.deepEqual(all.filter((l) => Fit.recommend(pool, l).length < 3).sort(), short);
+  for (const l of ['sv', 'th', 'yue', 'ms', 'ca', 'he', 'fi']) assert.equal(Fit.recommend(pool, l).length, 3, l);
   assert.ok(Fit.recommend(pool, 'de')[0].streaming);
   // "for" limits a model to some of its languages.
   assert.ok(!names('ko').includes('SenseVoice Small'));
   for (const r of pool) for (const l of r.for) assert.ok(r.languages.includes(l), r.name + ': ' + l);
-  assert.deepEqual(names('th'), []);
+  assert.deepEqual(names('th'), ['Qwen3-ASR 0.6B', 'Fun-ASR MLT Nano', 'Whisper Large v3']);
   assert.deepEqual(Fit.recommend(null, 'en'), []);
 });
 

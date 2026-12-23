@@ -9,7 +9,7 @@
     "arch": "parakeet",
     "streaming": true,
     "languages": ["en", "es", "fr", "it", "pt", "nl", "de", "tr", "ru", "ar", "hi", "ja", "ko", "vi", "uk", "pl", "sv", "cs", "nb", "da", "bg", "fi", "hr", "sk", "zh", "hu", "ro", "et"],
-    "for": ["en", "zh", "ja", "ko", "hi", "ar", "tr", "vi"]
+    "for": ["en", "zh", "ja", "ko", "hi", "ar", "tr", "vi", "nb"]
   },
   {
     "name": "Nemotron Unified 0.6B",
@@ -21,7 +21,7 @@
     "arch": "parakeet",
     "streaming": true,
     "languages": ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"],
-    "for": ["es", "fr", "de", "it", "pt", "nl", "pl", "ru", "uk"]
+    "for": ["es", "fr", "de", "it", "pt", "nl", "pl", "ru", "uk", "hr", "mt"]
   },
   {
     "name": "Granite Speech 5.0 470M",
@@ -45,7 +45,7 @@
     "arch": "parakeet",
     "streaming": false,
     "languages": ["en", "de", "fr", "es", "it", "pt", "ru", "uk", "hr", "sl", "lv", "lt", "et", "fi", "sv", "da", "nl", "pl", "cs", "sk", "hu", "ro", "bg", "el", "mt"],
-    "for": ["es", "fr", "de", "it", "pt", "nl", "pl", "uk"]
+    "for": ["es", "fr", "de", "it", "pt", "nl", "pl", "uk", "bg", "et", "hu", "lt", "lv", "mt", "sk", "sl"]
   },
   {
     "name": "SenseVoice Small",
@@ -129,7 +129,7 @@
     "arch": "whisper",
     "streaming": false,
     "languages": ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"],
-    "for": ["es"]
+    "for": ["es", "bo", "br", "eu", "fo", "haw", "ht", "jw", "la", "mg", "nn", "no", "sa", "si", "sq", "su", "tl", "yi"]
   },
   {
     "name": "Whisper Base",
@@ -213,7 +213,7 @@
     "arch": "whisper",
     "streaming": false,
     "languages": ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"],
-    "for": ["id", "hi", "ar", "tr"]
+    "for": ["id", "hi", "ar", "tr", "af", "az", "ba", "bn", "bo", "br", "bs", "ca", "da", "el", "eu", "fa", "fi", "fo", "gl", "gu", "haw", "he", "ht", "hy", "is", "jw", "kk", "km", "kn", "la", "lb", "ln", "mg", "mi", "mk", "ml", "mr", "ms", "ne", "nn", "no", "oc", "pa", "ps", "sa", "si", "sq", "sr", "su", "sv", "sw", "te", "tk", "tl", "tt", "ur", "yi", "yo"]
   },
   {
     "name": "Whisper Medium",
@@ -225,7 +225,7 @@
     "arch": "whisper",
     "streaming": false,
     "languages": ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"],
-    "for": ["ar", "tr"]
+    "for": ["ar", "tr", "tg"]
   },
   {
     "name": "Qwen3-ASR 0.6B",
@@ -237,7 +237,7 @@
     "arch": "qwen3_asr",
     "streaming": false,
     "languages": ["zh", "en", "yue", "ar", "de", "fr", "es", "pt", "id", "it", "ko", "ru", "th", "vi", "ja", "tr", "hi", "ms", "nl", "sv", "da", "fi", "pl", "cs", "fil", "fa", "el", "ro", "hu", "mk"],
-    "for": ["id", "hi"]
+    "for": ["id", "hi", "fil", "th", "yue"]
   },
   {
     "name": "Fun-ASR MLT Nano",
@@ -249,7 +249,7 @@
     "arch": "funasr_nano",
     "streaming": false,
     "languages": ["zh", "en", "yue", "ja", "ko", "vi", "id", "th", "ms", "tl", "ar", "hi", "bg", "hr", "cs", "da", "nl", "et", "fi", "el", "hu", "ga", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "sv"],
-    "for": ["id"]
+    "for": ["id", "ga", "ms", "th", "yue"]
   },
   {
     "name": "GigaAM Multilingual v2",
@@ -261,6 +261,78 @@
     "arch": "gigaam",
     "streaming": false,
     "languages": ["ru", "en", "kk", "ky", "uz", "be", "fr", "es", "ba", "ka", "hy", "ro", "tk", "az", "tg", "de", "it", "nl", "pl", "pt", "tt"],
-    "for": ["nl", "pl", "ru"]
+    "for": ["nl", "pl", "ru", "az", "ba", "be", "hy", "ka", "kk", "ky", "ro", "tg", "tk", "tt", "uz"]
+  },
+  {
+    "name": "Whisper Large v3",
+    "note": "Accurate.",
+    "repo": "handy-computer/whisper-large-v3-gguf",
+    "file": "whisper-large-v3-Q4_K_M.gguf",
+    "size": 997303008,
+    "sha256": "6fe933811cec4cd3159debc46520ecd3aac6c7e322ece2ac61fcfdab184e1fe0",
+    "arch": "whisper",
+    "streaming": false,
+    "languages": ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "yue", "zh"],
+    "for": ["af", "az", "ba", "be", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "el", "eu", "fa", "fi", "fo", "gl", "gu", "ha", "haw", "he", "hr", "ht", "hu", "hy", "is", "jw", "ka", "kk", "kn", "la", "lb", "ln", "lv", "mg", "mi", "mk", "mn", "mr", "ms", "ne", "nn", "no", "oc", "pa", "ps", "ro", "sa", "si", "sl", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "th", "tk", "tl", "tt", "ur", "uz", "yi", "yo", "yue"]
+  },
+  {
+    "name": "Whisper Large v2",
+    "note": "Accurate.",
+    "repo": "handy-computer/whisper-large-v2-gguf",
+    "file": "whisper-large-v2-Q4_K_M.gguf",
+    "size": 996526080,
+    "sha256": "76aa37b205abc1fb7a9e7aaf0655b8747995b81e6bb72c18f4b1acf59e222f79",
+    "arch": "whisper",
+    "streaming": false,
+    "languages": ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"],
+    "for": ["af", "be", "bs", "ca", "cy", "el", "fa", "gl", "ha", "he", "is", "kn", "ln", "mi", "mk", "mr", "ne", "oc", "sv", "sw", "ta", "ur", "uz", "yo"]
+  },
+  {
+    "name": "Canary 1B v2",
+    "note": "Accurate.",
+    "repo": "handy-computer/canary-1b-v2-gguf",
+    "file": "canary-1b-v2-Q4_K_M.gguf",
+    "size": 735476448,
+    "sha256": "49e0a67e219bec95a254c2348460b6350e75a7ac6f93a131e48244b4c7cb53b9",
+    "arch": "canary",
+    "streaming": false,
+    "languages": ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"],
+    "for": ["bg", "cs", "da", "et", "fi", "hr", "hu", "lt", "lv", "ro", "sk", "sl"]
+  },
+  {
+    "name": "Orukeet",
+    "note": "Accurate.",
+    "repo": "handy-computer/orukeet-gguf",
+    "file": "orukeet-Q4_K_M.gguf",
+    "size": 485425632,
+    "sha256": "ead20f27cef24a39c2c8ad262bff88c3b5e0d4b514ff761cf7a08c5e172ccd9e",
+    "arch": "parakeet",
+    "streaming": false,
+    "languages": ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "ru", "sk", "sl", "es", "sv", "uk"],
+    "for": ["bg", "cs", "et", "lt", "mt", "sk"]
+  },
+  {
+    "name": "Whisper Large",
+    "note": "Accurate.",
+    "repo": "handy-computer/whisper-large-gguf",
+    "file": "whisper-large-Q4_K_M.gguf",
+    "size": 996526048,
+    "sha256": "7d7693afc06096de46f2a41309ac479909e131824e78dae4e205f35463aaec09",
+    "arch": "whisper",
+    "streaming": false,
+    "languages": ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"],
+    "for": ["cy", "ha", "lb", "sr", "ta", "te", "tg"]
+  },
+  {
+    "name": "Whisper Small",
+    "note": "Accurate.",
+    "repo": "handy-computer/whisper-small-gguf",
+    "file": "whisper-small-Q4_K_M.gguf",
+    "size": 171630656,
+    "sha256": "b204d2005a3e5d4fe6153bd61e5e8b32e757ff7b017ac8f61c6f051c2f80e939",
+    "arch": "whisper",
+    "streaming": false,
+    "languages": ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"],
+    "for": ["ps"]
   }
 ]
