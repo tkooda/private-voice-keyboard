@@ -44,8 +44,10 @@
         <span class="pill" :class="r.speedCls" x-show="r.speedPill" x-text="r.speedPill"></span>
         <span class="pill" :class="r.accCls" x-show="r.accPill" x-text="r.accPill"></span>
         <span class="pill" :class="r.sizeCls" x-show="r.sizePill" x-text="r.sizePill"></span>
-        <span class="pill neutral" x-show="r.langPill" x-text="r.langPill"></span>
+        <span class="pill neutral" x-show="r.langOne" x-text="r.langOne"></span>
+        <button type="button" class="pill neutral" x-show="r.langText" x-text="r.langPill" :aria-expanded="r.langsOpen" @click="toggleRecLangs"></button>
       </div>
+      <p class="small muted langs" x-show="r.langsOpen" x-text="r.langText"></p>
       <p class="note small muted" x-show="r.note" x-text="r.note"></p>
       <details>
         <summary>Details</summary>
@@ -148,8 +150,10 @@
         <span class="pill" :class="m.speedCls" x-show="m.speedPill" x-text="m.speedPill"></span>
         <span class="pill" :class="m.accCls" x-show="m.accPill" x-text="m.accPill"></span>
         <span class="pill" :class="m.sizeCls" x-show="m.sizePill" x-text="m.sizePill"></span>
-        <span class="pill neutral" x-show="m.langPill" x-text="m.langPill"></span>
+        <span class="pill neutral" x-show="m.langOne" x-text="m.langOne"></span>
+        <button type="button" class="pill neutral" x-show="m.langText" x-text="m.langPill" :aria-expanded="m.langsOpen" @click="toggleLangs"></button>
       </div>
+      <p class="small muted langs" x-show="m.langsOpen" x-text="m.langText"></p>
       <details @toggle="opened">
         <summary>Details</summary>
         <p class="small notice" x-show="m.error" x-text="m.error"></p>

@@ -160,6 +160,8 @@ button.small { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
 .pill.medium { background: var(--r3-bg); color: var(--r3); }
 .pill.large { background: var(--r4-bg); color: var(--r4); }
 .pill.too { background: var(--r5-bg); color: var(--r5); }
+button.pill { border: 0; line-height: inherit; }
+.langs { margin: 0.3rem 0; }
 
 
 .more { margin: 1rem 0; text-align: center; }

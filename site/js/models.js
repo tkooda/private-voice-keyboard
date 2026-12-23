@@ -305,6 +305,9 @@
       langNames: names,
       langPill: langPill(m.langs),
       langText: langText(m.langs),
+      // The language pill when it gives no list to open, else ''.
+      langOne: langText(m.langs) ? '' : langPill(m.langs),
+      langsOpen: false,
       search: (name + ' ' + m.id + ' ' + m.arch + ' ' + m.license + ' ' + m.langs.join(' ') + ' ' + names.join(' ')).toLowerCase(),
       versions: versions,
       unsupported: false,
@@ -422,7 +425,9 @@
                 accPill: '',
                 accCls: '',
                 langPill: langPill(r.languages),
-                langText: langText(r.languages)
+                langText: langText(r.languages),
+                langOne: langText(r.languages) ? '' : langPill(r.languages),
+                langsOpen: false
               });
             });
           }).catch(function () { /* list below still works */ });
@@ -552,6 +557,9 @@
         setAccuracy: function (e) { this.accuracy = e.target.value; this.limit = PAGE; },
         setMemory: function (e) { this.memory = e.target.value; this.limit = PAGE; },
         more: function () { this.limit += PAGE; },
+        // A tap on the language pill of a card shows or hides its languages.
+        toggleLangs: function () { this.m.langsOpen = !this.m.langsOpen; },
+        toggleRecLangs: function () { this.r.langsOpen = !this.r.langsOpen; },
 
         opened: function (e) {
           var m = this.m;

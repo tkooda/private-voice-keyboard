@@ -439,6 +439,20 @@ test('Language pill: one language only, else a count; Expand lists two or more',
   assert.deepEqual(await pill([]), ['', '']);
 });
 
+test('A tap on a language pill with a list shows and hides the languages; a single language gives a plain pill', async () => {
+  const app = await load(['a-Q4_K_M.gguf'], [], '', [], [], [{ id: 'acme/x', tags: ['en', 'de'], gguf: { architecture: 'whisper', total: 3e8 }, siblings: [{ rfilename: 'x-Q4_K_M.gguf' }], downloads: 1 },
+    { id: 'acme/y', tags: ['en'], gguf: { architecture: 'whisper', total: 4e8 }, siblings: [{ rfilename: 'y-Q4_K_M.gguf' }], downloads: 1 }]);
+  const x = app.all.find((m) => m.id === 'acme/x');
+  const y = app.all.find((m) => m.id === 'acme/y');
+  assert.equal(x.langOne, '');
+  assert.equal(y.langOne, 'English only');
+  assert.equal(x.langsOpen, false);
+  app.toggleLangs.call({ m: x });
+  assert.equal(x.langsOpen, true);
+  app.toggleLangs.call({ m: x });
+  assert.equal(x.langsOpen, false);
+});
+
 test('Recommended cards follow the language of the app link, else of the browser; the Language filter too', async () => {
   const list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'recommended.json'), 'utf8'));
   const repo = (id, langs) => ({ id, tags: langs, gguf: { architecture: 'whisper', total: 3e8 }, siblings: [{ rfilename: id.split('/')[1] + '-Q4_K_M.gguf' }], downloads: 1 });
