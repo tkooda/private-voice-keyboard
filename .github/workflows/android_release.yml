@@ -117,6 +117,8 @@ jobs:
         name: Release v${{ env.VERSION_NAME }}
         # Use the tagged commit's message as the release notes.
         body: ${{ github.event.head_commit.message }}
+        # A draft until the fdroid job attaches the APK and publishes it.
+        draft: true
         files: ionecho-private-voice-keyboard_v${{ env.VERSION_NAME }}.aab
 
   # F-Droid builds the app from source and, if its APK matches this
@@ -176,4 +178,6 @@ jobs:
     - name: Attach to Release
       uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
       with:
+        # Publish the draft now that it has the APK.
+        draft: false
         files: ionecho-private-voice-keyboard_v${{ env.VERSION_NAME }}.apk
