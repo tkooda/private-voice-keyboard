@@ -182,13 +182,29 @@ var Fit = (function () {
     return 0;
   }
 
+  // Live dictation speed of a streaming model as a part of its offline
+  // speed (the published speed and the estimate are both offline figures).
+  // Measured on the calibration device: a buffered model (re-encodes its
+  // left context at every chunk) 1.35x live vs 7.8x offline; a cache-aware
+  // model 3.8x vs 6.4x.
+  var STREAM_BUFFERED = 0.17;
+  var STREAM_CACHE_AWARE = 0.6;
+
+  // The factor of a model's offline speed for live dictation: 1 for a batch
+  // model; STREAM_BUFFERED for a streaming model whose name (repository id
+  // and base model) says "unified"; else STREAM_CACHE_AWARE.
+  function streamFactor(streaming, name) {
+    if (!streaming) return 1;
+    return /unified/i.test(name || '') ? STREAM_BUFFERED : STREAM_CACHE_AWARE;
+  }
+
   // {ok, likely}: the lowest speed score for 'ok' and for 'likely', windows
   // included; null without a published speed (publishedSpeed), a parameter
-  // count and a size.
-  function benchNeeded(params, size, arch, streaming, speed) {
+  // count and a size. factor (streamFactor, default 1) scales the speed.
+  function benchNeeded(params, size, arch, streaming, speed, factor) {
     var cost = num(size) ? size * 8 / BPW.Q8_0 : num(params) ? params : 0;
     if (!num(speed) && !cost) return null;
-    var bench1x = num(speed) ? CAL_BENCH / speed : cost * (NON_AR.indexOf(arch) >= 0 ? 1 : AR_COST) / SPEED_C;
+    var bench1x = (num(speed) ? CAL_BENCH / speed : cost * (NON_AR.indexOf(arch) >= 0 ? 1 : AR_COST) / SPEED_C) / (num(factor) ? factor : 1);
     return {
       ok: bench1x * (streaming ? 2 : 10) * (1 + WINDOW),
       likely: bench1x * (streaming ? 1.3 : 4) * (1 - WINDOW)
@@ -457,6 +473,7 @@ var Fit = (function () {
     ramPreset: ramPreset,
     ramFilter: ramFilter,
     publishedSpeed: publishedSpeed,
+    streamFactor: streamFactor,
     benchNeeded: benchNeeded,
     speedLevel: speedLevel,
     speedLabel: speedLabel,

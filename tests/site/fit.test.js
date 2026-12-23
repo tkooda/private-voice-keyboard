@@ -307,6 +307,25 @@ test('benchNeeded: a published speed replaces the estimate; the estimate is the 
   assert.deepEqual(Fit.benchNeeded(1.1e8, 0, 'parakeet', false, 0), Fit.benchNeeded(1.1e8, 0, 'parakeet', false));
 });
 
+test('streamFactor: live dictation speed of streaming models', () => {
+  const speed = Fit.publishedSpeed({ transcribe_cpp: { rtf_ryzen_4750u: { cpu: 13.01 } } });
+  // Buffered (nemotron-labs-unified): 0.17 of the offline speed, about 1.3x.
+  const buf = Fit.streamFactor(true, 'handy-computer/nemotron-labs-unified-asr-0.6b-gguf ');
+  assert.equal(buf, 0.17);
+  assert.equal(Fit.speedText(2, speed * buf, 0), 'Medium (1.3x speech)');
+  assert.ok(Math.abs(Fit.benchNeeded(0, 0, 'parakeet', true, speed, buf).ok - 27 / (speed * 0.17) * 2.2) < 1e-9);
+  // Cache-aware (nemotron streaming), and any other streaming model: 0.6.
+  const ca = Fit.streamFactor(true, 'handy-computer/nemotron-speech-streaming-en-0.6b-gguf nvidia/nemotron-speech-streaming-en-0.6b');
+  assert.equal(ca, 0.6);
+  assert.equal(Fit.streamFactor(true, 'acme/moonshine-streaming-tiny-gguf'), 0.6);
+  assert.ok(Math.abs(Fit.benchNeeded(0, 0, 'parakeet', true, speed, ca).ok - 27 / (speed * 0.6) * 2.2) < 1e-9);
+  // The estimate is scaled too.
+  assert.ok(Math.abs(Fit.benchNeeded(6e8, 0, 'parakeet', true, 0, ca).ok - Fit.benchNeeded(6e8, 0, 'parakeet', true).ok / 0.6) < 1e-9);
+  // A batch model is unchanged, even with "unified" in its name.
+  assert.equal(Fit.streamFactor(false, 'acme/parakeet-unified-en-0.6b-gguf'), 1);
+  assert.deepEqual(Fit.benchNeeded(1.1e8, 0, 'parakeet', false, speed, 1), Fit.benchNeeded(1.1e8, 0, 'parakeet', false, speed));
+});
+
 test('speed class bands on the needed score', () => {
   const lvl = (ok) => Fit.speedLevel({ ok });
   assert.deepEqual([0.1, 11.9, 12, 24.9, 25, 49.9, 50, 99.9, 100, 5000].map(lvl), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);

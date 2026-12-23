@@ -507,11 +507,12 @@
               var sizes = m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); });
               extrasText(m, sizes);
               m.versionText = versionText(m.file, size, sizes.concat(m.extras.map(function (x) { return x.size; })));
-              var need = Fit.benchNeeded(m.params, size, m.arch, m.streaming, m.speed);
+              var live = Fit.streamFactor(m.streaming, m.id + ' ' + m.base);
+              var need = Fit.benchNeeded(m.params, size, m.arch, m.streaming, m.speed, live);
               m.speedLevel = Fit.speedLevel(need);
               m.speedNeed = need ? need.ok : 0;
               m.memBytes = Fit.memoryOf(size);
-              m.speedText = Fit.speedText(m.speedLevel, m.speed, dev.bench);
+              m.speedText = Fit.speedText(m.speedLevel, m.speed * live, dev.bench);
               m.speedCls = Fit.levelClass(m.speedLevel);
               // A model without a published WER gets an estimate.
               m.accWer = m.wer || Fit.estimateWer(m.params, Fit.quantOf(m.file), werRefs(raw, m.arch));

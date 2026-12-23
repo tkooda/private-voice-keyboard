@@ -510,7 +510,8 @@ test('Recommended cards are chosen live from the list: streaming first, then the
   const card = app.all.find((x) => x.id === 'zed/m');
   for (const k of ['name', 'sizeText', 'typeText', 'typeCls', 'speedText', 'speedCls', 'accText', 'accCls', 'ramText', 'ramCls', 'versionText', 'langOne', 'langText', 'familyText', 'pageUrl']) assert.equal(m[k], card[k], k);
   assert.equal(s.typeText, 'Streaming');
-  assert.equal(s.speedText, 'Very fast (30.0x speech)');
+  // A cache-aware streaming model: 0.6 of the published 30.0x.
+  assert.equal(s.speedText, 'Very fast (18.0x speech)');
   assert.equal(m.speedText, 'Medium (9.0x speech)');
   assert.equal(m.accText, 'Very high (97%)');
   assert.match(m.ramText, /^~\d+ MB$/);
