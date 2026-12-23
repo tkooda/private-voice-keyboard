@@ -63,7 +63,7 @@ test('Other sizes lists the other files, not the file behind Download, each with
   await openFiles(app, m);
   assert.equal(m.rec.path, 'a-Q4_K_M.gguf');
   assert.equal(m.files.map((f) => f.path).join(), 'd-Q2_K.gguf,b-Q4_K_M.gguf,c-Q8_0.gguf');
-  assert.equal(m.moreText, 'More versions');
+  assert.equal(m.versions, true);
   assert.equal(m.files[0].text, 'Smallest, fastest - Q2_K - ' + Fit.sizeText(300));
   assert.equal(m.files[1].text, 'Balanced - Q4_K_M - ' + Fit.sizeText(400));
   assert.equal(m.files[2].text, 'Most accurate, slowest - Q8_0 - ' + Fit.sizeText(1700));
@@ -93,11 +93,11 @@ test('Other sizes picks from its own tree when the tree lacks the file that Down
 
 test('A card shows a size text, and More versions only for a model with 2 or more files', async () => {
   const one = (await load(['a-Q4_K_M.gguf'], [])).all[0];
-  assert.equal(one.moreText, 'Details');
+  assert.equal(one.versions, false);
   assert.equal(one.sizeText, '~' + Fit.sizeText(Fit.estimateSize(6e8, 'a-Q4_K_M.gguf')));
   assert.ok(one.sizeText);
   const two = (await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [])).all[0];
-  assert.equal(two.moreText, 'More versions');
+  assert.equal(two.versions, true);
 });
 
 test('Expand holds the family, parameters, Source link and all languages', async () => {
@@ -311,7 +311,7 @@ test('Copies of one repository name from other owners give one card, the officia
   assert.equal(m.id, 'handy-computer/Model');
   assert.equal(m.extras.length, 0);
   assert.equal(m.others, undefined);
-  assert.equal(m.moreText, 'Details');
+  assert.equal(m.versions, false);
 });
 
 test('Copies under other repository names with the same arch, parameters and main file give one card', async () => {
@@ -335,7 +335,7 @@ test('Other owners give rows only for the versions the original lacks, from the 
   const m = app.all[0];
   assert.equal(m.id, 'yan/model'); // most downloads, no official copy
   assert.equal(m.extras.map((x) => x.owner + ':' + x.path).join(), 'zed:m-Q4_K_M.gguf');
-  assert.equal(m.moreText, 'More versions');
+  assert.equal(m.versions, true);
   assert.match(m.extras[0].text, / - Q4_K_M - ~.* - from zed$/);
   assert.equal(m.extras[0].url, 'https://huggingface.co/zed/model/resolve/main/m-Q4_K_M.gguf?download=true');
 });

@@ -29,6 +29,12 @@
     return names.length > 1 ? names.length + ' languages' : '';
   }
 
+  // The language names of a model for Details when it has two or more, else ''.
+  function langText(codes) {
+    var names = codes.map(langName).filter(Boolean);
+    return names.length > 1 ? names.join(', ') : '';
+  }
+
   function cacheGet(key) {
     try {
       var v = JSON.parse(localStorage.getItem(key));
@@ -291,9 +297,9 @@
       paramsText: paramsText(m.params),
       langNames: names,
       langPill: langPill(m.langs),
-      langText: names.length > 1 ? names.join(', ') : '',
+      langText: langText(m.langs),
       search: (name + ' ' + m.id + ' ' + m.arch + ' ' + m.license + ' ' + m.langs.join(' ') + ' ' + names.join(' ')).toLowerCase(),
-      moreText: versions ? 'More versions' : 'Details',
+      versions: versions,
       unsupported: false,
       loading: false,
       error: '',
@@ -408,7 +414,8 @@
                 streamPill: r.streaming ? 'Streaming' : '',
                 accPill: '',
                 accCls: '',
-                langPill: langPill(r.languages)
+                langPill: langPill(r.languages),
+                langText: langText(r.languages)
               });
             });
           }).catch(function () { /* list below still works */ });

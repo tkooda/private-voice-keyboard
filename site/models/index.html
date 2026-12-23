@@ -50,6 +50,7 @@
       <details>
         <summary>Details</summary>
         <div class="file info" x-show="r.familyText"><span x-text="r.familyText"></span></div>
+        <div class="file info" x-show="r.langText"><span x-text="r.langText"></span></div>
         <div class="file info"><a :href="r.pageUrl">Source</a></div>
       </details>
     </div>
@@ -150,19 +151,22 @@
         <span class="pill neutral" x-show="m.langPill" x-text="m.langPill"></span>
       </div>
       <details @toggle="opened">
-        <summary x-text="m.moreText"></summary>
-        <p class="small" x-show="m.loading">Loading files...</p>
+        <summary>Details</summary>
         <p class="small notice" x-show="m.error" x-text="m.error"></p>
+        <div class="file info" x-show="m.familyText"><span x-text="m.familyText"></span></div>
+        <div class="file info" x-show="m.paramsText"><span x-text="m.paramsText"></span></div>
+        <div class="file info" x-show="m.langText"><span x-text="m.langText"></span></div>
+        <div class="file info"><a :href="m.pageUrl">Source</a></div>
+      </details>
+      <details @toggle="opened" x-show="m.versions">
+        <summary>More versions</summary>
+        <p class="small" x-show="m.loading">Loading files...</p>
         <template x-for="f in m.files" :key="f.path">
           <div class="file"><span x-text="f.text"></span><a :href="f.url">Download</a></div>
         </template>
         <template x-for="x in m.extras" :key="x.url">
           <div class="file"><span x-text="x.text"></span><a :href="x.url">Download</a></div>
         </template>
-        <div class="file info" x-show="m.familyText"><span x-text="m.familyText"></span></div>
-        <div class="file info" x-show="m.paramsText"><span x-text="m.paramsText"></span></div>
-        <div class="file info" x-show="m.langText"><span x-text="m.langText"></span></div>
-        <div class="file info"><a :href="m.pageUrl">Source</a></div>
       </details>
     </div>
   </template>
