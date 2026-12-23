@@ -34,6 +34,7 @@
 
     <!-- Try it card of the main screen -->
     <string name="try_it">Try it</string>
+    <string name="try_it_label">Try it:</string>
     <string name="try_it_hint">Tap here to try dictation</string>
     
     <string name="section_ime">Alternative: Voice keyboard</string>

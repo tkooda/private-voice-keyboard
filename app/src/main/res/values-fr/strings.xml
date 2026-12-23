@@ -28,6 +28,7 @@
     <string name="setup_hide">Masquer</string>
     <string name="setup_not_available">Non disponible sur cet appareil.</string>
     <string name="try_it">Essayez</string>
+    <string name="try_it_label">Essayez :</string>
     <string name="try_it_hint">Touchez ici pour essayer la dictée</string>
 
     <string name="section_ime">Alternative : clavier vocal</string>

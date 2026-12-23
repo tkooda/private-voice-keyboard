@@ -28,6 +28,7 @@
     <string name="setup_hide">Ocultar</string>
     <string name="setup_not_available">Indisponível neste dispositivo.</string>
     <string name="try_it">Experimente</string>
+    <string name="try_it_label">Experimente:</string>
     <string name="try_it_hint">Toque aqui para testar o ditado</string>
 
     <string name="section_ime">Alternativa: teclado de voz</string>

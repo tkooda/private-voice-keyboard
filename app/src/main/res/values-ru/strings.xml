@@ -28,6 +28,7 @@
     <string name="setup_hide">Скрыть</string>
     <string name="setup_not_available">Недоступно на этом устройстве.</string>
     <string name="try_it">Попробуйте</string>
+    <string name="try_it_label">\u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435:</string>
     <string name="try_it_hint">Нажмите здесь, чтобы попробовать диктовку</string>
 
     <string name="section_ime">Альтернатива: голосовая клавиатура</string>

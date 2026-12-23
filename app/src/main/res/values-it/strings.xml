@@ -28,6 +28,7 @@
     <string name="setup_hide">Nascondi</string>
     <string name="setup_not_available">Non disponibile su questo dispositivo.</string>
     <string name="try_it">Provalo</string>
+    <string name="try_it_label">Provalo:</string>
     <string name="try_it_hint">Tocca qui per provare la dettatura</string>
 
     <string name="section_ime">Alternativa: tastiera vocale</string>

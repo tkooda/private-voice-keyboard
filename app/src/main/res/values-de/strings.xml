@@ -28,6 +28,7 @@
     <string name="setup_hide">Ausblenden</string>
     <string name="setup_not_available">Auf diesem Gerät nicht verfügbar.</string>
     <string name="try_it">Ausprobieren</string>
+    <string name="try_it_label">Ausprobieren:</string>
     <string name="try_it_hint">Tippe hier, um das Diktat auszuprobieren</string>
 
     <string name="section_ime">Alternative: Sprach-Tastatur</string>
