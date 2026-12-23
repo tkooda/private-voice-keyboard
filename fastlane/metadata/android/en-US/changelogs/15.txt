@@ -1,0 +1,2 @@
+- Opening the app no longer opens the keyboard and starts recording.
+- Say "colon" to type ":" (new installs; others can add it in Replace words).
