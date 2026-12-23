@@ -147,11 +147,15 @@ button.small { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
 .lines > div { display: flex; align-items: baseline; column-gap: 0.25em; }
 .lines .stream { color: var(--stream); font-weight: 600; }
 .lines .batch { color: var(--batch); font-weight: 600; }
-.lines span.vsmall { color: var(--r1); }
-.lines span.small { color: var(--r2); }
-.lines span.medium { color: var(--r3); }
-.lines span.large { color: var(--r4); }
-.lines span.too { color: var(--r5); }
+.lines span.vsmall, .vline span.vsmall { color: var(--r1); }
+.lines span.small, .vline span.small { color: var(--r2); }
+.lines span.medium, .vline span.medium { color: var(--r3); }
+.lines span.large, .vline span.large { color: var(--r4); }
+.lines span.too, .vline span.too { color: var(--r5); }
+/* The line of values under a version name. */
+.vline { display: block; font-size: 0.85rem; }
+.vline span { font-size: inherit; }
+.vline > span { white-space: nowrap; }
 button.link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; }
 .langs { margin: 0.2rem 0 0.2rem 1.25rem; }
 

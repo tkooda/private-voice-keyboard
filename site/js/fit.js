@@ -320,6 +320,26 @@ var Fit = (function () {
     return out;
   }
 
+  // The published WER of each quant and language of a model card
+  // (cardData.transcribe_cpp, the sets read as in werByLang): { <quant>:
+  // { <lang>: WER } }, the quant in lower case; only the quants it lists.
+  function werByQuant(card) {
+    var out = {};
+    var t = card && card.transcribe_cpp;
+    if (!t || typeof t !== 'object') return out;
+    Object.keys(t).forEach(function (k) {
+      var m = /^(wer|cer)_.*_([a-z]{2,3})$/.exec(k);
+      if (!m || !t[k] || typeof t[k] !== 'object') return;
+      Object.keys(t[k]).forEach(function (q) {
+        var v = t[k][q];
+        if (!num(v)) return;
+        var b = out[q.toLowerCase()] = out[q.toLowerCase()] || {};
+        if (!(b[m[2]] <= v)) b[m[2]] = v;
+      });
+    });
+    return out;
+  }
+
   // The estimated WER of a model with params parameters and a file with quant
   // (Fit.quantOf), from refs ({ params, wer } of measured models of the same
   // arch, else of all); 0 without params or refs.
@@ -545,6 +565,7 @@ var Fit = (function () {
     ramText: ramText,
     werOf: werOf,
     werByLang: werByLang,
+    werByQuant: werByQuant,
     estimateWer: estimateWer,
     accuracyEdges: accuracyEdges,
     accuracyLevel: accuracyLevel,

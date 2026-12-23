@@ -90,6 +90,35 @@ test('Labels: smallest, largest, single file, IQ and unknown quant', async () =>
   assert.equal(odd.all[0].versionText, 'model.gguf');
 });
 
+test('Each version row has a line of accuracy, RAM and speed; unknown values are left out', async () => {
+  const p = {
+    id: 'zed/p', tags: ['en'], gguf: { architecture: 'parakeet', total: 1e8 }, downloads: 1,
+    siblings: ['p-Q4_K_M.gguf', 'p-Q8_0.gguf', 'p-F16.gguf'].map((rfilename) => ({ rfilename })),
+    cardData: { transcribe_cpp: { rtf_ryzen_4750u: { cpu: 50 }, wer_fleurs_en: { q8_0: 4.7, q4_k_m: 5.1 } } }
+  };
+  const MIB = 1048576;
+  const tree = [entry('p-Q4_K_M.gguf', 80 * MIB), entry('p-Q8_0.gguf', 110 * MIB), entry('p-F16.gguf', 200 * MIB)];
+  const app = await load(['model.gguf'], tree, '#e=0.4.0&ram=8', { archs: ['parakeet'] }, [], [p]);
+  const m = app.all.find((x) => x.id === 'zed/p');
+  const text = (line) => line.map((x) => x.text).join(' - ');
+  // Before the files load: the default row, with the estimated size.
+  assert.equal(text(m.line), '94.9% - ~' + Fit.sizeText(Fit.memoryOf(m.dlSize)) + ' RAM - 30.0x');
+  app.m = m;
+  app.opened({ target: { open: true } });
+  await tick();
+  assert.equal(text(m.line), '94.9% - ~246 MB RAM - 30.0x');
+  assert.equal(m.line.map((x) => x.cls).join(' '), 'small vsmall vsmall');
+  const row = (q) => text(m.files.find((f) => f.path === 'p-' + q + '.gguf').line);
+  const x = (q) => (30.018 * Fit.estimateSize(1e8, 'p-Q4_K_M.gguf') / Fit.estimateSize(1e8, 'p-' + q + '.gguf')).toFixed(1) + 'x';
+  assert.equal(row('Q8_0'), '95.3% - ~282 MB RAM - ' + x('Q8_0'));
+  // No published WER of F16: the estimate for that quant.
+  assert.match(row('F16'), new RegExp('^\\d+\\.\\d% \\(est\\.\\) - ~390 MB RAM - ' + x('F16').replace('.', '\\.') + '$'));
+  // A file of unknown quant has no size estimate: no RAM; the speed of the card stays.
+  const none = app.all.find((y) => y.id === 'acme/model');
+  assert.equal(none.line.length, 2);
+  assert.match(text(none.line), /^\d+\.\d% \(est\.\) - \d+\.\dx$/);
+});
+
 test('Other sizes picks from its own tree when the tree lacks the file that Download gives', async () => {
   const app = await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [entry('b-Q8_0.gguf', 700), entry('c.gguf', 300)]);
   const m = app.all[0];

@@ -117,6 +117,8 @@
       wer: Fit.werOf(card, m['model-index'], Fit.quantOf(pickFile(ggufs) || '')),
       // The published WER of each language of that file (Fit.werByLang).
       werByLang: Fit.werByLang(card, Fit.quantOf(pickFile(ggufs) || ''), m['model-index']),
+      // The published WER of each quant and language (Fit.werByQuant).
+      werQ: Fit.werByQuant(card),
       // The published speed (Fit.publishedSpeed), 0 when unknown.
       speed: Fit.publishedSpeed(card),
       base: base,
@@ -186,15 +188,45 @@
   // The WER of m in language l ('' = any): the published WER of l, else an
   // estimate from the models of raw that publish one for l (else the
   // estimate of the card). Any language gives the WER of the card (werOf),
-  // else its estimate. { wer, est }.
-  function werIn(m, l, raw) {
-    if (!l) return { wer: m.wer || m.estWer, est: !m.wer };
-    var v = m.werByLang[l];
-    if (v > 0) return { wer: v, est: false };
-    var refs = raw.filter(function (x) { return x.werByLang[l] > 0 && x.params > 0; }).map(function (x) {
+  // else its estimate. With path (a version of m), the published WER of
+  // that quant (any language: English, else the mean of the others), else
+  // the estimate for that quant. { wer, est }.
+  function werIn(m, l, raw, path) {
+    var q = Fit.quantOf(path === undefined ? m.file : path);
+    if (path !== undefined) {
+      var b = (m.werQ || {})[q.toLowerCase()] || {};
+      var vals = Object.keys(b).map(function (k) { return b[k]; });
+      var v = l ? b[l] : b.en || (vals.length ? vals.reduce(function (s, x) { return s + x; }, 0) / vals.length : 0);
+      if (v > 0) return { wer: v, est: false };
+    } else {
+      if (!l) return { wer: m.wer || m.estWer, est: !m.wer };
+      if (m.werByLang[l] > 0) return { wer: m.werByLang[l], est: false };
+    }
+    var refs = !l ? [] : raw.filter(function (x) { return x.werByLang[l] > 0 && x.params > 0; }).map(function (x) {
       return { arch: x.arch, params: x.params, wer: x.werByLang[l] };
     });
-    return { wer: refs.length ? Fit.estimateWer(m.params, Fit.quantOf(m.file), werRefs(refs, m.arch)) : m.estWer, est: true };
+    return { wer: Fit.estimateWer(m.params, q, werRefs(refs.length ? refs : raw, m.arch)), est: true };
+  }
+
+  // The line under the name of a version of m (path, size in bytes; 0 when
+  // unknown): [{ text, cls, key, sep (a separator before it) }] of the accuracy in l (acc, edges as in
+  // setAccuracy), the RAM on a device with ram GB, and the speed in x
+  // speech: that of the card, scaled from its file by the estimated sizes
+  // (the quant cost). Unknown values are left out.
+  function versionLine(m, path, size, l, acc, edges, ram) {
+    var parts = [];
+    var w = acc(m, l, path);
+    var al = Fit.accuracyLevel(w.wer, edges);
+    if (al >= 0) parts.push({ text: Math.max(0, 100 - w.wer).toFixed(1) + '%' + (w.est ? ' (est.)' : ''), cls: Fit.levelClass(al) });
+    var mem = Fit.memoryOf(size);
+    if (mem > 0) parts.push({ text: '~' + Fit.sizeText(mem) + ' RAM', cls: Fit.sizeClass(mem, ram) });
+    var own = Fit.estimateSize(m.params, path);
+    var def = Fit.estimateSize(m.params, m.file);
+    var x = path === m.file ? m.xSpeech : own > 0 && def > 0 ? m.xSpeech * def / own : 0;
+    var sl = Fit.speedLevel(x, m.streaming);
+    if (sl >= 0) parts.push({ text: x.toFixed(1) + 'x', cls: Fit.levelClass(sl) });
+    parts.forEach(function (p, i) { p.key = String(i); p.sep = i > 0; });
+    return parts;
   }
 
   // Shows the published WER of the base model of m in language l (b, from
@@ -311,7 +343,7 @@
           var k = versionKey(n);
           if (have[k]) return;
           have[k] = true;
-          extras.push({ id: m.id, owner: m.id.split('/')[0], path: n, params: m.params || best.params, url: fileUrl(m.id, n) });
+          extras.push({ id: m.id, owner: m.id.split('/')[0], path: n, params: m.params || best.params, url: fileUrl(m.id, n), line: [] });
         });
       });
       return Object.assign({}, best, { extras: extras });
@@ -360,11 +392,12 @@
       loading: false,
       error: '',
       files: [],
+      line: [],
       rec: null
     });
   }
 
-  function loadFiles(m, ram) {
+  function loadFiles(m, ram, done) {
     var key = 'pvk-tree-' + m.id;
     var cached = cacheGet(key);
     var p = Array.isArray(cached) ? Promise.resolve(cached) : fetchJson(HF + '/api/models/' + repoPath(m.id) + '/tree/main?recursive=true').then(function (r) {
@@ -384,7 +417,7 @@
       });
       files.sort(function (a, b) { return a.size - b.size; });
       m.files = files.map(function (f) {
-        return Object.assign({}, f, { text: '', sizeText: Fit.sizeText(f.size), url: fileUrl(m.id, f.path) });
+        return Object.assign({}, f, { text: '', sizeText: Fit.sizeText(f.size), url: fileUrl(m.id, f.path), line: [] });
       });
       // The featured file is the file behind Download, so that its size is
       // that of the download; the tree sorted by size picks one
@@ -409,6 +442,7 @@
         m.ramCls = Fit.sizeClass(Fit.memoryOf(file.size), ram);
         m.ramText = Fit.ramText(m.ramCls, Fit.memoryOf(file.size));
       }
+      if (done) done(m);
     }, function (e) {
       m.error = e.message;
     }).then(function () {
@@ -503,9 +537,9 @@
             self.engineNote = 'Unknown app version. Showing all models; some may not load.';
           }
 
-          var cached = cacheGet('pvk-models-10');
+          var cached = cacheGet('pvk-models-11');
           var list = Array.isArray(cached) ? Promise.resolve(cached) : fetchAll(LIST_URL, []).then(function (items) {
-            cacheSet('pvk-models-10', items);
+            cacheSet('pvk-models-11', items);
             return items;
           });
 
@@ -543,7 +577,7 @@
               // A model without a published WER gets an estimate.
               m.estWer = Fit.estimateWer(m.params, Fit.quantOf(m.file), werRefs(raw, m.arch));
             });
-            var acc = function (m, l) { return werIn(m, l, raw); };
+            var acc = function (m, l, path) { return werIn(m, l, raw, path); };
             // The accuracy edges of a language, from the loadable models that list it.
             var known = {};
             var edges = function (l) {
@@ -632,7 +666,18 @@
             m.accEst = w.est;
             m.accLevel = setAccuracy(m, w.wer, w.est, edges);
             showBase(m, self.lang, edges);
+            self.lines(m);
           });
+        },
+        // The lines under the version names of m (versionLine).
+        lines: function (m) {
+          var self = this;
+          if (!self.acc) return;
+          var edges = self.edges(self.lang);
+          var line = function (path, size) { return versionLine(m, path, size, self.lang, self.acc, edges, self.ram); };
+          m.line = line(m.rec ? m.rec.path : m.file, m.rec ? m.rec.size : m.dlSize);
+          m.files.forEach(function (f) { f.line = line(f.path, f.size); });
+          m.extras.forEach(function (x) { x.line = line(x.path, x.size); });
         },
         // A tap on the Languages value of a card shows or hides its languages.
         toggleLangs: function () { this.m.langsOpen = !this.m.langsOpen; },
@@ -640,7 +685,7 @@
 
         opened: function (e) {
           var m = this.m;
-          if (e.target.open && !m.rec && !m.loading) loadFiles(m, this.ram);
+          if (e.target.open && !m.rec && !m.loading) loadFiles(m, this.ram, this.lines ? this.lines.bind(this) : null);
           if (e.target.open) loadBase(m, this.lang || '', this.edges ? this.edges(this.lang || '') : null);
         }
       };
