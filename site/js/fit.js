@@ -366,11 +366,12 @@ var Fit = (function () {
   var ACC_PUBLISHED = 10;
   var ACC_POOL = 5;
 
-  // The edges [c1, c2, c3, c4] (accuracy, percent) of list ({ wer, est }, the
-  // models of a language), or null for the fixed limits.
+  // The edges [c1, c2, c3, c4] (accuracy, percent) of list ({ wer, est, pub },
+  // the models of a language; an estimate with pub counts as published), or
+  // null for the fixed limits.
   function accuracyEdges(list) {
     var ok = (Array.isArray(list) ? list : []).filter(function (c) { return c && num(c.wer) && 100 - c.wer >= ACC_FLOOR; });
-    var pub = ok.filter(function (c) { return !c.est; });
+    var pub = ok.filter(function (c) { return c.pub || !c.est; });
     var a = (pub.length < ACC_PUBLISHED ? ok : pub).map(function (c) { return 100 - c.wer; }).sort(function (x, y) { return x - y; });
     if (a.length < ACC_POOL) return null;
     var top = 100;

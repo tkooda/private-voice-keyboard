@@ -480,6 +480,9 @@ test('accuracyEdges: relative accuracy classes per language, with guardrails', (
   // Estimates count only when fewer than 10 are published.
   assert.deepEqual(Fit.accuracyEdges(pool([99.1, 99.2]).concat(pool([99.3, 99.5, 99.6, 99.8], true))), [99, 98, 97, 96]);
   assert.deepEqual(Fit.accuracyEdges(pool([91, 92, 93, 94, 95, 96, 97, 98, 99, 99.5]).concat(pool([90, 90], true))), spread);
+  // An estimate anchored to a published quant (pub) counts as published.
+  const anchored = pool([91, 92, 93, 94, 95, 96, 97, 98, 99, 99.5], true).map((c) => ({ ...c, pub: true }));
+  assert.ok(close(Fit.accuracyEdges(anchored.concat(pool([99.6, 99.7, 99.8, 99.9], true))), spread));
   // A small pool falls back to the fixed WER limits (5/8/12/20).
   const small = Fit.accuracyEdges(pool([95, 96, 97, 98]));
   assert.equal(small, null);
