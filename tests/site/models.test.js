@@ -572,3 +572,18 @@ test('Recommended cards follow the language of the app link, else of the browser
   assert.ok(en.recommended.length === 3 && en.recommended.every((r) => r.languages.includes('en')));
   assert.equal(en.recommended[1].langOne, 'English only');
 });
+
+test('A variant the engine cannot load, such as GigaAM v4 (zapformer), is never listed or recommended', async () => {
+  // The compat file of the site, and the tags of the repositories on Hugging Face.
+  const compat = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'compat', 'transcribe-cpp-0.4.0.json'), 'utf8'));
+  const v4 = asr('handy-computer/gigaam-v4-e2e-rnnt-gguf', 50, 2, { arch: 'gigaam', tags: ['gigaam', 'zapformer', 'rnnt', 'base_model:ai-sage/GigaAM-v4'] });
+  const dev = asr('zed/GigaAM-Dev-GGUF', 50, 2, { arch: 'gigaam', tags: ['gigaam', 'gigaam-v4', 'base_model:ai-sage/GigaAM-v4'] });
+  const v3 = asr('zed/gigaam-v3-e2e-rnnt-gguf', 50, 3, { arch: 'gigaam', tags: ['gigaam', 'conformer', 'base_model:ai-sage/GigaAM-v3'] });
+  const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0', compat, [], [v4, dev, v3]);
+  await tick();
+  const ids = app.filtered.map((m) => m.id);
+  assert.ok(!ids.includes(v4.id) && !ids.includes(dev.id));
+  assert.ok(ids.includes(v3.id));
+  assert.ok(!repos(app).includes(v4.id) && !repos(app).includes(dev.id));
+  assert.ok(repos(app).includes(v3.id));
+});

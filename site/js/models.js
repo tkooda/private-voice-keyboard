@@ -109,6 +109,8 @@
       langs: langs,
       streaming: tags.indexOf('streaming') >= 0 || STREAMING_ARCHS.indexOf(arch) >= 0,
       ggufs: ggufs,
+      // The tags, to match the unsupportedTags of the compat file.
+      tags: tags.filter(function (t) { return typeof t === 'string'; }),
       // The published WER of the file behind Download, 0 when unknown.
       wer: Fit.werOf(card, m['model-index'], Fit.quantOf(pickFile(ggufs) || '')),
       // The published WER of each language of that file (Fit.werByLang).
@@ -129,6 +131,7 @@
     return !!m && [m.id, m.author, m.arch, m.license, m.base, m.qbase].every(str) &&
       Number.isFinite(m.params) && Number.isFinite(m.downloads) && Number.isFinite(m.wer) && Number.isFinite(m.speed) &&
       Array.isArray(m.langs) && m.langs.every(str) && Array.isArray(m.ggufs) && m.ggufs.every(str) &&
+      Array.isArray(m.tags) && m.tags.every(str) &&
       !!m.werByLang && typeof m.werByLang === 'object';
   }
 
@@ -464,7 +467,7 @@
               return r.json();
             }).then(function (c) {
               self.compat = c.archs;
-              return c.archs;
+              return c;
             }).catch(function () {
               self.engineNote = 'Unknown app version "' + engine + '". Showing all models; some may not load.';
               return null;
@@ -473,20 +476,24 @@
             self.engineNote = 'Unknown app version. Showing all models; some may not load.';
           }
 
-          var cached = cacheGet('pvk-models-8');
+          var cached = cacheGet('pvk-models-9');
           var list = Array.isArray(cached) ? Promise.resolve(cached) : fetchAll(LIST_URL, []).then(function (items) {
-            cacheSet('pvk-models-8', items);
+            cacheSet('pvk-models-9', items);
             return items;
           });
 
           Promise.all([list, compat]).then(function (r) {
-            var archs = r[1];
+            var archs = r[1] && r[1].archs;
+            // A model of an arch the engine knows can still have a variant it
+            // cannot load, such as GigaAM v4 (the zapformer encoder): the
+            // compat file names the tags of such variants.
+            var noTags = (r[1] && r[1].unsupportedTags) || [];
             var raw = r[0].filter(function (m) {
               return valid(m) && m.ggufs.length > 0 && !NON_ASR.test(m.arch || m.id);
             });
             var items = dedupe(raw).map(decorate);
             items.forEach(function (m) {
-              m.unsupported = !!archs && archs.indexOf(m.arch) < 0;
+              m.unsupported = !!archs && (archs.indexOf(m.arch) < 0 || m.tags.some(function (t) { return noTags.indexOf(t) >= 0; }));
               // The card lines, filter and order use the size estimate (the list has no file sizes).
               var size = Fit.estimateSize(m.params, m.file);
               m.ramCls = Fit.sizeClass(Fit.memoryOf(size), dev.ram);
