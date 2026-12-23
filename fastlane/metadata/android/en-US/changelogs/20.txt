@@ -1,0 +1,1 @@
+- The extra keys on the voice keyboard are no longer cut off at the screen edges.
