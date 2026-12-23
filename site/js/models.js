@@ -391,8 +391,9 @@
   // (the list cards) by Fit.pickLive: the models that list the language and
   // are not unsupported, minus those with a published WER of 100 or more for
   // it. The accuracy is that of the published WER of the language, else of
-  // the WER of the card. A card keeps the note of its repository in pool
-  // (recommended.json), else has none.
+  // the WER of the card. A card shows the note of its repository in pool
+  // (recommended.json) when that entry is for the language ("for", else
+  // languages), else none.
   function liveRecs(items, pool, lang, ram, bench) {
     var l = lang || 'en';
     var cands = items.filter(function (m) {
@@ -407,7 +408,9 @@
       };
     });
     return Fit.pickLive(cands, ram, bench).map(function (c) {
-      var r = (pool || []).filter(function (x) { return x && x.repo === c.m.id; })[0];
+      var r = (pool || []).filter(function (x) {
+        return x && x.repo === c.m.id && [].concat(x.for || x.languages || []).indexOf(l) >= 0;
+      })[0];
       return Object.assign({}, c.m, { repo: c.m.id, note: (r && r.note) || '', url: c.m.fileUrl, languages: c.m.langs, langsOpen: false });
     });
   }

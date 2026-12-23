@@ -492,7 +492,10 @@ const liveList = [
   asr('zed/huge', 50, 3, { total: 2e9 }), asr('zed/bad', 50, 120), asr('zed/whisper', 50, 2, { arch: 'whisper' }),
   { ...asr('zed/de', 50, 2), tags: ['de'] }
 ];
-const liveRec = [{ name: 'S', note: 'Shows text while you speak.', repo: 'handy-computer/s', file: 's-Q4_K_M.gguf', size: 1e8, arch: 'parakeet', streaming: true, languages: ['en'] }];
+const liveRec = [
+  { name: 'S', note: 'Shows text while you speak.', repo: 'handy-computer/s', file: 's-Q4_K_M.gguf', size: 1e8, arch: 'parakeet', streaming: true, languages: ['en'], for: ['en'] },
+  { name: 'M', note: 'Most accurate Russian.', repo: 'zed/m', file: 'm-Q4_K_M.gguf', size: 1e8, arch: 'parakeet', streaming: false, languages: ['en', 'ru'], for: ['ru'] }
+];
 const live = async (hash) => {
   const app = await load(['a-Q4_K_M.gguf'], [], hash, { archs: ['parakeet'] }, liveRec, liveList);
   await tick();
@@ -512,9 +515,10 @@ test('Recommended cards are chosen live from the list: streaming first, then the
   assert.equal(m.accText, 'Very high (97%)');
   assert.match(m.ramText, /^~\d+ MB$/);
   assert.equal(m.url, 'https://huggingface.co/zed/m/resolve/main/m-Q4_K_M.gguf?download=true');
-  // The note comes from recommended.json; a model without one shows none.
+  // The note comes from recommended.json, only when its entry is for the language: M is for Russian only.
   assert.equal(s.note, 'Shows text while you speak.');
   assert.equal(m.note, '');
+  assert.equal(app.recommended[2].note, '');
   assert.equal(s.langsOpen, false);
 });
 
@@ -543,6 +547,14 @@ test('No streaming model meets the bar: the best streaming model is still first;
   const none = await load(['a-Q4_K_M.gguf'], [], '', [], [], slow.slice(1));
   await tick();
   assert.deepEqual(repos(none), ['zed/m', 'zed/f1', 'zed/f2']);
+});
+
+test('Only a model that lists the language covers it; no language data never counts as English', async () => {
+  const none = { ...asr('zed/none', 50, 2), tags: [] };
+  const ru = { ...asr('zed/ru', 50, 2, { streaming: true }), tags: ['ru', 'streaming'] };
+  const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0', [], [], [none, ru, asr('zed/f1', 30, 6)]);
+  await tick();
+  assert.deepEqual(repos(app), ['zed/f1']);
 });
 
 test('Recommended cards follow the language of the app link, else of the browser; the Language filter too', async () => {
