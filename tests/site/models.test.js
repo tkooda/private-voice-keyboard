@@ -207,7 +207,7 @@ test('A direct visit has no device message and no device presets', async () => {
 
 test('A visit from the app presets RAM required to the largest limit under 30% of the device RAM and shows one device message', async () => {
   const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8&bench=42');
-  assert.equal(app.banner, 'Your device has 8 GB RAM, and its CPU score (42) likely needs models that are "Fast" or better.');
+  assert.equal(app.banner, 'Your device has 8 GB RAM, and its CPU score (42) likely needs models that are "Medium" or better.');
   assert.equal(app.memory, '2');
   assert.equal(app.ram, 8);
   assert.equal((await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16')).memory, '4');
@@ -284,8 +284,8 @@ test('A card shows the speed class, and the Model speed filter is at-least', asy
 test('With a device score, the Model speed filter is preset and cards show no per-device speed', async () => {
   const cal = { archs: ['whisper'] };
   const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16&bench=27', cal);
-  assert.equal(app.speed, '1');
-  assert.equal(app.banner, 'Your device has 16 GB RAM, and its CPU score (27) likely needs models that are "Fast" or better.');
+  assert.equal(app.speed, '2');
+  assert.equal(app.banner, 'Your device has 16 GB RAM, and its CPU score (27) likely needs models that are "Medium" or better.');
   assert.equal(app.all[0].speedText, 'Very slow');
   const none = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16', cal);
   assert.equal(none.speed, '');
@@ -509,7 +509,7 @@ const asr = (id, speed, wer, o = {}) => ({
 // F2: Very fast, Fair (7). huge: Very fast, Very high (10), about 2 GB of RAM. bad: WER 120, so it does not cover English.
 // whisper: not in compat. de: German only.
 const liveList = [
-  asr('handy-computer/s', 50, 9, { streaming: true }), asr('zed/m', 15, 3), asr('zed/f1', 30, 6), asr('zed/f2', 50, 15),
+  asr('handy-computer/s', 50, 9, { streaming: true }), asr('zed/m', 20, 3), asr('zed/f1', 30, 6), asr('zed/f2', 50, 15),
   asr('zed/huge', 50, 3, { total: 2e9 }), asr('zed/bad', 50, 120), asr('zed/whisper', 50, 2, { arch: 'whisper' }),
   { ...asr('zed/de', 50, 2), tags: ['de'] }
 ];
@@ -533,7 +533,7 @@ test('Recommended cards are chosen live from the list: streaming first, then the
   assert.equal(s.typeText, 'Streaming');
   // A cache-aware streaming model: 0.6 of the published 30.0x.
   assert.equal(s.speedText, 'Very fast (18.0x speech)');
-  assert.equal(m.speedText, 'Medium (9.0x speech)');
+  assert.equal(m.speedText, 'Medium (12.0x speech)');
   assert.equal(m.accText, 'Very high (97%)');
   assert.match(m.ramText, /^~\d+ MB$/);
   assert.equal(m.url, 'https://huggingface.co/zed/m/resolve/main/m-Q4_K_M.gguf?download=true');
@@ -545,9 +545,9 @@ test('Recommended cards are chosen live from the list: streaming first, then the
 });
 
 test('With device info, the bar is the banner speed and the device RAM; models that miss it fill the last slots', async () => {
-  // 31 needs Fast: M (Medium) is dropped; huge fits 16 GB.
-  assert.deepEqual(repos(await live('#e=0.4.0&ram=16&bench=31')), ['handy-computer/s', 'zed/huge', 'zed/f1']);
-  // 10 needs Very fast and huge is too big for 4 GB: only S and F2 meet the bar; the best of the rest fills.
+  // The bar is Medium or better: huge fits 16 GB.
+  assert.deepEqual(repos(await live('#e=0.4.0&ram=16&bench=31')), ['handy-computer/s', 'zed/huge', 'zed/m']);
+  // At 10 M and F1 are Slow and huge is too big for 4 GB: only S and F2 meet the bar; the best of the rest fills.
   assert.deepEqual(repos(await live('#e=0.4.0&ram=4&bench=10')), ['handy-computer/s', 'zed/f2', 'zed/huge']);
   const app = await live('#e=0.4.0&ram=16&bench=31');
   assert.equal(app.recommended[1].speedText, 'Very fast (34.4x speech)');
@@ -562,13 +562,14 @@ test('Without device info the bar is Medium or better and 1 GB of RAM or less', 
 });
 
 test('No streaming model meets the bar: the best streaming model is still first; none at all gives three others', async () => {
-  const slow = [asr('handy-computer/s', 5, 9, { streaming: true }), asr('zed/m', 15, 3), asr('zed/f1', 30, 6), asr('zed/f2', 50, 15)];
+  const slow = [asr('handy-computer/s', 3, 9, { streaming: true }), asr('zed/m', 15, 3), asr('zed/f1', 30, 6), asr('zed/f2', 50, 15)];
   const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16&bench=31', [], [], slow);
   await tick();
-  assert.deepEqual(repos(app), ['handy-computer/s', 'zed/f1', 'zed/f2']);
+  assert.deepEqual(repos(app), ['handy-computer/s', 'zed/m', 'zed/f1']);
   const none = await load(['a-Q4_K_M.gguf'], [], '', [], [], slow.slice(1));
   await tick();
-  assert.deepEqual(repos(none), ['zed/m', 'zed/f1', 'zed/f2']);
+  // M (9x) is Slow: it misses the bar and fills the last slot.
+  assert.deepEqual(repos(none), ['zed/f1', 'zed/f2', 'zed/m']);
 });
 
 test('Only a model that lists the language covers it; no language data never counts as English', async () => {

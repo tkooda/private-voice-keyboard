@@ -432,7 +432,7 @@
     }).map(function (m) {
       var w = acc(m, l);
       return {
-        m: m, streaming: m.streaming, speedLevel: m.speedLevel, speedNeed: m.speedNeed, ramCls: m.ramCls,
+        m: m, streaming: m.streaming, speedLevel: m.speedLevel, xSpeech: m.xSpeech, ramCls: m.ramCls,
         memBytes: m.memBytes, wer: w.wer, est: w.est, accLevel: Fit.accuracyLevel(w.wer, edges(l)),
         published: !w.est && m.speed > 0
       };
@@ -535,9 +535,8 @@
               extrasText(m, sizes);
               m.versionText = versionText(m.file, size, sizes.concat(m.extras.map(function (x) { return x.size; })));
               var live = Fit.streamFactor(m.streaming, m.id + ' ' + m.base);
-              var need = Fit.benchNeeded(m.params, size, m.arch, m.streaming, m.speed, live);
-              m.speedLevel = Fit.speedLevel(need);
-              m.speedNeed = need ? need.ok : 0;
+              m.xSpeech = Fit.xSpeech(m.params, size, m.arch, m.speed, live, dev.bench);
+              m.speedLevel = Fit.speedLevel(m.xSpeech, m.streaming);
               m.memBytes = Fit.memoryOf(size);
               m.speedText = Fit.speedText(m.speedLevel, m.speed * live, dev.bench);
               m.speedCls = Fit.levelClass(m.speedLevel);

@@ -116,10 +116,10 @@ var Fit = (function () {
     return filter === '' || (num(memory) && memory <= Number(filter) * GIB);
   }
 
-  // Speed scores a model needs, from the app's speed score alone (the CPU
-  // bench number; no test results leave the device), and the published speed
-  // of the model card when there is one (below). The estimated speed on
-  // a device with score bench is
+  // The speed of a model in x speech (audio time / run time), from the app's
+  // speed score alone (the CPU bench number; no test results leave the
+  // device), and the published speed of the model card when there is one
+  // (below). The estimated speed on a device with score bench is
   //   x = SPEED_C * bench / (cost * archCost)
   // x is audio time / run time. cost is the weight count at Q8_0 bits: the
   // estimated file size * 8 / BPW.Q8_0, else the parameter count (taken as
@@ -140,14 +140,8 @@ var Fit = (function () {
   // SPEED_C is the least squares fit in log space of the first three (1.195e8,
   // rounded). AR_COST is the smallest round factor that puts whisper turbo
   // under the app's stop line.
-  // Solved for bench at the app's Medium and Slow speed limits
-  // (ModelTest.speedLevel: streaming Medium from 2x, Slow from 1.3x; batch
-  // 10x and 4x), x gives the score each limit needs. WINDOW widens the
-  // Slow band by 10% on both sides, so a score near a limit rates the
-  // cautious 'likely': the largest fit error above is 8%.
   var SPEED_C = 1.2e8;
   var AR_COST = 4;
-  var WINDOW = 0.1;
   var NON_AR = ['parakeet', 'sensevoice', 'gigaam', 'medasr', 'granite_speech5_ctc', 'granite_speech_nar'];
 
   // Published speed. The official model cards give the measured speed in
@@ -198,32 +192,34 @@ var Fit = (function () {
     return /unified/i.test(name || '') ? STREAM_BUFFERED : STREAM_CACHE_AWARE;
   }
 
-  // {ok, likely}: the lowest speed score for 'ok' and for 'likely', windows
-  // included; null without a published speed (publishedSpeed), a parameter
-  // count and a size. factor (streamFactor, default 1) scales the speed.
-  function benchNeeded(params, size, arch, streaming, speed, factor) {
+  // The speed of a model in x speech: the published speed (publishedSpeed),
+  // else the estimate above, times factor (streamFactor, default 1), times
+  // bench / CAL_BENCH for a known device score bench (else on the
+  // calibration device); 0 without a published speed, a parameter count
+  // and a size.
+  function xSpeech(params, size, arch, speed, factor, bench) {
     var cost = num(size) ? size * 8 / BPW.Q8_0 : num(params) ? params : 0;
-    if (!num(speed) && !cost) return null;
-    var bench1x = (num(speed) ? CAL_BENCH / speed : cost * (NON_AR.indexOf(arch) >= 0 ? 1 : AR_COST) / SPEED_C) / (num(factor) ? factor : 1);
-    return {
-      ok: bench1x * (streaming ? 2 : 10) * (1 + WINDOW),
-      likely: bench1x * (streaming ? 1.3 : 4) * (1 - WINDOW)
-    };
+    var x = num(speed) ? speed : cost ? SPEED_C * CAL_BENCH / (cost * (NON_AR.indexOf(arch) >= 0 ? 1 : AR_COST)) : 0;
+    return x * (num(factor) ? factor : 1) * (num(bench) ? bench / CAL_BENCH : 1);
   }
 
-  // Device-independent speed class of a model, from the score it needs for
-  // 'ok' (benchNeeded(...).ok; a lower need is a faster model). SPEED_LIMITS
-  // are the upper limits of the first four classes; a need at or above the
-  // last limit is 'Very slow'. The app rates a measured speed with the same
-  // words (ModelTest.speedLevel).
-  var SPEED_LIMITS = [12, 25, 50, 100];
+  // Speed classes by x speech, as the app rates a measured speed
+  // (ModelTest.speedLevel): Very fast from 3 times the Medium limit, Fast
+  // from 1.5 times, Medium from the limit, Slow from the Slow limit, each
+  // limit included. Streaming: Medium 2x, Slow 1.3x; batch: 10x and 4x.
+  var STREAMING_MEDIUM = 2;
+  var STREAMING_SLOW = 1.3;
+  var BATCH_MEDIUM = 10;
+  var BATCH_SLOW = 4;
   var SPEED_LABELS = ['Very fast', 'Fast', 'Medium', 'Slow', 'Very slow'];
 
-  // Index of the class in SPEED_LABELS; -1 without a needed score.
-  function speedLevel(need) {
-    if (!need || !num(need.ok)) return -1;
-    for (var i = 0; i < SPEED_LIMITS.length; i++) if (need.ok < SPEED_LIMITS[i]) return i;
-    return SPEED_LIMITS.length;
+  // Index of the class in SPEED_LABELS of a model with speed x (xSpeech);
+  // -1 without a speed.
+  function speedLevel(x, streaming) {
+    if (!num(x)) return -1;
+    var medium = streaming ? STREAMING_MEDIUM : BATCH_MEDIUM;
+    var slow = streaming ? STREAMING_SLOW : BATCH_SLOW;
+    return x >= 3 * medium ? 0 : 2 * x >= 3 * medium ? 1 : x >= medium ? 2 : x >= slow ? 3 : 4;
   }
 
   // The label of a class index, or '' for none.
@@ -231,14 +227,12 @@ var Fit = (function () {
     return SPEED_LABELS[level] || '';
   }
 
-  // The Model speed filter preset for a device with speed score bench: the index of
-  // the slowest class whose upper limit is at most bench, so that class and
-  // the faster ones reach Speed OK; 0 below the first limit; -1 without a score.
+  // The Model speed filter preset for a device with speed score bench: the
+  // slowest class a model needs to be usable there. The classes already
+  // rate the speed on the device (xSpeech), so that is Medium (2), the limit
+  // at which the app rates a speed as keeping up; -1 without a score.
   function speedPreset(bench) {
-    if (!num(bench)) return -1;
-    var n = 0;
-    for (var i = 1; i < SPEED_LIMITS.length; i++) if (SPEED_LIMITS[i] <= bench) n = i;
-    return n;
+    return num(bench) ? 2 : -1;
   }
 
   // Accuracy classes by the word error rate (WER, percent) a model card
@@ -404,19 +398,25 @@ var Fit = (function () {
     return kx && ky ? x - y : kx ? -1 : ky ? 1 : 0;
   }
 
+  // Higher first; unknown values (0 or less) sort after known ones.
+  function desc(x, y) {
+    var kx = x > 0, ky = y > 0;
+    return kx && ky ? y - x : kx ? -1 : ky ? 1 : 0;
+  }
+
   // A speed class of -1 (unknown) sorts last.
   function speedAsc(a, b) {
     return asc(a.speedLevel + 1, b.speedLevel + 1);
   }
 
-  // The comparator of a sort order: 'fastest' (speed class, then the score a
-  // model needs), 'ram' (estimated memory), else best first (more
+  // The comparator of a sort order: 'fastest' (speed class, then the higher
+  // x speech), 'ram' (estimated memory), else best first (more
   // parameters, then lower WER, then faster class, then smaller download). Ties go to the
   // more downloaded model.
   function comparator(order) {
     return function (a, b) {
       var d = 0;
-      if (order === 'fastest') d = speedAsc(a, b) || asc(a.speedNeed, b.speedNeed);
+      if (order === 'fastest') d = speedAsc(a, b) || desc(a.xSpeech, b.xSpeech);
       else if (order === 'ram') d = asc(a.memBytes, b.memBytes);
       else d = (a.params > 0 && b.params > 0 ? b.params - a.params : asc(a.params, b.params)) || asc(a.accWer, b.accWer) || speedAsc(a, b) || asc(a.dlSize, b.dlSize);
       return d || b.downloads - a.downloads;
@@ -441,7 +441,7 @@ var Fit = (function () {
   }
 
   // The recommended models chosen live from cands, the models that cover the
-  // language: { streaming, speedLevel, speedNeed, ramCls, memBytes, accLevel,
+  // language: { streaming, speedLevel, xSpeech, ramCls, memBytes, accLevel,
   // wer (the WER of the language), est (wer is an estimate), published (a
   // published WER and speed) }. Best first:
   // the higher score (liveScore), then the less memory (memBytes), then a
@@ -455,7 +455,7 @@ var Fit = (function () {
   function pickLive(cands, ram, bench) {
     var l = (Array.isArray(cands) ? cands : []).filter(function (c) { return num(c.memBytes); }).sort(function (a, b) {
       return liveScore(b) - liveScore(a) || asc(a.memBytes, b.memBytes) || (a.est ? 1 : 0) - (b.est ? 1 : 0) || asc(a.wer, b.wer) ||
-        speedAsc(a, b) || asc(a.speedNeed, b.speedNeed);
+        speedAsc(a, b) || desc(a.xSpeech, b.xSpeech);
     });
     var pick = function (g, n) {
       var pass = g.filter(function (c) { return meetsBar(c, ram, bench); });
@@ -531,7 +531,7 @@ var Fit = (function () {
     ramFilter: ramFilter,
     publishedSpeed: publishedSpeed,
     streamFactor: streamFactor,
-    benchNeeded: benchNeeded,
+    xSpeech: xSpeech,
     speedLevel: speedLevel,
     speedLabel: speedLabel,
     speedText: speedText,

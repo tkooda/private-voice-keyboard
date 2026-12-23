@@ -45,15 +45,14 @@ test('userLang: the language of the app link, else the first browser language wi
 });
 
 // A candidate of pickLive: speed and accuracy class indexes (0 = best), size class, memory, streaming, WER.
-const cand = (name, speedLevel, accLevel, o = {}) => ({ name, speedLevel, accLevel, speedNeed: (speedLevel + 1) * 10, ramCls: 'small', memBytes: 500 * MIB, streaming: false, wer: accLevel + 3, est: false, ...o });
+const cand = (name, speedLevel, accLevel, o = {}) => ({ name, speedLevel, accLevel, xSpeech: 50 / (speedLevel + 1), ramCls: 'small', memBytes: 500 * MIB, streaming: false, wer: accLevel + 3, est: false, ...o });
 const picked = (cands, ram, bench) => Fit.pickLive(cands, ram, bench).map((c) => c.name);
 
-test('meetsBar: device speed preset and RAM class; without a device Medium or better and at most 1 GB', () => {
+test('meetsBar: Medium or better and the RAM class; without a device at most 1 GB', () => {
   const c = (speedLevel, o) => cand('x', speedLevel, 0, o);
-  assert.equal(Fit.meetsBar(c(1), 16, 31), true);
-  assert.equal(Fit.meetsBar(c(2), 16, 31), false); // 31 needs Fast
+  assert.equal(Fit.meetsBar(c(2), 16, 31), true);
+  assert.equal(Fit.meetsBar(c(3), 16, 31), false);
   assert.equal(Fit.meetsBar(c(0), 4, 10), true);
-  assert.equal(Fit.meetsBar(c(1), 4, 10), false); // 10 needs Very fast
   assert.equal(Fit.meetsBar(c(0, { ramCls: 'too' }), 4, 10), false);
   assert.equal(Fit.meetsBar(c(0, { ramCls: '' }), 4, 10), false);
   assert.equal(Fit.meetsBar(c(-1), 16, 31), false);
@@ -64,7 +63,7 @@ test('meetsBar: device speed preset and RAM class; without a device Medium or be
   assert.equal(Fit.meetsBar(c(2, { memBytes: GIB + 1 }), 0, 0), false);
   assert.equal(Fit.meetsBar(c(2, { memBytes: 0, ramCls: 'too' }), 0, 0), false);
   // One part known: that part from the device, the other part as without a device.
-  assert.equal(Fit.meetsBar(c(2, { ramCls: 'too' }), 0, 31), false);
+  assert.equal(Fit.meetsBar(c(2, { memBytes: GIB + 1, ramCls: 'too' }), 0, 31), false);
   assert.equal(Fit.meetsBar(c(2, { ramCls: 'too' }), 16, 0), false);
   assert.equal(Fit.meetsBar(c(2), 16, 0), true);
 });
@@ -83,7 +82,7 @@ test('pickLive ranks by score, then less RAM, then a published WER, then the low
   assert.deepEqual(picked([cand('a', 1, 1, { wer: 7 }), cand('b', 1, 1, { wer: 6 })], 0, 0), ['b', 'a']);
   assert.deepEqual(picked([cand('est', 1, 1, { wer: 5, est: true }), cand('pub', 1, 1, { wer: 7 })], 0, 0), ['pub', 'est']);
   assert.deepEqual(picked([cand('slow', 2, 0, { wer: 6 }), cand('fast', 0, 2, { wer: 6 })], 0, 0), ['fast', 'slow']);
-  assert.deepEqual(picked([cand('a', 1, 1, { speedNeed: 20 }), cand('b', 1, 1, { speedNeed: 15 })], 0, 0), ['b', 'a']);
+  assert.deepEqual(picked([cand('a', 1, 1, { xSpeech: 16 }), cand('b', 1, 1, { xSpeech: 20 })], 0, 0), ['b', 'a']);
   assert.deepEqual(picked([], 0, 0), []);
   assert.deepEqual(picked(null, 0, 0), []);
 });
@@ -91,8 +90,9 @@ test('pickLive ranks by score, then less RAM, then a published WER, then the low
 test('pickLive: the best streaming model that meets the bar first, then the best of either type', () => {
   const l = [cand('b1', 0, 0), cand('b2', 0, 1), cand('b3', 1, 0), cand('s1', 1, 2, { streaming: true }), cand('s2', 0, 3, { streaming: true })];
   assert.deepEqual(picked(l, 16, 31), ['s1', 'b1', 'b3']);
-  // s1 is too slow for a score of 10: the streaming model that meets the bar is first.
-  assert.deepEqual(picked(l, 4, 10), ['s2', 'b1', 'b2']);
+  // A Slow s1 misses the bar: the streaming model that meets it is first.
+  const slow = l.map((c) => (c.name === 's1' ? cand('s1', 3, 0, { streaming: true }) : c));
+  assert.deepEqual(picked(slow, 4, 10), ['s2', 'b1', 'b3']);
   // No streaming model meets the bar: the best streaming model is still first.
   assert.deepEqual(picked([cand('b1', 0, 0), cand('s', 3, 0, { streaming: true }), cand('b2', 0, 1)], 16, 31), ['s', 'b1', 'b2']);
   // No streaming model at all.
@@ -111,8 +111,10 @@ test('pickLive: models with a published accuracy and speed first; the others fil
 
 test('pickLive: models that miss the bar fill up to three, best first; a slower pick is dropped', () => {
   const l = [cand('s', 0, 1, { streaming: true }), cand('medium', 2, 0), cand('big', 0, 0, { ramCls: 'too' }), cand('ok', 1, 2), cand('slow', 3, 0)];
-  // 31 needs Fast: medium, big and slow miss it; the best of them fill the last slot.
-  assert.deepEqual(picked(l, 16, 31), ['s', 'ok', 'big']);
+  // medium meets the bar (Medium or better); big misses the RAM and slow the speed.
+  assert.deepEqual(picked(l, 16, 31), ['s', 'medium', 'ok']);
+  // With s and ok only meeting it, the best of the others fills the last slot.
+  assert.deepEqual(picked(l.filter((c) => c.name !== 'medium'), 16, 31), ['s', 'ok', 'big']);
   // No device: medium meets the bar (Medium or better), big too (500 MB).
   assert.deepEqual(picked(l, 0, 0), ['s', 'big', 'medium']);
   assert.deepEqual(picked([cand('slow', 4, 4)], 16, 31), ['slow']);
@@ -261,11 +263,11 @@ test('ramFilter keeps models at or under the limit and hides unknown ones only w
 
 test('comparator orders best first, fastest and smallest RAM, unknown last', () => {
   const list = [
-    { id: 'a', params: 0, speedLevel: -1, speedNeed: 0, memBytes: 0, dlSize: 0, downloads: 1 },
-    { id: 'b', params: 2e9, speedLevel: 2, speedNeed: 40, memBytes: 900, dlSize: 700, downloads: 1 },
-    { id: 'c', params: 2e9, speedLevel: 1, speedNeed: 20, memBytes: 800, dlSize: 800, downloads: 1 },
-    { id: 'd', params: 2e9, speedLevel: 1, speedNeed: 15, memBytes: 700, dlSize: 600, downloads: 1 },
-    { id: 'e', params: 5e8, speedLevel: 0, speedNeed: 5, memBytes: 300, dlSize: 200, downloads: 9 }
+    { id: 'a', params: 0, speedLevel: -1, xSpeech: 0, memBytes: 0, dlSize: 0, downloads: 1 },
+    { id: 'b', params: 2e9, speedLevel: 2, xSpeech: 12, memBytes: 900, dlSize: 700, downloads: 1 },
+    { id: 'c', params: 2e9, speedLevel: 1, xSpeech: 16, memBytes: 800, dlSize: 800, downloads: 1 },
+    { id: 'd', params: 2e9, speedLevel: 1, xSpeech: 20, memBytes: 700, dlSize: 600, downloads: 1 },
+    { id: 'e', params: 5e8, speedLevel: 0, xSpeech: 40, memBytes: 300, dlSize: 200, downloads: 9 }
   ];
   const ids = (o) => list.slice().sort(Fit.comparator(o)).map((m) => m.id).join('');
   assert.equal(ids(''), 'dcbea');
@@ -278,14 +280,15 @@ test('showingText', () => {
   assert.equal(Fit.showingText(0, 0), 'Showing 0 of 0');
 });
 
-test('speed classes of the measured models, from the needed score', () => {
+test('speed classes of the measured models, from the estimated x speech', () => {
   const lvl = (params, quant, arch, streaming) =>
-    Fit.speedLabel(Fit.speedLevel(Fit.benchNeeded(params, Fit.estimateSize(params, 'm-' + quant + '.gguf'), arch, streaming)));
-  assert.equal(lvl(1.1e8, 'Q8_0', 'parakeet', false), 'Very fast'); // 10.1
-  assert.equal(lvl(2.3e8, 'Q8_0', 'sensevoice', false), 'Fast'); // 21.1
-  assert.equal(lvl(6.3e8, 'Q4_K_M', 'parakeet', false), 'Medium'); // 43.1
-  assert.equal(lvl(8.1e8, 'Q8_0', 'whisper', false), 'Very slow'); // 297
-  assert.equal(Fit.speedLabel(Fit.speedLevel(Fit.benchNeeded(0, 473 * 1048576, 'parakeet', true))), 'Very fast'); // 8.4
+    Fit.speedLabel(Fit.speedLevel(Fit.xSpeech(params, Fit.estimateSize(params, 'm-' + quant + '.gguf'), arch), streaming));
+  assert.equal(lvl(1.1e8, 'Q8_0', 'parakeet', false), 'Fast'); // 29.5x, measured 27.2x
+  assert.equal(lvl(2.3e8, 'Q8_0', 'sensevoice', false), 'Medium'); // 14.1x, measured 14.4x
+  assert.equal(lvl(6.3e8, 'Q4_K_M', 'parakeet', false), 'Slow'); // 6.9x, measured 7.2x
+  assert.equal(lvl(8.1e8, 'Q8_0', 'whisper', false), 'Very slow'); // 1.0x
+  // nemotron streaming 473 MB: 7.1x offline, 4.3x live.
+  assert.equal(Fit.speedLabel(Fit.speedLevel(Fit.xSpeech(0, 473 * 1048576, 'parakeet', 0, 0.6), true)), 'Fast');
 });
 
 test('publishedSpeed: the cpu speed of the first reference device, mapped to the calibration device', () => {
@@ -303,25 +306,25 @@ test('publishedSpeed: the cpu speed of the first reference device, mapped to the
   assert.equal(Fit.publishedSpeed(null), 0);
 });
 
-test('benchNeeded: a published speed replaces the estimate; the estimate is the fallback', () => {
-  const label = (need) => Fit.speedLabel(Fit.speedLevel(need));
+test('xSpeech: a published speed replaces the estimate; the estimate is the fallback', () => {
+  const label = (x, streaming) => Fit.speedLabel(Fit.speedLevel(x, streaming));
   const speed = (cpu) => Fit.publishedSpeed({ transcribe_cpp: { rtf_ryzen_4750u: { cpu } } });
-  // 27 / 30.0 * 10 * 1.1 = 9.9: Very fast.
-  const need = Fit.benchNeeded(1.1e8, 0, 'parakeet', false, speed(50.03));
-  assert.ok(Math.abs(need.ok - 27 / 30.018 * 11) < 1e-9);
-  assert.ok(Math.abs(need.likely - 27 / 30.018 * 3.6) < 1e-9);
-  assert.equal(label(need), 'Very fast');
-  // cohere-transcribe-2.0-nano (cohere_v2): estimated Very slow, published 18.93x is Medium.
-  assert.equal(label(Fit.benchNeeded(4.56e8, 334728224, 'cohere_v2', false)), 'Very slow');
-  assert.equal(label(Fit.benchNeeded(4.56e8, 334728224, 'cohere_v2', false, speed(18.93))), 'Medium');
-  // moonshine-tiny-ja: estimated Very fast, published 27.02x is Fast.
-  assert.equal(label(Fit.benchNeeded(2.7e7, 35466976, 'moonshine', false, speed(27.02))), 'Fast');
-  // Streaming limits apply to a published speed too.
-  assert.equal(label(Fit.benchNeeded(0, 0, 'parakeet', true, speed(10.59))), 'Very fast');
+  // 50.03 * 0.6 = 30.0x: Very fast.
+  assert.ok(Math.abs(Fit.xSpeech(1.1e8, 0, 'parakeet', speed(50.03)) - 30.018) < 1e-9);
+  assert.equal(label(Fit.xSpeech(1.1e8, 0, 'parakeet', speed(50.03)), false), 'Very fast');
+  // cohere-transcribe-2.0-nano (cohere_v2): estimated 2.6x is Very slow, published 11.4x is Medium.
+  assert.equal(label(Fit.xSpeech(4.56e8, 334728224, 'cohere_v2'), false), 'Very slow');
+  assert.equal(label(Fit.xSpeech(4.56e8, 334728224, 'cohere_v2', speed(18.93)), false), 'Medium');
+  // moonshine-tiny-ja: estimated 24.8x and published 16.2x are Fast.
+  assert.equal(label(Fit.xSpeech(2.7e7, 35466976, 'moonshine', speed(27.02)), false), 'Fast');
+  // Streaming bands apply to a published speed too: 6.4x is Very fast.
+  assert.equal(label(Fit.xSpeech(0, 0, 'parakeet', speed(10.59)), true), 'Very fast');
+  // A known device score scales the speed from the calibration device (27).
+  assert.ok(Math.abs(Fit.xSpeech(0, 0, '', 10, 1, 54) - 20) < 1e-9);
   // A published speed alone is enough; 0 falls back to the estimate.
-  assert.ok(Fit.benchNeeded(0, 0, '', false, 5) !== null);
-  assert.equal(Fit.benchNeeded(0, 0, '', false, 0), null);
-  assert.deepEqual(Fit.benchNeeded(1.1e8, 0, 'parakeet', false, 0), Fit.benchNeeded(1.1e8, 0, 'parakeet', false));
+  assert.equal(Fit.xSpeech(0, 0, '', 5), 5);
+  assert.equal(Fit.xSpeech(0, 0, '', 0), 0);
+  assert.equal(Fit.xSpeech(1.1e8, 0, 'parakeet', 0), Fit.xSpeech(1.1e8, 0, 'parakeet'));
 });
 
 test('streamFactor: live dictation speed of streaming models', () => {
@@ -330,23 +333,25 @@ test('streamFactor: live dictation speed of streaming models', () => {
   const buf = Fit.streamFactor(true, 'handy-computer/nemotron-labs-unified-asr-0.6b-gguf ');
   assert.equal(buf, 0.17);
   assert.equal(Fit.speedText(2, speed * buf, 0), 'Medium (1.3x speech)');
-  assert.ok(Math.abs(Fit.benchNeeded(0, 0, 'parakeet', true, speed, buf).ok - 27 / (speed * 0.17) * 2.2) < 1e-9);
+  assert.ok(Math.abs(Fit.xSpeech(0, 0, 'parakeet', speed, buf) - speed * 0.17) < 1e-9);
   // Cache-aware (nemotron streaming), and any other streaming model: 0.6.
   const ca = Fit.streamFactor(true, 'handy-computer/nemotron-speech-streaming-en-0.6b-gguf nvidia/nemotron-speech-streaming-en-0.6b');
   assert.equal(ca, 0.6);
   assert.equal(Fit.streamFactor(true, 'acme/moonshine-streaming-tiny-gguf'), 0.6);
-  assert.ok(Math.abs(Fit.benchNeeded(0, 0, 'parakeet', true, speed, ca).ok - 27 / (speed * 0.6) * 2.2) < 1e-9);
+  assert.ok(Math.abs(Fit.xSpeech(0, 0, 'parakeet', speed, ca) - speed * 0.6) < 1e-9);
   // The estimate is scaled too.
-  assert.ok(Math.abs(Fit.benchNeeded(6e8, 0, 'parakeet', true, 0, ca).ok - Fit.benchNeeded(6e8, 0, 'parakeet', true).ok / 0.6) < 1e-9);
+  assert.ok(Math.abs(Fit.xSpeech(6e8, 0, 'parakeet', 0, ca) - Fit.xSpeech(6e8, 0, 'parakeet') * 0.6) < 1e-9);
   // A batch model is unchanged, even with "unified" in its name.
   assert.equal(Fit.streamFactor(false, 'acme/parakeet-unified-en-0.6b-gguf'), 1);
-  assert.deepEqual(Fit.benchNeeded(1.1e8, 0, 'parakeet', false, speed, 1), Fit.benchNeeded(1.1e8, 0, 'parakeet', false, speed));
+  assert.equal(Fit.xSpeech(1.1e8, 0, 'parakeet', speed, 1), Fit.xSpeech(1.1e8, 0, 'parakeet', speed));
 });
 
-test('speed class bands on the needed score', () => {
-  const lvl = (ok) => Fit.speedLevel({ ok });
-  assert.deepEqual([0.1, 11.9, 12, 24.9, 25, 49.9, 50, 99.9, 100, 5000].map(lvl), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
-  assert.equal(Fit.speedLevel(null), -1);
+test('speed class bands on x speech, as the app (ModelTest.speedLevel), limits included', () => {
+  const batch = (x) => Fit.speedLevel(x, false);
+  const stream = (x) => Fit.speedLevel(x, true);
+  assert.deepEqual([100, 30, 29.9, 15, 14.9, 10, 9.9, 4, 3.9, 0.1].map(batch), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+  assert.deepEqual([20, 6, 5.9, 3, 2.9, 2, 1.9, 1.3, 1.29, 0.1].map(stream), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+  assert.equal(Fit.speedLevel(0, false), -1);
   assert.equal(Fit.speedLabel(-1), '');
   assert.deepEqual([0, 1, 2, 3, 4].map(Fit.speedLabel), ['Very fast', 'Fast', 'Medium', 'Slow', 'Very slow']);
 });
@@ -364,50 +369,37 @@ test('speed filter has at-least semantics and hides unknown classes only when se
   assert.equal(Fit.levelFilter('3', -1), false);
 });
 
-test('speed preset is the slowest class whose limit the device score reaches', () => {
+test('speed preset is Medium with a device score: the classes already rate the device', () => {
   assert.equal(Fit.speedPreset(0), -1);
-  assert.equal(Fit.speedPreset(5), 0);
-  assert.equal(Fit.speedPreset(12), 0);
-  assert.equal(Fit.speedPreset(24), 0);
-  assert.equal(Fit.speedPreset(25), 1);
-  assert.equal(Fit.speedPreset(27), 1);
-  assert.equal(Fit.speedPreset(49), 1);
-  assert.equal(Fit.speedPreset(50), 2);
-  assert.equal(Fit.speedPreset(99), 2);
-  assert.equal(Fit.speedPreset(100), 3);
-  assert.equal(Fit.speedPreset(9999), 3);
+  assert.equal(Fit.speedPreset(5), 2);
+  assert.equal(Fit.speedPreset(31), 2);
+  assert.equal(Fit.speedPreset(9999), 2);
 });
 
-test('benchNeeded grows with the size and the quantization bits', () => {
-  let last = 0;
+test('xSpeech falls with the size and the quantization bits', () => {
+  let last = Infinity;
   for (const params of [1e7, 1e8, 6e8, 2e9, 8e9]) {
-    const n = Fit.benchNeeded(params, 0, 'whisper', false);
-    assert.ok(n.ok > last && n.likely < n.ok);
-    last = n.ok;
+    const x = Fit.xSpeech(params, 0, 'whisper');
+    assert.ok(x < last);
+    last = x;
   }
-  assert.ok(Fit.benchNeeded(6e8, Fit.estimateSize(6e8, 'a-Q4_K_M.gguf'), 'parakeet', false).ok <
-    Fit.benchNeeded(6e8, Fit.estimateSize(6e8, 'a-F16.gguf'), 'parakeet', false).ok);
+  assert.ok(Fit.xSpeech(6e8, Fit.estimateSize(6e8, 'a-Q4_K_M.gguf'), 'parakeet') >
+    Fit.xSpeech(6e8, Fit.estimateSize(6e8, 'a-F16.gguf'), 'parakeet'));
   // The size, when known, sets the cost; else the parameter count at Q8_0.
-  assert.deepEqual(Fit.benchNeeded(6e8, 0, 'parakeet', false), Fit.benchNeeded(0, 6e8 * 8.7 / 8, 'parakeet', false));
-  assert.equal(Fit.benchNeeded(0, 0, 'parakeet', false), null);
+  assert.ok(Math.abs(Fit.xSpeech(6e8, 0, 'parakeet') - Fit.xSpeech(0, 6e8 * 8.7 / 8, 'parakeet')) < 1e-9);
+  assert.equal(Fit.xSpeech(0, 0, 'parakeet'), 0);
 });
 
-test('benchNeeded treats an unknown arch as autoregressive', () => {
-  const ar = Fit.benchNeeded(6e8, 0, 'whisper', false);
-  assert.deepEqual(Fit.benchNeeded(6e8, 0, 'new_arch', false), ar);
-  assert.deepEqual(Fit.benchNeeded(6e8, 0, '', false), ar);
-  assert.ok(Fit.benchNeeded(6e8, 0, 'parakeet', false).ok < ar.ok);
+test('xSpeech treats an unknown arch as autoregressive', () => {
+  const ar = Fit.xSpeech(6e8, 0, 'whisper');
+  assert.equal(Fit.xSpeech(6e8, 0, 'new_arch'), ar);
+  assert.equal(Fit.xSpeech(6e8, 0, ''), ar);
+  assert.ok(Math.abs(Fit.xSpeech(6e8, 0, 'parakeet') - ar * 4) < 1e-9);
 });
 
-test('benchNeeded limits as the app colors Speed, with a 10% window', () => {
-  // 1.2e9 Q8_0 parameters of parakeet run at bench / 10 x.
-  const batch = Fit.benchNeeded(1.2e9, 0, 'parakeet', false);
-  const stream = Fit.benchNeeded(1.2e9, 0, 'parakeet', true);
-  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ~ ' + b);
-  near(batch.ok, 100 * 1.1); // 10x
-  near(batch.likely, 40 * 0.9); // 4x
-  near(stream.ok, 20 * 1.1); // 2x
-  near(stream.likely, 13 * 0.9); // 1.3x
+test('xSpeech of the estimate: 1.2e9 Q8_0 parakeet parameters run at bench / 10 x', () => {
+  assert.ok(Math.abs(Fit.xSpeech(1.2e9, 0, 'parakeet') - 2.7) < 1e-9);
+  assert.ok(Math.abs(Fit.xSpeech(1.2e9, 0, 'parakeet', 0, 1, 100) - 10) < 1e-9);
 });
 
 test('sizeText uses binary units, as the app', () => {
@@ -419,7 +411,7 @@ test('sizeText uses binary units, as the app', () => {
 
 test('bannerText with and without device data', () => {
   assert.equal(Fit.bannerText(8), 'Your device has 8 GB RAM.');
-  assert.equal(Fit.bannerText(16, 27), 'Your device has 16 GB RAM, and its CPU score (27) likely needs models that are "Fast" or better.');
+  assert.equal(Fit.bannerText(16, 27), 'Your device has 16 GB RAM, and its CPU score (27) likely needs models that are "Medium" or better.');
   assert.equal(Fit.bannerText(0), '');
 });
 
