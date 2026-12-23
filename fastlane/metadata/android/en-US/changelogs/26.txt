@@ -1,0 +1,1 @@
+- Model details open only from the Details link.
