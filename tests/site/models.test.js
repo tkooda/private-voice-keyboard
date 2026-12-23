@@ -606,11 +606,11 @@ test('Without device info the bar is Medium or better and 1 GB of RAM or less', 
   assert.deepEqual(repos(await live('')), ['handy-computer/s', 'zed/m', 'zed/f1']);
 });
 
-test('No streaming model meets the bar: the best streaming model is still first; none at all gives three others', async () => {
+test('No streaming model meets the bar: the three best that meet it; none at all gives three others', async () => {
   const slow = [asr('handy-computer/s', 3, 9, { streaming: true }), asr('zed/m', 15, 3), asr('zed/f1', 30, 6), asr('zed/f2', 50, 15)];
   const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16&bench=31', [], [], slow);
   await tick();
-  assert.deepEqual(repos(app), ['handy-computer/s', 'zed/m', 'zed/f1']);
+  assert.deepEqual(repos(app), ['zed/m', 'zed/f1', 'zed/f2']);
   const none = await load(['a-Q4_K_M.gguf'], [], '', [], [], slow.slice(1));
   await tick();
   // M (9x) is Slow: it misses the bar and fills the last slot.

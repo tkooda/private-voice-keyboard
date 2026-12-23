@@ -68,46 +68,63 @@ test('meetsBar: Medium or better and the RAM class; without a device at most 1 G
   assert.equal(Fit.meetsBar(c(2), 16, 0), true);
 });
 
-test('liveScore: accuracy step plus speed step, 5 to 1 each, 0 when unknown', () => {
-  assert.equal(Fit.liveScore(cand('x', 0, 0)), 10);
-  assert.equal(Fit.liveScore(cand('x', 4, 4)), 2);
-  assert.equal(Fit.liveScore(cand('x', 2, 1)), 7);
-  assert.equal(Fit.liveScore(cand('x', -1, 1)), 4);
+// A candidate of pickLive from real values: accuracy %, x speech, RAM MB.
+const live = (name, acc, x, mb, o = {}) => {
+  const streaming = !!o.streaming;
+  return { name, streaming, wer: 100 - acc, xSpeech: x, memBytes: mb * MIB, speedLevel: Fit.speedLevel(x, streaming), ramCls: 'small', published: true, est: false, ...o };
+};
+
+test('liveScore: 0.6 accuracy from 90%, 0.3 log speed from Slow to Very fast, 0.1 RAM under 1500 MB', () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ~ ' + b);
+  near(Fit.liveScore(live('a', 99, 30, 0.001)), 0.6 * 0.9 + 0.3 + 0.1 * (1 - 0.001 / 1500));
+  near(Fit.liveScore(live('a', 95, 4, 750)), 0.6 * 0.5 + 0 + 0.1 * 0.5);
+  // The speed is on a log scale between the band ends of its type.
+  near(Fit.liveScore(live('a', 90, Math.sqrt(4 * 30), 1500)), 0.3 * 0.5);
+  near(Fit.liveScore(live('s', 90, Math.sqrt(1.3 * 6), 1500, { streaming: true })), 0.3 * 0.5);
+  // Clamped to 0..1; unknown values give 0.
+  near(Fit.liveScore(live('a', 80, 100, 3000)), 0.3);
+  near(Fit.liveScore({ wer: 0, xSpeech: 0, memBytes: 0 }), 0);
 });
 
-test('pickLive ranks by score, then less RAM, then a published WER, then the lower WER, then the faster model', () => {
-  assert.deepEqual(picked([cand('a', 2, 2), cand('b', 0, 2), cand('c', 1, 0)], 0, 0), ['c', 'b', 'a']);
-  // Same score: less RAM wins over a lower WER and a faster model.
-  assert.deepEqual(picked([cand('big', 0, 1, { memBytes: 700 * MIB, wer: 3 }), cand('small', 1, 0, { memBytes: 300 * MIB, wer: 8 })], 0, 0), ['small', 'big']);
-  assert.deepEqual(picked([cand('a', 1, 1, { wer: 7 }), cand('b', 1, 1, { wer: 6 })], 0, 0), ['b', 'a']);
-  assert.deepEqual(picked([cand('est', 1, 1, { wer: 5, est: true }), cand('pub', 1, 1, { wer: 7 })], 0, 0), ['pub', 'est']);
-  assert.deepEqual(picked([cand('slow', 2, 0, { wer: 6 }), cand('fast', 0, 2, { wer: 6 })], 0, 0), ['fast', 'slow']);
-  assert.deepEqual(picked([cand('a', 1, 1, { xSpeech: 16 }), cand('b', 1, 1, { xSpeech: 20 })], 0, 0), ['b', 'a']);
+test('pickLive ranks by score, then less RAM, then the lower WER, then the faster model', () => {
+  assert.deepEqual(picked([live('a', 93, 12, 500), live('b', 97, 12, 500), live('c', 95, 12, 500)], 0, 0), ['b', 'c', 'a']);
+  // Accuracy weighs more than speed: 3 points of accuracy beat 12x vs 30x.
+  assert.deepEqual(picked([live('fast', 94, 30, 500), live('acc', 97, 12, 500)], 0, 0), ['acc', 'fast']);
+  // Ties: less RAM, then lower WER, then faster.
+  // Clamped parts give equal scores (0.3): less RAM, then lower WER, then faster.
+  assert.deepEqual(picked([live('big', 85, 40, 2000), live('small', 80, 40, 1600)], 0, 0), ['small', 'big']);
+  assert.deepEqual(picked([live('a', 80, 40, 1600), live('b', 85, 40, 1600)], 0, 0), ['b', 'a']);
+  assert.deepEqual(picked([live('a', 85, 40, 1600), live('b', 85, 50, 1600)], 0, 0), ['b', 'a']);
   assert.deepEqual(picked([], 0, 0), []);
   assert.deepEqual(picked(null, 0, 0), []);
 });
 
-test('pickLive: the best streaming model that meets the bar first, then the best of either type', () => {
-  const l = [cand('b1', 0, 0), cand('b2', 0, 1), cand('b3', 1, 0), cand('s1', 1, 2, { streaming: true }), cand('s2', 0, 3, { streaming: true })];
-  assert.deepEqual(picked(l, 16, 31), ['s1', 'b1', 'b3']);
-  // A Slow s1 misses the bar: the streaming model that meets it is first.
-  const slow = l.map((c) => (c.name === 's1' ? cand('s1', 3, 0, { streaming: true }) : c));
-  assert.deepEqual(picked(slow, 4, 10), ['s2', 'b1', 'b3']);
-  // No streaming model meets the bar: the best streaming model is still first.
-  assert.deepEqual(picked([cand('b1', 0, 0), cand('s', 3, 0, { streaming: true }), cand('b2', 0, 1)], 16, 31), ['s', 'b1', 'b2']);
-  // No streaming model at all.
-  assert.deepEqual(picked([cand('b1', 0, 0), cand('b2', 0, 1), cand('b3', 1, 1), cand('b4', 0, 2)], 16, 31), ['b1', 'b2', 'b3']);
+test('pickLive: slot 1 is the best streaming model only at 90% or more and over the bar; else the best model', () => {
+  const b1 = live('b1', 97, 30, 500);
+  const b2 = live('b2', 96, 30, 500);
+  // The best streaming model is first even with a lower score.
+  assert.deepEqual(picked([b1, b2, live('s', 92, 6, 500, { streaming: true })], 16, 31), ['s', 'b1', 'b2']);
+  // Under 90%: no streaming slot, the order is by score.
+  assert.deepEqual(picked([b1, b2, live('s', 85, 6, 500, { streaming: true })], 16, 31), ['b1', 'b2', 's']);
+  // Only the best streaming model counts: a worse one at 90% or more does not take the slot.
+  assert.deepEqual(picked([b1, b2, live('s1', 89, 20, 500, { streaming: true }), live('s2', 91, 2, 500, { streaming: true })], 16, 31), ['b1', 'b2', 's1']);
+  // A streaming model under the bar (Slow) does not take the slot.
+  assert.deepEqual(picked([b1, b2, live('s', 99, 1.5, 500, { streaming: true })], 16, 31), ['b1', 'b2', 's']);
 });
 
-test('pickLive: models with a published accuracy and speed first; the others fill the rest after them', () => {
-  const pub = { published: true };
-  // The better estimated models do not displace the published ones.
-  const l = [cand('e1', 0, 0), cand('e2', 0, 0, { streaming: true }), cand('p1', 2, 2, pub), cand('p2', 1, 2, pub), cand('p3', 2, 1, { ...pub, streaming: true }), cand('p4', 3, 3, pub)];
-  assert.deepEqual(picked(l, 0, 0), ['p3', 'p2', 'p1']);
-  // Fewer than three published: the estimated ones fill, streaming first within them.
-  assert.deepEqual(picked([cand('e1', 0, 0), cand('e2', 1, 1, { streaming: true }), cand('p1', 2, 2, pub)], 0, 0), ['p1', 'e2', 'e1']);
-  assert.deepEqual(picked([cand('e1', 0, 0), cand('e2', 0, 1)], 0, 0), ['e1', 'e2']);
+test('pickLive: the floor, then published first; the others fill', () => {
+  const pub = live('pub', 92, 12, 500);
+  // An estimated model never displaces a published one over the bar.
+  assert.deepEqual(picked([live('e', 99, 30, 100, { published: false }), pub], 0, 0), ['pub', 'e']);
+  // Order: published over the bar, others over the bar, published under it, the rest.
+  const l = [live('pu', 99, 5, 100), live('eu', 99, 5, 100, { published: false }), live('eo', 91, 10, 900, { published: false }), pub];
+  assert.deepEqual(picked(l, 0, 0), ['pub', 'eo', 'pu']);
+  // RAM too big misses the bar.
+  assert.deepEqual(picked([live('big', 99, 30, 500, { ramCls: 'too' }), pub], 16, 31), ['pub', 'big']);
 });
+
+
+
 
 test('pickLive: models that miss the bar fill up to three, best first; a slower pick is dropped', () => {
   const l = [cand('s', 0, 1, { streaming: true }), cand('medium', 2, 0), cand('big', 0, 0, { ramCls: 'too' }), cand('ok', 1, 2), cand('slow', 3, 0)];

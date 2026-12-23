@@ -478,41 +478,60 @@ var Fit = (function () {
     return speedOk && ramOk;
   }
 
-  // The score of a live recommended model: the accuracy step plus the speed
-  // step, each 5 (best) to 1 (worst) on the 5-step scales; 0 for unknown.
+  // The score of a live recommended model, 0 to 1: SCORE_W_ACC * the
+  // accuracy (100 - wer) from SCORE_ACC_MIN (0) to 100 (1), plus
+  // SCORE_W_SPEED * the speed (xSpeech) on a log scale from the Slow limit
+  // (0) to the Very fast limit (1) of its type, plus SCORE_W_RAM * the
+  // memory from SCORE_RAM_MB MB (0) to none (1). Each part is clamped to 0..1;
+  // an unknown value gives 0.
+  var SCORE_W_ACC = 0.6;
+  var SCORE_W_SPEED = 0.3;
+  var SCORE_W_RAM = 0.1;
+  var SCORE_ACC_MIN = 90;
+  var SCORE_RAM_MB = 1500;
+
+  function clamp01(v) { return Math.min(1, Math.max(0, v)); }
+
   function liveScore(c) {
-    return (c.accLevel >= 0 ? 5 - c.accLevel : 0) + (c.speedLevel >= 0 ? 5 - c.speedLevel : 0);
+    var acc = num(c.wer) ? clamp01((100 - c.wer - SCORE_ACC_MIN) / (100 - SCORE_ACC_MIN)) : 0;
+    var slow = c.streaming ? STREAMING_SLOW : BATCH_SLOW;
+    var top = 3 * (c.streaming ? STREAMING_MEDIUM : BATCH_MEDIUM);
+    var speed = num(c.xSpeech) ? clamp01(Math.log(c.xSpeech / slow) / Math.log(top / slow)) : 0;
+    var ram = num(c.memBytes) ? clamp01(1 - c.memBytes / MIB / SCORE_RAM_MB) : 0;
+    return SCORE_W_ACC * acc + SCORE_W_SPEED * speed + SCORE_W_RAM * ram;
   }
 
   // The recommended models chosen live from cands, the models that cover the
   // language: { streaming, speedLevel, xSpeech, ramCls, memBytes, accLevel,
   // wer (the WER of the language), est (wer is an estimate), published (a
-  // published WER and speed) }. Best first:
-  // the higher score (liveScore), then the less memory (memBytes), then a
-  // published WER, then the lower WER, then the faster model. The first is
-  // the best streaming model that meets the bar (meetsBar), else the best
-  // streaming model; then the best of the rest that meet the bar; then the
-  // best of the others, up to three. A model of unknown memory is never
-  // picked: the RAM bar cannot check it. The models with a published
-  // accuracy and speed (published) are picked first; when fewer than three
-  // are, the others fill the rest, picked the same way, after them.
+  // published WER and speed) }, up to three. Best first: the higher score
+  // (liveScore), then the less memory, then the lower WER, then the faster
+  // model. The order: the models with a published accuracy and speed
+  // (published) that meet the bar (meetsBar), then the others that meet it,
+  // then the published ones that miss it, then the rest. The first slot
+  // goes to the best streaming model of the first non-empty group that meets
+  // the bar, only when its accuracy is at least SCORE_ACC_MIN; else to the
+  // best model. A model of unknown memory is never picked: the RAM bar cannot
+  // check it.
   function pickLive(cands, ram, bench) {
     var l = (Array.isArray(cands) ? cands : []).filter(function (c) { return num(c.memBytes); }).sort(function (a, b) {
-      return liveScore(b) - liveScore(a) || asc(a.memBytes, b.memBytes) || (a.est ? 1 : 0) - (b.est ? 1 : 0) || asc(a.wer, b.wer) ||
-        speedAsc(a, b) || desc(a.xSpeech, b.xSpeech);
+      return liveScore(b) - liveScore(a) || asc(a.memBytes, b.memBytes) || asc(a.wer, b.wer) || desc(a.xSpeech, b.xSpeech);
     });
-    var pick = function (g, n) {
-      var pass = g.filter(function (c) { return meetsBar(c, ram, bench); });
-      var stream = function (c) { return c.streaming; };
-      var first = pass.filter(stream)[0] || g.filter(stream)[0];
-      var out = first && n > 0 ? [first] : [];
-      pass.concat(g).forEach(function (c) {
-        if (out.length < n && out.indexOf(c) < 0) out.push(c);
-      });
-      return out;
-    };
-    var out = pick(l.filter(function (c) { return c.published; }), 3);
-    return out.concat(pick(l.filter(function (c) { return !c.published; }), 3 - out.length));
+    var bar = function (c) { return meetsBar(c, ram, bench); };
+    var pub = function (c) { return !!c.published; };
+    var groups = [
+      l.filter(function (c) { return pub(c) && bar(c); }),
+      l.filter(function (c) { return !pub(c) && bar(c); }),
+      l.filter(function (c) { return pub(c) && !bar(c); }),
+      l.filter(function (c) { return !pub(c) && !bar(c); })
+    ];
+    var main = groups[0].length ? groups[0] : groups[1];
+    var first = main.filter(function (c) { return c.streaming; })[0];
+    var out = first && num(first.wer) && 100 - first.wer >= SCORE_ACC_MIN ? [first] : [];
+    groups.forEach(function (g) {
+      g.forEach(function (c) { if (out.length < 3 && out.indexOf(c) < 0) out.push(c); });
+    });
+    return out;
   }
 
   // The text of a file size in binary units, as in the app (MB of 2^20 bytes):
