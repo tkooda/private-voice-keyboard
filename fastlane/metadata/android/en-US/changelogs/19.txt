@@ -1,0 +1,2 @@
+- Model pills now stack one per line and show the measured speed, accuracy and RAM.
+- The file size is gone from the model rows.
