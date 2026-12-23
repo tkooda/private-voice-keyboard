@@ -1,0 +1,1 @@
+- Model cards: no blank line under the name, real Details arrows, Delete and Re-test spread apart, and plain Label: value details.
