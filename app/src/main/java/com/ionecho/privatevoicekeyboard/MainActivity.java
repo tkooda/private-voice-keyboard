@@ -143,7 +143,11 @@ public class MainActivity extends AppCompatActivity {
         ModelJobs.detach(this);
         // The Try it box starts empty at each use: clear it when the screen leaves view.
         TextView tryIt = findViewById(android.R.id.content).findViewWithTag("try_it");
-        if (tryIt != null) tryIt.setText("");
+        // Also drop its focus, so the keyboard does not open (and record) on return.
+        if (tryIt != null) {
+            tryIt.setText("");
+            tryIt.clearFocus();
+        }
         super.onStop();
     }
 
