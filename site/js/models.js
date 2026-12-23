@@ -185,16 +185,11 @@
     return same.length ? same : all;
   }
 
-  // The WER of a version of m (path; the file of the card when undefined)
-  // in language l ('' = any): Fit.anchorWer of the published WER of each
-  // quant in l (any language: English, else the mean of the others). A card
-  // without per-quant values anchors its published WER of l (any language:
-  // werOf) to the quant of its file. Without any published WER, an estimate
-  // from the models of raw that publish one for l (else from all measured
-  // models). { wer, est, pub (the WER is published, or anchored to a
-  // published quant of the same model) }.
-  function werIn(m, l, raw, path) {
-    var q = Fit.quantOf(path === undefined ? m.file : path);
+  // The published WER of each quant of m (a list entry; file, its file) in
+  // language l ('' = any: English, else the mean of the others): { <quant,
+  // lower case>: WER }. A card without per-quant values gives its published
+  // WER of l (any language: werOf) for the quant of file.
+  function quantWers(m, l, file) {
     var byQ = {};
     Object.keys(m.werQ || {}).forEach(function (k) {
       var b = m.werQ[k];
@@ -203,7 +198,29 @@
       if (v > 0) byQ[k] = v;
     });
     var pub = l ? m.werByLang[l] : m.wer;
-    if (!Object.keys(byQ).length && pub > 0) byQ[Fit.quantOf(m.file).toLowerCase()] = pub;
+    if (!Object.keys(byQ).length && pub > 0) byQ[Fit.quantOf(file || '').toLowerCase()] = pub;
+    return byQ;
+  }
+
+  // The WER of a version of m (path; the file of the card when undefined)
+  // in language l ('' = any): Fit.anchorWer of the published WER of each
+  // quant of m in l (quantWers). A card without any takes those of the
+  // other repositories of raw with the same arch that quantize the same base
+  // model (qbase, else base), or are that base: the lowest of each quant.
+  // Without any published WER, an estimate from the models of raw that
+  // publish one for l (else from all measured models). { wer, est, pub (the WER is published, or anchored to a
+  // published quant of the same model) }.
+  function werIn(m, l, raw, path) {
+    var q = Fit.quantOf(path === undefined ? m.file : path);
+    var byQ = quantWers(m, l, m.file);
+    var base = (m.qbase || m.base).toLowerCase();
+    if (!Object.keys(byQ).length && base) {
+      raw.forEach(function (x) {
+        if (x.id === m.id || x.arch !== m.arch || ((x.qbase || x.base).toLowerCase() !== base && x.id.toLowerCase() !== base)) return;
+        var b = quantWers(x, l, pickFile(x.ggufs));
+        Object.keys(b).forEach(function (k) { if (!(byQ[k] <= b[k])) byQ[k] = b[k]; });
+      });
+    }
     var a = Fit.anchorWer(byQ, q);
     if (a) return { wer: a.wer, est: a.est, pub: true };
     var refs = !l ? [] : raw.filter(function (x) { return x.werByLang[l] > 0 && x.params > 0; }).map(function (x) {

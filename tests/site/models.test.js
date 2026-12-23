@@ -149,6 +149,30 @@ test('An estimate anchored to a published quant counts as published for the Reco
   assert.deepEqual(repos(app), ['zed/anc', 'zed/mod']);
 });
 
+test('A card without a FLEURS WER of its own takes the one another repository of the same base model publishes', async () => {
+  const q = (id, file, base, wer) => ({
+    id, tags: ['en', 'base_model:quantized:' + base], gguf: { architecture: 'parakeet', total: 6e8 }, downloads: 1,
+    siblings: [{ rfilename: file }], cardData: wer ? { transcribe_cpp: { wer_fleurs_en: wer } } : {}
+  });
+  const app = await load(['model.gguf'], [], '#e=0.4.0', { archs: ['parakeet'] }, [], [
+    q('zed/pub', 'p-Q8_0.gguf', 'org/Base', { q8_0: 5, q4_k_m: 6 }),
+    q('yan/same', 's-Q4_K_M.gguf', 'org/base'), q('yan/near', 'n-Q5_K_M.gguf', 'org/base'),
+    q('yan/other', 'o-Q4_K_M.gguf', 'org/other')
+  ]);
+  const card = (id) => app.all.find((x) => x.id === id);
+  // The same quant: published, not an estimate.
+  assert.equal(card('yan/same').accWer, 6);
+  assert.equal(card('yan/same').accText, 'High (94%)');
+  assert.equal(card('yan/same').accPub, true);
+  // Another quant: anchored to the nearest published one, as published.
+  assert.equal(card('yan/near').accWer, Fit.anchorWer({ q8_0: 5, q4_k_m: 6 }, 'Q5_K_M').wer);
+  assert.equal(card('yan/near').accEst, true);
+  assert.equal(card('yan/near').accPub, true);
+  // Another base model: a modeled estimate.
+  assert.equal(card('yan/other').accPub, false);
+  assert.match(card('yan/other').accText, / \(est\.\)$/);
+});
+
 test('Other sizes picks from its own tree when the tree lacks the file that Download gives', async () => {
   const app = await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [entry('b-Q8_0.gguf', 700), entry('c.gguf', 300)]);
   const m = app.all[0];
