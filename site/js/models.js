@@ -227,6 +227,11 @@
     return [label, quantName(name)].filter(Boolean).join(' - ');
   }
 
+  // The Version text of a file: choiceText, else its file name.
+  function versionText(name, size, sizes) {
+    return choiceText(name, size, sizes) || name.split('/').pop();
+  }
+
   // One entry per model, whatever the owner: the official one, else the one
   // with more downloads, else the first. Copies from other owners give only
   // the versions (quants) that this entry lacks, as extras. Entries
@@ -284,7 +289,7 @@
   function extrasText(m, sizes) {
     var all = sizes.concat(m.extras.map(function (x) { return x.size; }));
     m.extras.forEach(function (x) {
-      x.text = (choiceText(x.path, x.size, all) || x.path.split('/').pop()) + ' - from ' + x.owner;
+      x.text = versionText(x.path, x.size, all) + ' - from ' + x.owner;
     });
   }
 
@@ -356,6 +361,7 @@
       var all = sizes.concat(m.extras.map(function (x) { return x.size; }));
       m.files.forEach(function (f) { f.text = choiceText(f.path, f.size, all); });
       extrasText(m, sizes);
+      if (m.rec) m.versionText = versionText(m.rec.path, m.rec.size, all);
       // A main file gone from the repository: Download gives the featured
       // file of the tree, or nothing.
       if (!file) m.fileUrl = m.rec ? m.rec.url : '';
@@ -426,6 +432,7 @@
                 typeText: r.streaming ? 'Streaming' : 'Batch',
                 typeCls: r.streaming ? 'stream' : 'batch',
                 accText: '',
+                versionText: versionText(r.file, 0, []),
                 langValue: langValue(r.languages),
                 langText: langText(r.languages),
                 langOne: langText(r.languages) ? '' : langValue(r.languages),
@@ -473,7 +480,9 @@
                 x.size = Fit.estimateSize(x.params, x.path);
                 x.sizeText = x.size ? '~' + Fit.sizeText(x.size) : '';
               });
-              extrasText(m, m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); }));
+              var sizes = m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); });
+              extrasText(m, sizes);
+              m.versionText = versionText(m.file, size, sizes.concat(m.extras.map(function (x) { return x.size; })));
               var need = Fit.benchNeeded(m.params, size, m.arch, m.streaming, m.speed);
               m.speedLevel = Fit.speedLevel(need);
               m.speedNeed = need ? need.ok : 0;
@@ -488,6 +497,7 @@
                 var m = raw.filter(function (y) { return y.id === x.repo; })[0];
                 if (!m) return;
                 if (m.speed > 0) x.speedText = Fit.speedText(Fit.speedLevel(Fit.benchNeeded(null, x.size, x.arch, x.streaming, m.speed)), m.speed);
+                x.versionText = versionText(x.file, Fit.estimateSize(m.params, x.file), m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); }));
                 var wer = m.wer;
                 setAccuracy(x, wer || Fit.estimateWer(m.params, Fit.quantOf(x.file), werRefs(raw, x.arch)), !wer);
               });

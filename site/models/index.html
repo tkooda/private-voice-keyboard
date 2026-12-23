@@ -47,6 +47,7 @@
         <div x-show="r.langOne">Languages: <span x-text="r.langOne"></span></div>
         <div x-show="r.langText">Languages: <button type="button" class="link" x-text="r.langValue" :aria-expanded="r.langsOpen" @click="toggleRecLangs"></button></div>
         <p class="muted langs" x-show="r.langsOpen" x-text="r.langText"></p>
+        <div x-show="r.versionText">Version: <span x-text="r.versionText"></span></div>
       </div>
       <p class="note small muted" x-show="r.note" x-text="r.note"></p>
       <details>
@@ -153,6 +154,7 @@
         <div x-show="m.langOne">Languages: <span x-text="m.langOne"></span></div>
         <div x-show="m.langText">Languages: <button type="button" class="link" x-text="m.langValue" :aria-expanded="m.langsOpen" @click="toggleLangs"></button></div>
         <p class="muted langs" x-show="m.langsOpen" x-text="m.langText"></p>
+        <div x-show="m.versionText">Version: <span x-text="m.versionText"></span></div>
       </div>
       <details @toggle="opened">
         <summary>Details</summary>
@@ -164,6 +166,7 @@
       </details>
       <details @toggle="opened" x-show="m.versions">
         <summary>More versions</summary>
+        <div class="file" x-show="m.fileUrl"><span><span x-text="m.versionText"></span> (default)</span><a :href="m.fileUrl" class="button dl btn-small">Download<span x-show="m.sizeText" x-text="m.sizeText"></span></a></div>
         <p class="small" x-show="m.loading">Loading files...</p>
         <template x-for="f in m.files" :key="f.path">
           <div class="file"><span x-text="f.text"></span><a :href="f.url" class="button dl btn-small">Download<span x-show="f.sizeText" x-text="f.sizeText"></span></a></div>

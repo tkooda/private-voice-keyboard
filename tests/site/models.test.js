@@ -60,8 +60,11 @@ test('Other sizes lists the other files, not the file behind Download, each with
   );
   const m = app.all[0];
   assert.equal(m.file, 'a-Q4_K_M.gguf');
+  // The Version line and the default row of More versions, from the estimates.
+  assert.equal(m.versionText, 'Balanced - Q4_K_M');
   await openFiles(app, m);
   assert.equal(m.rec.path, 'a-Q4_K_M.gguf');
+  assert.equal(m.versionText, 'Balanced - Q4_K_M');
   assert.equal(m.files.map((f) => f.path).join(), 'd-Q2_K.gguf,b-Q4_K_M.gguf,c-Q8_0.gguf');
   assert.equal(m.versions, true);
   assert.equal(m.files[0].text, 'Smallest, fastest - Q2_K');
@@ -80,6 +83,11 @@ test('Labels: smallest, largest, single file, IQ and unknown quant', async () =>
   assert.equal(await text([entry('a-Q4_K_M.gguf', 900), entry('b-Q8_0.gguf', 1700)]), 'Most accurate, slowest - Q8_0');
   assert.equal(await text([entry('a-Q4_K_M.gguf', 900), entry('model.gguf', 400)]), 'Smallest, fastest');
   assert.equal(await text([entry('a-Q4_K_M.gguf', 900)]), '');
+  const big = await load(['a-Q4_K_M.gguf', 'b-Q2_K.gguf'], [entry('a-Q4_K_M.gguf', 900), entry('b-Q2_K.gguf', 400)]);
+  await openFiles(big, big.all[0]);
+  assert.equal(big.all[0].versionText, 'Most accurate, slowest - Q4_K_M');
+  const odd = await load(['model.gguf'], [entry('model.gguf', 900)]);
+  assert.equal(odd.all[0].versionText, 'model.gguf');
 });
 
 test('Other sizes picks from its own tree when the tree lacks the file that Download gives', async () => {
@@ -115,6 +123,7 @@ test('A file gone from the repository gives no row, and Download moves to a file
   await openFiles(app, m);
   assert.equal(m.files.length, 0);
   assert.match(m.fileUrl, /\/b-Q8_0\.gguf\?download=true$/);
+  assert.equal(m.versionText, 'Q8_0');
   assert.equal(m.sizeText, Fit.sizeText(700));
   const none = await load(['a-Q4_K_M.gguf'], [entry('x.bin', 5)]);
   await openFiles(none, none.all[0]);
@@ -279,7 +288,7 @@ test('With a device score, the Model speed filter is preset and cards show no pe
   assert.equal(none.speed, '');
 });
 
-test('Recommended cards show Type, Speed and RAM lines; RAM amount when the device RAM is unknown', async () => {
+test('Recommended cards show Type, Speed, RAM and Version lines; RAM amount when the device RAM is unknown', async () => {
   const list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'recommended.json'), 'utf8'));
   const unknown = await load(['a-Q4_K_M.gguf'], [], '', [], list);
   assert.deepEqual(unknown.recommended.map((r) => r.name), ['Nemotron 3.5 Streaming 0.6B', 'Granite Speech 5.0 470M', 'Parakeet TDT 110M']);
@@ -291,6 +300,7 @@ test('Recommended cards show Type, Speed and RAM lines; RAM amount when the devi
   assert.match(n.ramText, /^~\d+ MB$/);
   assert.equal(p.speedText, 'Very fast');
   assert.ok(n.speedText);
+  assert.equal(n.versionText, 'Q4_K_M');
   const known = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8', [], list);
   assert.match(known.recommended[2].ramText, /^Very small \(~\d+ MB\)$/);
 });
