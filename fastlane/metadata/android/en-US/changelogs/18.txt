@@ -1,0 +1,2 @@
+- The mic ring now follows quiet voices too.
+- The voice keyboard is about 20% shorter.
