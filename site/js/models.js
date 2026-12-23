@@ -495,7 +495,7 @@
               m.speedLevel = Fit.speedLevel(need);
               m.speedNeed = need ? need.ok : 0;
               m.memBytes = Fit.memoryOf(size);
-              m.speedText = Fit.speedText(m.speedLevel, m.speed);
+              m.speedText = Fit.speedText(m.speedLevel, m.speed, dev.bench);
               m.speedCls = Fit.levelClass(m.speedLevel);
               // A model without a published WER gets an estimate.
               m.accWer = m.wer || Fit.estimateWer(m.params, Fit.quantOf(m.file), werRefs(raw, m.arch));
@@ -507,7 +507,7 @@
                 if (!m) return;
                 if (m.speed > 0) {
                   var level = Fit.speedLevel(Fit.benchNeeded(null, x.size, x.arch, x.streaming, m.speed));
-                  x.speedText = Fit.speedText(level, m.speed);
+                  x.speedText = Fit.speedText(level, m.speed, dev.bench);
                   x.speedCls = Fit.levelClass(level);
                 }
                 x.versionText = versionText(x.file, Fit.estimateSize(m.params, x.file), m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); }));

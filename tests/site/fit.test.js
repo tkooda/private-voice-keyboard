@@ -363,6 +363,11 @@ test('card line values', () => {
   assert.deepEqual([0, 4, -1].map((l) => Fit.speedText(l)), ['Very fast', 'Very slow', '']);
   assert.equal(Fit.speedText(0, 36.24), 'Very fast (36.2x speech)');
   assert.equal(Fit.speedText(-1, 36.24), '');
+  // A known device score scales the number; none keeps the reference number.
+  assert.equal(Fit.speedText(0, 6.4, 27), 'Very fast (6.4x speech)');
+  assert.equal(Fit.speedText(0, 6.4, 54), 'Very fast (12.8x speech)');
+  assert.equal(Fit.speedText(0, 6.4, 14), 'Very fast (3.3x speech)');
+  assert.equal(Fit.speedText(0, 6.4, 0), 'Very fast (6.4x speech)');
   assert.equal(Fit.ramText('constructor'), '');
   assert.deepEqual([0, 1, 2, 3, 4, -1, 5].map(Fit.levelClass),
     ['vsmall', 'small', 'medium', 'large', 'too', '', '']);

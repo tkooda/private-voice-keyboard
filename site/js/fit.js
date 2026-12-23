@@ -384,9 +384,12 @@ var Fit = (function () {
 
   // The value of the Speed line of a card: the class, with the published
   // speed (publishedSpeed) when there is one: "Very fast (36.2x speech)".
-  function speedText(level, speed) {
+  // A known device score (bench > 0) scales the number from CAL_BENCH.
+  function speedText(level, speed, bench) {
     var label = speedLabel(level);
-    return label && num(speed) ? label + ' (' + speed.toFixed(1) + 'x speech)' : label;
+    if (!label || !num(speed)) return label;
+    var x = bench > 0 ? speed * bench / CAL_BENCH : speed;
+    return label + ' (' + x.toFixed(1) + 'x speech)';
   }
 
   // The color class of a Speed or Accuracy level on the 5-step ramp of the
