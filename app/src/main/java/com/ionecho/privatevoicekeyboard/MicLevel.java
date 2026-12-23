@@ -19,6 +19,23 @@ final class MicLevel {
     /** How long a level counts without a newer one, in ms (the engine sends one every 50 ms). */
     static final long HOLD_MS = 150;
 
+    /** Loudness (dBFS RMS) at which the ring is empty. */
+    static final float MIN_DB = -60f;
+    /** Loudness (dBFS RMS) at which the ring is full. */
+    static final float MAX_DB = -15f;
+
+    /**
+     * The engine level (rms * 6, clamped to 1) on a loudness scale, 0..1.
+     * Linear in rms, speech below about -35 dBFS never crossed FLOOR, so the
+     * ring stayed at rest for a quiet voice or an insensitive mic. On this
+     * scale FLOOR is about -55 dBFS, the endpointer's lowest speech level.
+     */
+    static float fromEngine(float level) {
+        if (!(level > 0f)) return 0f;
+        float db = 20f * (float) Math.log10(level / 6f);
+        return Math.max(0f, Math.min(1f, (db - MIN_DB) / (MAX_DB - MIN_DB)));
+    }
+
     private float input;
     private long inputAt;
     private float smoothed;

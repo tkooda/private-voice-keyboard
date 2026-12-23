@@ -88,4 +88,30 @@ public class MicLevelTest {
         assertFalse(n.step(32));
         assertEquals(0f, n.level(), 0f);
     }
+
+    /** The engine level of a signal at {@code db} dBFS RMS: rms * 6, clamped to 1. */
+    private static float engineLevel(double db) {
+        return (float) Math.min(1.0, 6 * Math.pow(10, db / 20));
+    }
+
+    @Test
+    public void quietSpeechMovesTheRing() {
+        // Speech at -45 dBFS (a quiet voice or an insensitive mic) is far
+        // below rms * 6 = 0.1, but must still lift the ring off its rest.
+        MicLevel m = new MicLevel();
+        for (long t = 0; t < 1000; t += 50) m.set(MicLevel.fromEngine(engineLevel(-45)), t);
+        assertTrue(m.heard());
+        assertTrue(m.shown() > 0.1f);
+    }
+
+    @Test
+    public void engineLevelMapsByLoudness() {
+        // Silence and near-silent hiss rest; loud speech fills the ring.
+        assertEquals(0f, MicLevel.fromEngine(0f), 0f);
+        assertEquals(0f, MicLevel.fromEngine(Float.NaN), 0f);
+        assertTrue(MicLevel.fromEngine(engineLevel(-60)) <= MicLevel.FLOOR);
+        assertTrue(MicLevel.fromEngine(engineLevel(-50)) > MicLevel.FLOOR);
+        assertEquals(1f, MicLevel.fromEngine(1f), 0.02f);
+        assertTrue(MicLevel.fromEngine(engineLevel(-30)) > MicLevel.fromEngine(engineLevel(-40)));
+    }
 }

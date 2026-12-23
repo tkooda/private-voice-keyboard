@@ -50,9 +50,9 @@ public class MicLevelView extends View {
         invalidate();
     }
 
-    /** level: 0..1; on the main thread. */
+    /** level: the engine level, 0..1; on the main thread. */
     public void setLevel(float level) {
-        this.level.set(level, SystemClock.uptimeMillis());
+        this.level.set(MicLevel.fromEngine(level), SystemClock.uptimeMillis());
         invalidate();
     }
 
