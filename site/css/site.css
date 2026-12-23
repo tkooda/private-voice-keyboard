@@ -165,7 +165,7 @@ button.small { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
 .more { margin: 1rem 0; text-align: center; }
 .more button { width: 100%; }
 
-.meta { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: center; margin: 0.3rem 0; }
+.meta { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0.35rem; align-items: center; margin: 0.4rem 0; }
 
 .filters {
   display: grid;
