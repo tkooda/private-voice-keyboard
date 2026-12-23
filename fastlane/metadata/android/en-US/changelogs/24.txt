@@ -1,0 +1,2 @@
+- Wrapped model info lines stay indented after the label.
+- Use and + Import model are blue buttons again.
