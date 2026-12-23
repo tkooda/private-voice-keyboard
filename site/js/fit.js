@@ -374,13 +374,12 @@ var Fit = (function () {
   }
 
   // The value of the RAM line of a card. With the class (known device RAM):
-  // "Small (~717 MB)" or "Large (~1.4 GB)"; else the amount only: "~717 MB";
-  // '' when both are unknown.
+  // "Small (0.9 GB)"; else the amount of memory in bytes: "~922 MB"; '' when
+  // both are unknown.
   function ramText(cls, memory) {
     var label = SIZE_LABELS[CLASSES.indexOf(cls)];
-    var amount = !num(memory) ? '' : '~' + (memory >= GIB ? (memory / GIB).toFixed(1) + ' GB' : Math.round(memory / MIB) + ' MB');
-    if (label) return label + (amount ? ' (' + amount + ')' : '');
-    return amount;
+    if (label) return label + (num(memory) ? ' (' + (memory / GIB).toFixed(1) + ' GB)' : '');
+    return num(memory) ? '~' + sizeText(memory) : '';
   }
 
   // The value of the Speed line of a card: the class, with the published
