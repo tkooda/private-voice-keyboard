@@ -44,47 +44,78 @@ test('userLang: the language of the app link, else the first browser language wi
   assert.equal(Fit.userLang('', undefined), '');
 });
 
-test('recommend: the first three models of the pool that cover the language; English when unknown', () => {
-  const pool = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', 'site', 'recommended.json'), 'utf8'));
-  const names = (lang) => Fit.recommend(pool, lang).map((r) => r.name);
-  const trio = ['Nemotron 3.5 Streaming 0.6B', 'Granite Speech 5.0 470M', 'Parakeet TDT 110M'];
-  assert.deepEqual(names('en'), trio);
-  assert.deepEqual(names(''), trio);
-  const englishOnly = pool.filter((r) => r.languages.join() === 'en').map((r) => r.name);
-  for (const lang of ['zh', 'ja', 'ko', 'yue', 'ru', 'de', 'es', 'fr', 'it', 'pt', 'nl', 'pl', 'uk', 'hi', 'ar', 'tr', 'vi', 'th']) {
-    const got = Fit.recommend(pool, lang);
-    assert.ok(got.length <= 3, lang);
-    for (const r of got) {
-      assert.ok(r.languages.includes(lang), lang + ': ' + r.name);
-      assert.ok(!englishOnly.includes(r.name), lang + ': ' + r.name);
-    }
-  }
-  assert.ok(names('zh').includes('SenseVoice Small'));
-  assert.ok(names('ru').includes('GigaAM v4'));
-  // Non-commercial models are recommended too.
-  assert.equal(Fit.recommend(pool, 'en')[1].repo, 'handy-computer/granite-speech-5.0-470m-turboctc-nc-gguf');
-  assert.deepEqual(names('de'), ['Nemotron Unified 0.6B', 'Parakeet Ultra', 'Whisper Base']);
-  assert.deepEqual(names('es'), ['Nemotron Unified 0.6B', 'Parakeet Ultra', 'Whisper Tiny']);
-  assert.deepEqual(names('ja'), ['Nemotron 3.5 Streaming 0.6B', 'SenseVoice Small', 'Moonshine Tiny Japanese']);
-  // A language with fewer than three ruled picks is filled up to three with the most accurate models that cover it, even when they are Slow or not small.
-  assert.deepEqual(names('hi'), ['Nemotron 3.5 Streaming 0.6B', 'Whisper Large v3 Turbo', 'Qwen3-ASR 0.6B']);
-  assert.deepEqual(names('tr'), ['Nemotron 3.5 Streaming 0.6B', 'Whisper Large v3 Turbo', 'Whisper Medium']);
-  assert.deepEqual(names('ar'), ['Nemotron 3.5 Streaming 0.6B', 'Whisper Large v3 Turbo', 'Whisper Medium']);
-  assert.deepEqual(names('id'), ['Whisper Large v3 Turbo', 'Qwen3-ASR 0.6B', 'Fun-ASR MLT Nano']);
-  for (const lang of ['nl', 'pl', 'ru']) assert.equal(names(lang)[2], 'GigaAM Multilingual v2', lang);
-  const archs = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', 'site', 'compat', 'transcribe-cpp-0.4.0.json'), 'utf8')).archs;
-  for (const r of pool) assert.ok(archs.includes(r.arch), r.name);
-  // Every language of the pool has three picks, except these: no compat model of about 1 GB or less covers them well enough (published WER 100 or more, or none).
-  const short = ['am', 'as', 'bn', 'fil', 'ga', 'gu', 'ka', 'km', 'ky', 'lo', 'ml', 'mn', 'my', 'nb', 'pa', 'sd', 'sn', 'so'];
-  const all = [...new Set(pool.flatMap((r) => r.languages))].filter((l) => l !== 'en');
-  assert.deepEqual(all.filter((l) => Fit.recommend(pool, l).length < 3).sort(), short);
-  for (const l of ['sv', 'th', 'yue', 'ms', 'ca', 'he', 'fi']) assert.equal(Fit.recommend(pool, l).length, 3, l);
-  assert.ok(Fit.recommend(pool, 'de')[0].streaming);
-  // "for" limits a model to some of its languages.
-  assert.ok(!names('ko').includes('SenseVoice Small'));
-  for (const r of pool) for (const l of r.for) assert.ok(r.languages.includes(l), r.name + ': ' + l);
-  assert.deepEqual(names('th'), ['Qwen3-ASR 0.6B', 'Fun-ASR MLT Nano', 'Whisper Large v3']);
-  assert.deepEqual(Fit.recommend(null, 'en'), []);
+// A candidate of pickLive: speed and accuracy class indexes (0 = best), size class, memory, streaming, WER.
+const cand = (name, speedLevel, accLevel, o = {}) => ({ name, speedLevel, accLevel, speedNeed: (speedLevel + 1) * 10, ramCls: 'small', memBytes: 500 * MIB, streaming: false, wer: accLevel + 3, est: false, ...o });
+const picked = (cands, ram, bench) => Fit.pickLive(cands, ram, bench).map((c) => c.name);
+
+test('meetsBar: device speed preset and RAM class; without a device Medium or better and at most 1 GB', () => {
+  const c = (speedLevel, o) => cand('x', speedLevel, 0, o);
+  assert.equal(Fit.meetsBar(c(1), 16, 31), true);
+  assert.equal(Fit.meetsBar(c(2), 16, 31), false); // 31 needs Fast
+  assert.equal(Fit.meetsBar(c(0), 4, 10), true);
+  assert.equal(Fit.meetsBar(c(1), 4, 10), false); // 10 needs Very fast
+  assert.equal(Fit.meetsBar(c(0, { ramCls: 'too' }), 4, 10), false);
+  assert.equal(Fit.meetsBar(c(0, { ramCls: '' }), 4, 10), false);
+  assert.equal(Fit.meetsBar(c(-1), 16, 31), false);
+  // No device: Medium or better, and 1 GB of memory or less.
+  assert.equal(Fit.meetsBar(c(2), 0, 0), true);
+  assert.equal(Fit.meetsBar(c(3), 0, 0), false);
+  assert.equal(Fit.meetsBar(c(2, { memBytes: GIB }), 0, 0), true);
+  assert.equal(Fit.meetsBar(c(2, { memBytes: GIB + 1 }), 0, 0), false);
+  assert.equal(Fit.meetsBar(c(2, { memBytes: 0, ramCls: 'too' }), 0, 0), false);
+  // One part known: that part from the device, the other part as without a device.
+  assert.equal(Fit.meetsBar(c(2, { ramCls: 'too' }), 0, 31), false);
+  assert.equal(Fit.meetsBar(c(2, { ramCls: 'too' }), 16, 0), false);
+  assert.equal(Fit.meetsBar(c(2), 16, 0), true);
+});
+
+test('liveScore: accuracy step plus speed step, 5 to 1 each, 0 when unknown', () => {
+  assert.equal(Fit.liveScore(cand('x', 0, 0)), 10);
+  assert.equal(Fit.liveScore(cand('x', 4, 4)), 2);
+  assert.equal(Fit.liveScore(cand('x', 2, 1)), 7);
+  assert.equal(Fit.liveScore(cand('x', -1, 1)), 4);
+});
+
+test('pickLive ranks by score, then less RAM, then a published WER, then the lower WER, then the faster model', () => {
+  assert.deepEqual(picked([cand('a', 2, 2), cand('b', 0, 2), cand('c', 1, 0)], 0, 0), ['c', 'b', 'a']);
+  // Same score: less RAM wins over a lower WER and a faster model.
+  assert.deepEqual(picked([cand('big', 0, 1, { memBytes: 700 * MIB, wer: 3 }), cand('small', 1, 0, { memBytes: 300 * MIB, wer: 8 })], 0, 0), ['small', 'big']);
+  assert.deepEqual(picked([cand('unknown', 0, 1, { memBytes: 0 }), cand('known', 1, 0, { memBytes: 900 * MIB })], 16, 0), ['known', 'unknown']);
+  assert.deepEqual(picked([cand('a', 1, 1, { wer: 7 }), cand('b', 1, 1, { wer: 6 })], 0, 0), ['b', 'a']);
+  assert.deepEqual(picked([cand('est', 1, 1, { wer: 5, est: true }), cand('pub', 1, 1, { wer: 7 })], 0, 0), ['pub', 'est']);
+  assert.deepEqual(picked([cand('slow', 2, 0, { wer: 6 }), cand('fast', 0, 2, { wer: 6 })], 0, 0), ['fast', 'slow']);
+  assert.deepEqual(picked([cand('a', 1, 1, { speedNeed: 20 }), cand('b', 1, 1, { speedNeed: 15 })], 0, 0), ['b', 'a']);
+  assert.deepEqual(picked([], 0, 0), []);
+  assert.deepEqual(picked(null, 0, 0), []);
+});
+
+test('pickLive: the best streaming model that meets the bar first, then the best of either type', () => {
+  const l = [cand('b1', 0, 0), cand('b2', 0, 1), cand('b3', 1, 0), cand('s1', 1, 2, { streaming: true }), cand('s2', 0, 3, { streaming: true })];
+  assert.deepEqual(picked(l, 16, 31), ['s1', 'b1', 'b3']);
+  // s1 is too slow for a score of 10: the streaming model that meets the bar is first.
+  assert.deepEqual(picked(l, 4, 10), ['s2', 'b1', 'b2']);
+  // No streaming model meets the bar: the best streaming model is still first.
+  assert.deepEqual(picked([cand('b1', 0, 0), cand('s', 3, 0, { streaming: true }), cand('b2', 0, 1)], 16, 31), ['s', 'b1', 'b2']);
+  // No streaming model at all.
+  assert.deepEqual(picked([cand('b1', 0, 0), cand('b2', 0, 1), cand('b3', 1, 1), cand('b4', 0, 2)], 16, 31), ['b1', 'b2', 'b3']);
+});
+
+test('pickLive: models that miss the bar fill up to three, best first; a slower pick is dropped', () => {
+  const l = [cand('s', 0, 1, { streaming: true }), cand('medium', 2, 0), cand('big', 0, 0, { ramCls: 'too' }), cand('ok', 1, 2), cand('slow', 3, 0)];
+  // 31 needs Fast: medium, big and slow miss it; the best of them fill the last slot.
+  assert.deepEqual(picked(l, 16, 31), ['s', 'ok', 'big']);
+  // No device: medium meets the bar (Medium or better), big too (500 MB).
+  assert.deepEqual(picked(l, 0, 0), ['s', 'big', 'medium']);
+  assert.deepEqual(picked([cand('slow', 4, 4)], 16, 31), ['slow']);
+});
+
+test('werByLang: the published WER of each language, of the quant when listed, else the lowest', () => {
+  const card = { transcribe_cpp: { wer_fleurs_en: { q8_0: 6, q4_k_m: 7 }, wer_ls_en: { q8_0: 3 }, cer_fleurs_ja: { q8_0: 9 }, wer_fleurs_am: { q8_0: 146 }, rtf_m4: { cpu: 5 } } };
+  assert.deepEqual(Fit.werByLang(card, 'Q4_K_M'), { en: 3, ja: 9, am: 146 });
+  assert.deepEqual(Fit.werByLang({ transcribe_cpp: { wer_fleurs_en: { q8_0: 6, q4_k_m: 7 } } }, 'Q4_K_M'), { en: 7 });
+  assert.deepEqual(Fit.werByLang({ transcribe_cpp: { wer_fleurs_en: { q8_0: 6, q4_k_m: 7 } } }, ''), { en: 6 });
+  assert.deepEqual(Fit.werByLang(null, ''), {});
+  assert.deepEqual(Fit.werByLang({}, ''), {});
 });
 
 test('parseHash ignores garbage', () => {

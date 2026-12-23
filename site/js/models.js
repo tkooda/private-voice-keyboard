@@ -111,6 +111,8 @@
       ggufs: ggufs,
       // The published WER of the file behind Download, 0 when unknown.
       wer: Fit.werOf(card, m['model-index'], Fit.quantOf(pickFile(ggufs) || '')),
+      // The published WER of each language of that file (Fit.werByLang).
+      werByLang: Fit.werByLang(card, Fit.quantOf(pickFile(ggufs) || '')),
       // The published speed (Fit.publishedSpeed), 0 when unknown.
       speed: Fit.publishedSpeed(card),
       base: base,
@@ -126,7 +128,8 @@
     var str = function (s) { return typeof s === 'string'; };
     return !!m && [m.id, m.author, m.arch, m.license, m.base, m.qbase].every(str) &&
       Number.isFinite(m.params) && Number.isFinite(m.downloads) && Number.isFinite(m.wer) && Number.isFinite(m.speed) &&
-      Array.isArray(m.langs) && m.langs.every(str) && Array.isArray(m.ggufs) && m.ggufs.every(str);
+      Array.isArray(m.langs) && m.langs.every(str) && Array.isArray(m.ggufs) && m.ggufs.every(str) &&
+      !!m.werByLang && typeof m.werByLang === 'object';
   }
 
   function paramsText(n) {
@@ -383,6 +386,32 @@
     });
   }
 
+  // The recommended cards in the language lang ('' = English) for a device
+  // with ram GB and speed score bench (0 = unknown), chosen live from items
+  // (the list cards) by Fit.pickLive: the models that list the language and
+  // are not unsupported, minus those with a published WER of 100 or more for
+  // it. The accuracy is that of the published WER of the language, else of
+  // the WER of the card. A card keeps the note of its repository in pool
+  // (recommended.json), else has none.
+  function liveRecs(items, pool, lang, ram, bench) {
+    var l = lang || 'en';
+    var cands = items.filter(function (m) {
+      var v = m.werByLang[l];
+      return !m.unsupported && m.langs.indexOf(l) >= 0 && !(Number.isFinite(v) && v >= 100);
+    }).map(function (m) {
+      var v = m.werByLang[l];
+      var wer = Number.isFinite(v) && v > 0 ? v : 0;
+      return {
+        m: m, streaming: m.streaming, speedLevel: m.speedLevel, speedNeed: m.speedNeed, ramCls: m.ramCls,
+        memBytes: m.memBytes, wer: wer || m.accWer, est: !wer, accLevel: Fit.accuracyLevel(wer || m.accWer)
+      };
+    });
+    return Fit.pickLive(cands, ram, bench).map(function (c) {
+      var r = (pool || []).filter(function (x) { return x && x.repo === c.m.id; })[0];
+      return Object.assign({}, c.m, { repo: c.m.id, note: (r && r.note) || '', url: c.m.fileUrl, languages: c.m.langs, langsOpen: false });
+    });
+  }
+
   document.addEventListener('alpine:init', function () {
     window.Alpine.data('models', function () {
       return {
@@ -422,31 +451,8 @@
           self.lang = lang === null ? user : lang;
           self.banner = Fit.bannerText(dev.ram, dev.bench);
           if (dev.bench > 0) self.speed = String(Fit.speedPreset(dev.bench));
-          var recs = fetch('/recommended.json').then(function (r) { return r.json(); }).then(function (list) {
-            self.recommended = Fit.recommend(list, user).map(function (r) {
-              var cls = Fit.sizeClass(Fit.memoryOf(r.size), dev.ram);
-              var speed = Fit.speedLevel(Fit.benchNeeded(null, r.size, r.arch, r.streaming));
-              return Object.assign({}, r, {
-                url: fileUrl(r.repo, r.file),
-                familyText: familyText(r.arch),
-                pageUrl: HF + '/' + repoPath(r.repo),
-                sizeText: Fit.sizeText(r.size),
-                ramText: Fit.ramText(cls, Fit.memoryOf(r.size)),
-                ramCls: cls,
-                speedText: Fit.speedText(speed),
-                speedCls: Fit.levelClass(speed),
-                typeText: r.streaming ? 'Streaming' : 'Batch',
-                typeCls: r.streaming ? 'stream' : 'batch',
-                accText: '',
-                accCls: '',
-                versionText: versionText(r.file, 0, []),
-                langValue: langValue(r.languages),
-                langText: langText(r.languages),
-                langOne: langText(r.languages) ? '' : langValue(r.languages),
-                langsOpen: false
-              });
-            });
-          }).catch(function () { /* list below still works */ });
+          // recommended.json gives only the notes of the recommended cards.
+          var recs = fetch('/recommended.json').then(function (r) { return r.json(); }).catch(function () { return []; });
 
           var compat = Promise.resolve(null);
           if (/^[a-z0-9][a-z0-9.-]{0,63}$/.test(engine)) {
@@ -464,9 +470,9 @@
             self.engineNote = 'Unknown app version. Showing all models; some may not load.';
           }
 
-          var cached = cacheGet('pvk-models-7');
+          var cached = cacheGet('pvk-models-8');
           var list = Array.isArray(cached) ? Promise.resolve(cached) : fetchAll(LIST_URL, []).then(function (items) {
-            cacheSet('pvk-models-7', items);
+            cacheSet('pvk-models-8', items);
             return items;
           });
 
@@ -501,19 +507,8 @@
               m.accWer = m.wer || Fit.estimateWer(m.params, Fit.quantOf(m.file), werRefs(raw, m.arch));
               m.accLevel = setAccuracy(m, m.accWer, !m.wer);
             });
-            recs.then(function () {
-              self.recommended.forEach(function (x) {
-                var m = raw.filter(function (y) { return y.id === x.repo; })[0];
-                if (!m) return;
-                if (m.speed > 0) {
-                  var level = Fit.speedLevel(Fit.benchNeeded(null, x.size, x.arch, x.streaming, m.speed));
-                  x.speedText = Fit.speedText(level, m.speed, dev.bench);
-                  x.speedCls = Fit.levelClass(level);
-                }
-                x.versionText = versionText(x.file, Fit.estimateSize(m.params, x.file), m.ggufs.map(function (n) { return Fit.estimateSize(m.params, n); }));
-                var wer = m.wer;
-                setAccuracy(x, wer || Fit.estimateWer(m.params, Fit.quantOf(x.file), werRefs(raw, x.arch)), !wer);
-              });
+            recs.then(function (pool) {
+              self.recommended = liveRecs(items, pool, user, dev.ram, dev.bench);
             });
             var counts = {};
             items.forEach(function (m) {

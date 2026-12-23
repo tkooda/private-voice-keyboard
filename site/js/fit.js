@@ -60,18 +60,6 @@ var Fit = (function () {
     return [appLang].concat(browserLangs || []).map(primaryLang).filter(Boolean)[0] || '';
   }
 
-  // The recommended models for a language ('' = unknown, taken as English):
-  // the first three of the pool (in file order) recommended for it (in "for",
-  // else in languages) whose languages include it.
-  function recommend(pool, lang) {
-    var l = lang || 'en';
-    return (Array.isArray(pool) ? pool : []).filter(function (r) {
-      var picks = r && Array.isArray(r.for) ? r.for : r && r.languages;
-      return !!r && Array.isArray(r.languages) && r.languages.indexOf(l) >= 0 &&
-        Array.isArray(picks) && picks.indexOf(l) >= 0;
-    }).slice(0, 3);
-  }
-
   // The engine name of the compat files, or '' for a bad version.
   function engineName(e) {
     return typeof e === 'string' && VERSION.test(e) ? 'transcribe-cpp-' + e : '';
@@ -293,6 +281,22 @@ var Fit = (function () {
     return lowest(en) || mean(other) || mean(cer);
   }
 
+  // The published WER of each language of a model card (cardData.transcribe_cpp,
+  // read as in werOf) for a file with quant: { <lang>: WER }, the lowest of
+  // the sets of a language; {} when the card has none.
+  function werByLang(card, quant) {
+    var out = {};
+    var t = card && card.transcribe_cpp;
+    if (!t || typeof t !== 'object') return out;
+    var q = String(quant || '').toLowerCase();
+    Object.keys(t).forEach(function (k) {
+      var m = /^(wer|cer)_.*_([a-z]{2,3})$/.exec(k);
+      var v = m ? (t[k] && num(t[k][q]) ? t[k][q] : lowest(wers(t[k]))) : 0;
+      if (v && !(out[m[2]] <= v)) out[m[2]] = v;
+    });
+    return out;
+  }
+
   // The estimated WER of a model with params parameters and a file with quant
   // (Fit.quantOf), from refs ({ params, wer } of measured models of the same
   // arch, else of all); 0 without params or refs.
@@ -353,6 +357,46 @@ var Fit = (function () {
     };
   }
 
+  // The bar of a live recommended model: with a device speed score (bench),
+  // a speed class of speedPreset(bench) or better, else Medium or better; with a
+  // device RAM (GB), a known size class that is not 'too', else an estimated
+  // memory of at most 1 GB.
+  function meetsBar(c, ram, bench) {
+    var top = num(bench) ? speedPreset(bench) : 2;
+    var speedOk = c.speedLevel >= 0 && c.speedLevel <= top;
+    var ramOk = num(ram) ? !!c.ramCls && c.ramCls !== 'too' : num(c.memBytes) && c.memBytes <= GIB;
+    return speedOk && ramOk;
+  }
+
+  // The score of a live recommended model: the accuracy step plus the speed
+  // step, each 5 (best) to 1 (worst) on the 5-step scales; 0 for unknown.
+  function liveScore(c) {
+    return (c.accLevel >= 0 ? 5 - c.accLevel : 0) + (c.speedLevel >= 0 ? 5 - c.speedLevel : 0);
+  }
+
+  // The recommended models chosen live from cands, the models that cover the
+  // language: { streaming, speedLevel, speedNeed, ramCls, memBytes, accLevel,
+  // wer (the WER of the language), est (wer is an estimate) }. Best first:
+  // the higher score (liveScore), then the less memory (memBytes), then a
+  // published WER, then the lower WER, then the faster model. The first is
+  // the best streaming model that meets the bar (meetsBar), else the best
+  // streaming model; then the best of the rest that meet the bar; then the
+  // best of the others, up to three.
+  function pickLive(cands, ram, bench) {
+    var l = (Array.isArray(cands) ? cands : []).slice().sort(function (a, b) {
+      return liveScore(b) - liveScore(a) || asc(a.memBytes, b.memBytes) || (a.est ? 1 : 0) - (b.est ? 1 : 0) || asc(a.wer, b.wer) ||
+        speedAsc(a, b) || asc(a.speedNeed, b.speedNeed);
+    });
+    var pass = l.filter(function (c) { return meetsBar(c, ram, bench); });
+    var stream = function (c) { return c.streaming; };
+    var first = pass.filter(stream)[0] || l.filter(stream)[0];
+    var out = first ? [first] : [];
+    pass.concat(l).forEach(function (c) {
+      if (out.length < 3 && out.indexOf(c) < 0) out.push(c);
+    });
+    return out;
+  }
+
   // The text of a file size in binary units, as in the app (MB of 2^20 bytes):
   // "473 MB", "1.40 GB".
   function sizeText(bytes) {
@@ -401,7 +445,9 @@ var Fit = (function () {
   return {
     parseHash: parseHash,
     userLang: userLang,
-    recommend: recommend,
+    meetsBar: meetsBar,
+    liveScore: liveScore,
+    pickLive: pickLive,
     engineName: engineName,
     quantOf: quantOf,
     estimateSize: estimateSize,
@@ -423,6 +469,7 @@ var Fit = (function () {
     bannerText: bannerText,
     ramText: ramText,
     werOf: werOf,
+    werByLang: werByLang,
     estimateWer: estimateWer,
     accuracyLevel: accuracyLevel,
     accuracyText: accuracyText

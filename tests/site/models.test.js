@@ -291,25 +291,6 @@ test('With a device score, the Model speed filter is preset and cards show no pe
   assert.equal(none.speed, '');
 });
 
-test('Recommended cards show Type, Speed, RAM and Version lines; RAM amount when the device RAM is unknown', async () => {
-  const list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'recommended.json'), 'utf8'));
-  const unknown = await load(['a-Q4_K_M.gguf'], [], '', [], list);
-  assert.deepEqual(unknown.recommended.map((r) => r.name), ['Nemotron 3.5 Streaming 0.6B', 'Granite Speech 5.0 470M', 'Parakeet TDT 110M']);
-  const [n, s, p] = unknown.recommended;
-  assert.equal(n.typeText, 'Streaming');
-  assert.equal(n.typeCls, 'stream');
-  assert.equal(s.typeText, 'Batch');
-  assert.equal(s.typeCls, 'batch');
-  assert.match(n.ramText, /^~\d+ MB$/);
-  assert.equal(p.speedText, 'Very fast');
-  assert.equal(p.speedCls, 'vsmall');
-  assert.ok(n.speedText);
-  assert.equal(n.versionText, 'Q4_K_M');
-  const known = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=8', [], list);
-  assert.match(known.recommended[2].ramText, /^Very small \(~\d+ MB\)$/);
-  assert.equal(known.recommended[2].ramCls, 'vsmall');
-});
-
 const copy = (id, downloads, file = 'm-Q4_K_M.gguf', total = 6e8) => ({
   id,
   tags: ['license:mit'],
@@ -481,38 +462,9 @@ test('A tap on a Languages value with a list shows and hides the languages; a si
   assert.equal(x.langsOpen, false);
 });
 
-test('Recommended cards follow the language of the app link, else of the browser; the Language filter too', async () => {
-  const list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'recommended.json'), 'utf8'));
-  const repo = (id, langs) => ({ id, tags: langs, gguf: { architecture: 'whisper', total: 3e8 }, siblings: [{ rfilename: id.split('/')[1] + '-Q4_K_M.gguf' }], downloads: 1 });
-  const extra = [repo('acme/zh', ['zh']), repo('acme/de', ['de']), repo('acme/en', ['en'])];
-  const run = (hash, nav) => load(['a-Q4_K_M.gguf'], [], hash, [], list, extra, 'acme/model', nav);
-  const zh = await run('', { languages: ['zh-CN', 'en'], language: 'zh-CN' });
-  const names = zh.recommended.map((r) => r.name);
-  assert.ok(names.includes('SenseVoice Small'));
-  for (const r of zh.recommended) assert.ok(r.languages.includes('zh'), r.name);
-  assert.equal(zh.lang, 'zh');
-  const sv = zh.recommended.filter((r) => r.name === 'SenseVoice Small')[0];
-  assert.equal(sv.langValue, '5');
-  const de = await run('#e=0.4.0&lang=de', { languages: ['zh-CN'] });
-  assert.equal(de.lang, 'de');
-  assert.ok(de.recommended.every((r) => r.languages.includes('de')));
-  const en = await run('', { languages: ['en-US'] });
-  assert.equal(en.recommended[1].langValue, 'English only');
-  // A language no model lists gives the English filter.
-  assert.equal((await run('', { languages: ['th'] })).lang, 'en');
-});
-
-test('Recommended cards get the accuracy of their repository in the list', async () => {
-  const rec = [{ name: 'R', note: '', repo: 'acme/model', file: 'a-Q4_K_M.gguf', size: 4e8, arch: 'whisper', streaming: false, languages: ['en'] }];
-  const app = await load(['a-Q4_K_M.gguf'], [], '', [], rec, [{ ...copy('zed/x', 1, 'z-Q8_0.gguf'), cardData: { transcribe_cpp: { wer_fleurs_en: { q8_0: 9 } } } }]);
-  await tick();
-  assert.match(app.recommended[0].accText, /^[A-Z][a-z ]+ \(est\.\)$/);
-});
-
 test('A published speed sets the speed class of a card and of its recommended card', async () => {
   const fast = { ...copy('zed/x', 1, 'z-Q8_0.gguf'), cardData: { transcribe_cpp: { rtf_ryzen_4750u: { cpu: 50 } } } };
-  const rec = [{ name: 'R', note: '', repo: 'zed/x', file: 'z-Q8_0.gguf', size: 7e8, arch: 'whisper', streaming: false, languages: ['en'] }];
-  const app = await load(['a-Q4_K_M.gguf'], [], '', [], rec, [fast]);
+  const app = await load(['a-Q4_K_M.gguf'], [], '', [], [], [{ ...fast, tags: ['en'] }]);
   await tick();
   const m = app.all.filter((x) => x.id === 'zed/x')[0];
   assert.equal(m.speed, 30);
@@ -521,4 +473,90 @@ test('A published speed sets the speed class of a card and of its recommended ca
   assert.equal(app.recommended[0].speedCls, 'vsmall');
   // Without a published speed the estimate stays: 6e8 whisper is Very slow.
   assert.equal(app.all.filter((x) => x.id === 'acme/model')[0].speedText, 'Very slow');
+});
+
+// A parakeet model in the list: speed = published cpu speed of the reference device, wer = published English WER.
+const asr = (id, speed, wer, o = {}) => ({
+  id,
+  tags: ['en'].concat(o.streaming ? ['streaming'] : [], o.tags || []),
+  gguf: { architecture: o.arch || 'parakeet', total: o.total || 1e8 },
+  siblings: [{ rfilename: id.split('/')[1] + '-Q4_K_M.gguf' }],
+  cardData: { transcribe_cpp: { rtf_ryzen_4750u: { cpu: speed }, wer_fleurs_en: { q4_k_m: wer } } },
+  downloads: 1
+});
+// S: streaming, Very fast, Medium accuracy (score 8). M: Medium speed, Very high (8). F1: Fast, High (8).
+// F2: Very fast, Fair (7). huge: Very fast, Very high (10), about 2 GB of RAM. bad: WER 120, so it does not cover English.
+// whisper: not in compat. de: German only.
+const liveList = [
+  asr('handy-computer/s', 50, 9, { streaming: true }), asr('zed/m', 15, 3), asr('zed/f1', 30, 6), asr('zed/f2', 50, 15),
+  asr('zed/huge', 50, 3, { total: 2e9 }), asr('zed/bad', 50, 120), asr('zed/whisper', 50, 2, { arch: 'whisper' }),
+  { ...asr('zed/de', 50, 2), tags: ['de'] }
+];
+const liveRec = [{ name: 'S', note: 'Shows text while you speak.', repo: 'handy-computer/s', file: 's-Q4_K_M.gguf', size: 1e8, arch: 'parakeet', streaming: true, languages: ['en'] }];
+const live = async (hash) => {
+  const app = await load(['a-Q4_K_M.gguf'], [], hash, { archs: ['parakeet'] }, liveRec, liveList);
+  await tick();
+  return app;
+};
+const repos = (app) => app.recommended.map((r) => r.repo);
+
+test('Recommended cards are chosen live from the list: streaming first, then the best score; the look of the list cards', async () => {
+  const app = await live('#e=0.4.0');
+  assert.deepEqual(repos(app), ['handy-computer/s', 'zed/m', 'zed/f1']);
+  const [s, m] = app.recommended;
+  const card = app.all.find((x) => x.id === 'zed/m');
+  for (const k of ['name', 'sizeText', 'typeText', 'typeCls', 'speedText', 'speedCls', 'accText', 'accCls', 'ramText', 'ramCls', 'versionText', 'langOne', 'langText', 'familyText', 'pageUrl']) assert.equal(m[k], card[k], k);
+  assert.equal(s.typeText, 'Streaming');
+  assert.equal(s.speedText, 'Very fast (30.0x speech)');
+  assert.equal(m.speedText, 'Medium (9.0x speech)');
+  assert.equal(m.accText, 'Very high (97%)');
+  assert.match(m.ramText, /^~\d+ MB$/);
+  assert.equal(m.url, 'https://huggingface.co/zed/m/resolve/main/m-Q4_K_M.gguf?download=true');
+  // The note comes from recommended.json; a model without one shows none.
+  assert.equal(s.note, 'Shows text while you speak.');
+  assert.equal(m.note, '');
+  assert.equal(s.langsOpen, false);
+});
+
+test('With device info, the bar is the banner speed and the device RAM; models that miss it fill the last slots', async () => {
+  // 31 needs Fast: M (Medium) is dropped; huge fits 16 GB.
+  assert.deepEqual(repos(await live('#e=0.4.0&ram=16&bench=31')), ['handy-computer/s', 'zed/huge', 'zed/f1']);
+  // 10 needs Very fast and huge is too big for 4 GB: only S and F2 meet the bar; the best of the rest fills.
+  assert.deepEqual(repos(await live('#e=0.4.0&ram=4&bench=10')), ['handy-computer/s', 'zed/f2', 'zed/huge']);
+  const app = await live('#e=0.4.0&ram=16&bench=31');
+  assert.equal(app.recommended[1].speedText, 'Very fast (34.4x speech)');
+  assert.match(app.recommended[1].ramText, /^Medium \(~[\d.]+ GB\)$/);
+});
+
+test('Without device info the bar is Medium or better and 1 GB of RAM or less', async () => {
+  // huge has the best score but needs more than 1 GB; F2 meets the bar but scores less.
+  assert.deepEqual(repos(await live('#e=0.4.0')), ['handy-computer/s', 'zed/m', 'zed/f1']);
+  // Without an app version every arch counts (compat unknown).
+  assert.deepEqual(repos(await live('')), ['handy-computer/s', 'zed/whisper', 'zed/m']);
+});
+
+test('No streaming model meets the bar: the best streaming model is still first; none at all gives three others', async () => {
+  const slow = [asr('handy-computer/s', 5, 9, { streaming: true }), asr('zed/m', 15, 3), asr('zed/f1', 30, 6), asr('zed/f2', 50, 15)];
+  const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16&bench=31', [], [], slow);
+  await tick();
+  assert.deepEqual(repos(app), ['handy-computer/s', 'zed/f1', 'zed/f2']);
+  const none = await load(['a-Q4_K_M.gguf'], [], '', [], [], slow.slice(1));
+  await tick();
+  assert.deepEqual(repos(none), ['zed/m', 'zed/f1', 'zed/f2']);
+});
+
+test('Recommended cards follow the language of the app link, else of the browser; the Language filter too', async () => {
+  const run = (hash, nav) => load(['a-Q4_K_M.gguf'], [], hash, [], [], liveList, 'acme/model', nav);
+  const de = await run('#e=0.4.0&lang=de', { languages: ['zh-CN'] });
+  await tick();
+  assert.equal(de.lang, 'de');
+  assert.deepEqual(repos(de), ['zed/de']);
+  const br = await run('', { languages: ['de-DE'], language: 'de-DE' });
+  await tick();
+  assert.deepEqual(repos(br), ['zed/de']);
+  assert.equal(br.lang, 'de');
+  const en = await run('', { languages: ['en-US'] });
+  await tick();
+  assert.ok(en.recommended.length === 3 && en.recommended.every((r) => r.languages.includes('en')));
+  assert.equal(en.recommended[1].langOne, 'English only');
 });
