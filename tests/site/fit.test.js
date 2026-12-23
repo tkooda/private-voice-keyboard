@@ -140,17 +140,21 @@ test('pickLive: models that miss the bar fill up to three, best first; a slower 
   assert.deepEqual(picked([cand('unknown', 0, 0, { memBytes: 0 })], 0, 0), []);
 });
 
-test('werByLang: the published WER of each language, of the quant when listed, else the lowest', () => {
-  const card = { transcribe_cpp: { wer_fleurs_en: { q8_0: 6, q4_k_m: 7 }, wer_ls_en: { q8_0: 3 }, cer_fleurs_ja: { q8_0: 9 }, wer_fleurs_am: { q8_0: 146 }, rtf_m4: { cpu: 5 } } };
-  assert.deepEqual(Fit.werByLang(card, 'Q4_K_M'), { en: 3, ja: 9, am: 146 });
+test('werByLang: the published FLEURS WER of each language, of the quant when listed, else the lowest', () => {
+  const card = { transcribe_cpp: { wer_fleurs_en: { q8_0: 6, q4_k_m: 7 }, wer_ls_en: { q8_0: 3 }, wer_librispeech_test_en: { q4_k_m: 1.7 }, cer_fleurs_ja: { q8_0: 9 }, wer_fleurs_am: { q8_0: 146 }, cer_fleurs_zh_opencc_zh: { q8_0: 8 }, rtf_m4: { cpu: 5 } } };
+  // Other sets than FLEURS never count.
+  assert.deepEqual(Fit.werByLang(card, 'Q4_K_M'), { en: 7, ja: 9, am: 146, zh: 8 });
+  assert.deepEqual(Fit.werByQuant(card), { q8_0: { en: 6, ja: 9, am: 146, zh: 8 }, q4_k_m: { en: 7 } });
   assert.deepEqual(Fit.werByLang({ transcribe_cpp: { wer_fleurs_en: { q8_0: 6, q4_k_m: 7 } } }, 'Q4_K_M'), { en: 7 });
   assert.deepEqual(Fit.werByLang({ transcribe_cpp: { wer_fleurs_en: { q8_0: 6, q4_k_m: 7 } } }, ''), { en: 6 });
   assert.deepEqual(Fit.werByLang(null, ''), {});
   assert.deepEqual(Fit.werByLang({}, ''), {});
-  // model-index results whose language is known count too.
+  // FLEURS results of model-index whose language is known count too.
   const index = [{ results: [
-    { dataset: { name: 'LibriSpeech', args: { language: 'en' } }, metrics: [{ type: 'wer', value: 2.4 }] },
-    { dataset: { config: 'de_de' }, metrics: [{ type: 'WER', value: 5 }] },
+    { dataset: { name: 'LibriSpeech', args: { language: 'en' } }, metrics: [{ type: 'wer', value: 1.4 }] },
+    { dataset: { name: 'FLEURS', args: { language: 'en' } }, metrics: [{ type: 'wer', value: 2.4 }] },
+    { dataset: { type: 'google/fleurs', config: 'de_de' }, metrics: [{ type: 'WER', value: 5 }] },
+    { dataset: { config: 'fr_fr' }, metrics: [{ type: 'WER', value: 4 }] },
     { dataset: { name: 'Other' }, metrics: [{ type: 'wer', value: 9 }] }
   ] }];
   assert.deepEqual(Fit.werByLang({ transcribe_cpp: { wer_fleurs_en: { q8_0: 3 } } }, '', index), { en: 2.4, de: 5 });
@@ -502,19 +506,19 @@ test('werOf: per-quant English WER of transcribe_cpp, else the lowest; else the 
   assert.equal(Fit.werOf({ transcribe_cpp: { wer_fleurs_en: 'x' } }, 'bad', ''), 0);
 });
 
-test('werOf: lowest English WER of model-index, else the mean of the others', () => {
+test('werOf: lowest English FLEURS WER of model-index, else the mean of the others; other sets never count', () => {
   const index = [{ results: [
     { dataset: { name: 'LibriSpeech (other)', args: { language: 'en' } }, metrics: [{ type: 'wer', value: 5.2 }] },
     { dataset: { name: 'LibriSpeech (clean)', args: { language: 'en' } }, metrics: [{ type: 'wer', value: 2.4 }, { type: 'cer', value: 1 }] },
     { dataset: { name: 'MLS', config: 'de' }, metrics: [{ type: 'wer', value: 9 }] }
   ] }];
-  assert.equal(Fit.werOf(null, index, ''), 2.4);
+  assert.equal(Fit.werOf(null, index, ''), 0);
+  assert.equal(Fit.werOf({ transcribe_cpp: { wer_librispeech_test_en: { q8_0: 1.7 } } }, null, ''), 0);
   const named = [{ results: [{ dataset: { name: 'FLEURS (English)', config: 'en_us' }, metrics: [{ type: 'wer', value: 7.91 }] },
     { dataset: { name: 'FLEURS (Spanish)', config: 'es_419' }, metrics: [{ type: 'wer', value: 4.11 }] }] }];
   assert.equal(Fit.werOf(null, named, ''), 7.91);
-  assert.equal(Fit.werOf(null, [{ results: [{ dataset: { config: 'de' }, metrics: [{ type: 'WER', value: 4 }, { type: 'wer', value: 6 }] }] }], ''), 5);
-  // The card values come first in the list of English values.
-  assert.equal(Fit.werOf({ transcribe_cpp: { wer_fleurs_en: { q8_0: 3 } } }, index, ''), 2.4);
+  assert.equal(Fit.werOf(null, [{ results: [{ dataset: { type: 'google/fleurs', config: 'de' }, metrics: [{ type: 'WER', value: 4 }, { type: 'wer', value: 6 }] }] }], ''), 5);
+  assert.equal(Fit.werOf({ transcribe_cpp: { wer_fleurs_en: { q8_0: 3 } } }, index, ''), 3);
 });
 
 test('anchorWer: published per quant, else anchored to the nearest published quant', () => {

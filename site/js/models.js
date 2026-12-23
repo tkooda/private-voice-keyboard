@@ -248,7 +248,7 @@
   function loadBase(m, l, edges) {
     if (!m.accEst || m.accPub || !m.base || m.baseLoaded) return;
     m.baseLoaded = true;
-    var key = 'pvk-base-' + m.base;
+    var key = 'pvk-base-2-' + m.base;
     var cached = cacheGet(key);
     var p = cached && typeof cached === 'object' && cached.by ? Promise.resolve(cached) :
       fetchJson(HF + '/api/models/' + repoPath(m.base) + '?expand%5B%5D=cardData&expand%5B%5D=model-index').then(function (r) {
@@ -541,9 +541,9 @@
             self.engineNote = 'Unknown app version. Showing all models; some may not load.';
           }
 
-          var cached = cacheGet('pvk-models-11');
+          var cached = cacheGet('pvk-models-12');
           var list = Array.isArray(cached) ? Promise.resolve(cached) : fetchAll(LIST_URL, []).then(function (items) {
-            cacheSet('pvk-models-11', items);
+            cacheSet('pvk-models-12', items);
             return items;
           });
 

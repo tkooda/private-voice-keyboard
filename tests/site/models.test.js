@@ -492,7 +492,9 @@ test('Opening a card without a published WER shows the WER of its base model in 
   let make;
   const repo = { id: 'acme/model', tags: [], gguf: { architecture: 'whisper', total: 6e8 }, siblings: [{ rfilename: 'a-Q4_K_M.gguf' }],
     downloads: 1, cardData: { base_model: ['org/base'] } };
-  const index = [{ results: [{ dataset: { name: 'LibriSpeech', args: { language: 'en' } }, metrics: [{ type: 'wer', value: 3 }] }] }];
+  // Only the FLEURS WER of the base model counts, not the lower LibriSpeech one.
+  const index = [{ results: [{ dataset: { name: 'LibriSpeech', args: { language: 'en' } }, metrics: [{ type: 'wer', value: 1.7 }] },
+    { dataset: { name: 'FLEURS', type: 'google/fleurs', config: 'en_us' }, metrics: [{ type: 'wer', value: 3 }] }] }];
   vm.runInNewContext(SOURCE, {
     Fit, URLSearchParams,
     location: { hash: '', search: '?lang=' },

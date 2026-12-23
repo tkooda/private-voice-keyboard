@@ -257,6 +257,16 @@ var Fit = (function () {
   function lowest(l) { return l.length ? Math.min.apply(null, l) : 0; }
   function mean(l) { return l.length ? l.reduce(function (a, b) { return a + b; }, 0) / l.length : 0; }
 
+  // Only FLEURS counts as a published WER, per language: the other sets (such
+  // as LibriSpeech test-clean) give WER that do not compare with it. FLEURS_KEY
+  // matches a key wer_<set>_<lang> (or cer_) of cardData.transcribe_cpp whose
+  // set is fleurs; fleurs() tells a model-index dataset of FLEURS (name, type
+  // or config), such as google/fleurs.
+  var FLEURS_KEY = /^(wer|cer)_fleurs(?:_.*)?_([a-z]{2,3})$/;
+  function fleurs(d) {
+    return /fleurs/i.test([d.name, d.type, d.config].join(' '));
+  }
+
   // The published WER of a model card (the API cardData and model-index) for
   // a file with quant (Fit.quantOf, or ''): the lowest English WER, else the
   // mean of the WER of the other languages; 0 when the card has none.
@@ -271,7 +281,7 @@ var Fit = (function () {
     if (t && typeof t === 'object') {
       var q = String(quant || '').toLowerCase();
       Object.keys(t).forEach(function (k) {
-        var m = /^(wer|cer)_.*_([a-z]{2,3})$/.exec(k);
+        var m = FLEURS_KEY.exec(k);
         if (!m) return;
         var v = t[k] && num(t[k][q]) ? t[k][q] : lowest(wers(t[k]));
         if (!v) return;
@@ -282,6 +292,7 @@ var Fit = (function () {
     (Array.isArray(index) ? index : []).forEach(function (entry) {
       ((entry && entry.results) || []).forEach(function (r) {
         var d = (r && r.dataset) || {};
+        if (!fleurs(d)) return;
         var isEn = (d.args && d.args.language === 'en') || /^en([_-]|$)/i.test(d.config || '') || /english/i.test(d.name || '');
         ((r && r.metrics) || []).forEach(function (mt) {
           if (mt && /^wer$/i.test(mt.type || '') && num(mt.value)) (isEn ? en : other).push(mt.value);
@@ -302,13 +313,14 @@ var Fit = (function () {
     if (t && typeof t === 'object') {
       var q = String(quant || '').toLowerCase();
       Object.keys(t).forEach(function (k) {
-        var m = /^(wer|cer)_.*_([a-z]{2,3})$/.exec(k);
+        var m = FLEURS_KEY.exec(k);
         if (m) add(m[2], t[k] && num(t[k][q]) ? t[k][q] : lowest(wers(t[k])));
       });
     }
     (Array.isArray(index) ? index : []).forEach(function (entry) {
       ((entry && entry.results) || []).forEach(function (r) {
         var d = (r && r.dataset) || {};
+        if (!fleurs(d)) return;
         var a = d.args && typeof d.args.language === 'string' ? d.args.language.toLowerCase() : '';
         var c = /^([a-z]{2,3})([_-]|$)/i.exec(d.config || '');
         var l = /^[a-z]{2,3}$/.test(a) ? a : c ? c[1].toLowerCase() : /english/i.test(d.name || '') ? 'en' : '';
@@ -328,7 +340,7 @@ var Fit = (function () {
     var t = card && card.transcribe_cpp;
     if (!t || typeof t !== 'object') return out;
     Object.keys(t).forEach(function (k) {
-      var m = /^(wer|cer)_.*_([a-z]{2,3})$/.exec(k);
+      var m = FLEURS_KEY.exec(k);
       if (!m || !t[k] || typeof t[k] !== 'object') return;
       Object.keys(t[k]).forEach(function (q) {
         var v = t[k][q];
