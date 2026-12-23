@@ -318,7 +318,7 @@ var Fit = (function () {
   function accuracyText(level, est, wer) {
     var label = ACCURACY_LABELS[level];
     if (!label) return '';
-    return label + (est ? ' (est.)' : num(wer) ? ' (' + Math.round(100 - wer) + '%)' : '');
+    return label + (est ? ' (est.)' : num(wer) ? ' (' + Math.max(0, Math.round(100 - wer)) + '%)' : '');
   }
 
   // Model speed filter: filter is '' (any) or a class index as text; a model
