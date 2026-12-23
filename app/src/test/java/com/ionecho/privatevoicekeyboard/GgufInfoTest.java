@@ -118,6 +118,24 @@ public class GgufInfoTest {
     }
 
     @Test
+    public void variantAndMinSize() {
+        // stt.variant names the variant; the data starts at the next multiple of 32.
+        byte[] b = header(3, 1, 1).kv("stt.variant", 8).str("gigaam-v4-e2e-rnnt").tensor("w", 0, 4).get();
+        GgufInfo info = read(b);
+        assertEquals("gigaam-v4-e2e-rnnt", info.variant);
+        assertEquals("", info.architecture);
+        assertEquals((b.length + 31) / 32 * 32 + 1, info.minSize);
+        // general.alignment moves the data start; the last tensor offset adds to it.
+        b = header(3, 2, 1).kv("general.alignment", 4).u32(64)
+                .tensor("a", 0, 4).str("b").u32(1).u64(4).u32(0).u64(16).get();
+        info = read(b);
+        assertEquals("", info.variant);
+        assertEquals((b.length + 63) / 64 * 64 + 16 + 1, info.minSize);
+        // An alignment that is not a power of 2 is not a model.
+        assertNull(read(header(3, 1, 1).kv("general.alignment", 4).u32(48).tensor("w", 0, 4).get()));
+    }
+
+    @Test
     public void missingKeysAreEmpty() {
         GgufInfo info = read(header(3, 1, 0).tensor("w", 1, 10, 20).get());
         assertNotNull(info);

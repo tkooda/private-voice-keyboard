@@ -854,11 +854,14 @@ public class MainActivity extends AppCompatActivity {
                         percent, false);
             } else if (phase == ModelJobs.FAILED) {
                 setStatus(row, ModelJobs.importError(this), "", -1, true);
+                setReason(row, ModelJobs.importReason());
+                return;
             } else if (phase != ModelJobs.NONE) {
                 showTesting(row, ModelJobs.importRun());
             } else {
                 setStatus(row, null, "", -1, false);
             }
+            setReason(row, null);
             return;
         }
         File file = (File) row.getTag();
@@ -869,6 +872,14 @@ public class MainActivity extends AppCompatActivity {
         } else {
             setStatus(row, note != 0 ? getString(note) : null, "", -1, true);
         }
+        setReason(row, run == null && note == R.string.model_cant_load ? ModelJobs.reason(file.getName()) : null);
+    }
+
+    /** The reason under "Can't load this model" in a row; none when null. */
+    private void setReason(View row, String reason) {
+        TextView line = row.findViewById(R.id.txt_model_reason);
+        line.setVisibility(reason != null ? View.VISIBLE : View.GONE);
+        line.setText(reason);
     }
 
     /** "Testing model...", the seconds left and the progress; null: the test waits to start. */

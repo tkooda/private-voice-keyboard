@@ -56,6 +56,8 @@ final class ModelJobs {
     private static MainActivity tester;
     /** The red note of a model row by model file name: a test that could not run or failed. */
     private static final Map<String, Integer> notes = new HashMap<>();
+    /** The reason under the note "Can't load this model" by model file name. */
+    private static final Map<String, String> reasons = new HashMap<>();
 
     private static int phase = NONE;
     /** The name of the import row: the stored file name, or the picked name when it is not one. */
@@ -69,6 +71,8 @@ final class ModelJobs {
     /** The error string of a failed import, and the size it names (0 = none). */
     private static int error;
     private static long errorBytes;
+    /** The reason of a failed import test, or null; shown when {@code error} is model_cant_load. */
+    private static String errorReason;
     /** The picked document of the import, and whether its provider can delete it. */
     private static Uri picked;
     private static boolean pickedDeletable;
@@ -110,9 +114,15 @@ final class ModelJobs {
         return note != null ? note : 0;
     }
 
+    /** The reason under the red note of a model row, or null. */
+    static String reason(String fileName) {
+        return reasons.get(fileName);
+    }
+
     /** A deleted model loses its notes. */
     static void modelDeleted(String fileName) {
         notes.remove(fileName);
+        reasons.remove(fileName);
         if (original(fileName) != null) original = null;
     }
 
@@ -150,6 +160,11 @@ final class ModelJobs {
     /** The running test of the import, or null. */
     static ModelTest.Run importRun() {
         return phase == TESTING ? test : null;
+    }
+
+    /** The reason under the error of a failed import, or null. */
+    static String importReason() {
+        return phase == FAILED && error == R.string.model_cant_load ? errorReason : null;
     }
 
     /** The error text of a failed import. */
@@ -360,6 +375,7 @@ final class ModelJobs {
         } else {
             notes.remove(name);
         }
+        reasons.remove(name);
         // The copy is whole: the original may go now.
         original = new Original(name, picked, model.length(), pickedDeletable);
         phase = NONE;
@@ -390,6 +406,7 @@ final class ModelJobs {
     static void retest(MainActivity activity, File model) {
         if (!canTest()) return;
         notes.remove(model.getName());
+        reasons.remove(model.getName());
         if (enoughMemory(activity, model)) {
             startTest(activity, model);
         } else {
@@ -440,17 +457,25 @@ final class ModelJobs {
      * thread that started it.
      */
     static void onTestResult(String path, String info, String error) {
-        MAIN.post(() -> testDone(path, info, error));
+        // The header of a model that failed gives the reason; read here, off the main thread.
+        File model = new File(path);
+        boolean failed = error != null && !error.isEmpty() && !ModelTest.isBusy(error);
+        GgufInfo header = failed ? GgufInfo.read(model) : null;
+        int reason = failed ? ModelTest.loadReason(error, header, model.length()) : 0;
+        String type = header != null ? ModelTest.modelType(header) : "";
+        MAIN.post(() -> testDone(path, info, error, reason, type));
     }
 
     /**
      * Ends the running test of {@code path}. The test of an import keeps the
      * copy as the model, or deletes it when the test failed. A Re-test keeps
      * its result, or notes a failure in the row. A busy error, or no result
-     * at all, measures nothing and keeps the model.
+     * at all, measures nothing and keeps the model. A failure shows
+     * {@code reason} (a string with the model type {@code type}; 0: none).
      */
-    private static void testDone(String path, String info, String error) {
+    private static void testDone(String path, String info, String error, int reason, String type) {
         if (run(path) == null) return;
+        String why = reason != 0 ? tester.getString(reason, type) : null;
         endTest();
         boolean noError = error == null || error.isEmpty();
         boolean failed = !noError && !ModelTest.isBusy(error);
@@ -460,6 +485,7 @@ final class ModelJobs {
             if (failed) {
                 part.delete();
                 part = null;
+                errorReason = why;
                 fail(R.string.model_cant_load, 0);
             } else {
                 keepImport(result, 0);
@@ -470,6 +496,11 @@ final class ModelJobs {
         if (model.exists()) {
             if (failed) {
                 notes.put(model.getName(), R.string.model_cant_load);
+                if (why != null) {
+                    reasons.put(model.getName(), why);
+                } else {
+                    reasons.remove(model.getName());
+                }
             } else if (result != null) {
                 File file = ModelInfo.file(model);
                 ModelInfo.merge(ModelInfo.read(file), result).write(file);
@@ -500,7 +531,7 @@ final class ModelJobs {
         if (test.timedOut(now)) {
             Log.w(TAG, "No model test result in time: " + test.path);
             stop();
-            testDone(test.path, "", "");
+            testDone(test.path, "", "", 0, "");
             return;
         }
         if (test.stopNow(now)) stop();

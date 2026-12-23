@@ -193,6 +193,9 @@
     <string name="model_testing">Testando modelo...</string>
     <string name="model_test_no_memory">Memória insuficiente para testar</string>
     <string name="model_cant_load">Não foi possível carregar este modelo</string>
+    <string name="model_reason_type">Tipo de modelo não suportado: %1$s</string>
+    <string name="model_reason_damaged">Arquivo danificado ou incompleto</string>
+    <string name="model_reason_memory">Memória insuficiente</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Nenhum modelo de voz instalado</string>
     <string name="btn_download_recommended">Baixar modelo recomendado (473 MB)</string>

@@ -6,6 +6,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -222,6 +224,54 @@ public class ModelTestTest {
         assertFalse(ModelTest.isBusy(""));
         assertFalse(ModelTest.isBusy("no test audio"));
         assertFalse(ModelTest.isBusy("the model test failed unexpectedly"));
+    }
+
+    /** Little-endian bytes of a GGUF field: an int is a u32, a long a u64, a String a GGUF string. */
+    private static void put(ByteArrayOutputStream out, Object v) {
+        if (v instanceof String) {
+            byte[] b = ((String) v).getBytes(StandardCharsets.UTF_8);
+            put(out, (long) b.length);
+            out.write(b, 0, b.length);
+            return;
+        }
+        long n = ((Number) v).longValue();
+        for (int i = 0; i < (v instanceof Integer ? 4 : 8); i++) out.write((int) (n >>> (8 * i)));
+    }
+
+    /** The header of a GGUF file with an arch, a variant ("" = none) and one tensor of 4 bytes. */
+    private static GgufInfo header(String arch, String variant) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        boolean hasVariant = !variant.isEmpty();
+        for (Object v : new Object[] {0x46554747, 3, 1L, hasVariant ? 2L : 1L,
+                "general.architecture", 8, arch}) put(out, v);
+        if (hasVariant) for (Object v : new Object[] {"stt.variant", 8, variant}) put(out, v);
+        for (Object v : new Object[] {"w", 1, 4L, 0, 0L}) put(out, v);
+        return GgufInfo.read(new ByteArrayInputStream(out.toByteArray()));
+    }
+
+    @Test
+    public void loadReasonFromTheEngineStatusAndTheHeader() {
+        GgufInfo v4 = header("gigaam", "gigaam-v4-e2e-rnnt");
+        long whole = v4.minSize + 4;
+        // The error of the GigaAM v4 file that transcribe.cpp 0.4.0 can't load.
+        String gguf = "model load failed: load /data/models/gigaam-v4-e2e-rnnt-Q4_K_M.gguf:"
+                + " gguf load error (status 4)";
+        assertEquals(R.string.model_reason_type, ModelTest.loadReason(gguf, v4, whole));
+        assertEquals("gigaam-v4-e2e-rnnt", ModelTest.modelType(v4));
+        assertEquals("whisper", ModelTest.modelType(header("whisper", "")));
+        assertEquals(R.string.model_reason_type, ModelTest.loadReason(
+                "model load failed: load x: unsupported architecture (status 5)", header("foo", ""), whole));
+        assertEquals(R.string.model_reason_type, ModelTest.loadReason(
+                "model load failed: load x: unsupported variant (status 6)", v4, whole));
+        // A file cut before its last tensor, or with no GGUF header, is damaged.
+        assertEquals(R.string.model_reason_damaged, ModelTest.loadReason(gguf, v4, v4.minSize - 1));
+        assertEquals(R.string.model_reason_damaged, ModelTest.loadReason(gguf, null, whole));
+        assertEquals(R.string.model_reason_memory, ModelTest.loadReason(
+                "out of memory: load x: out of memory (status 7)", v4, whole));
+        // Other errors give no reason.
+        assertEquals(0, ModelTest.loadReason("backend error: load x: backend error (status 8)", v4, whole));
+        assertEquals(0, ModelTest.loadReason("the model test failed unexpectedly", v4, whole));
+        assertEquals(0, ModelTest.loadReason(null, v4, whole));
     }
 
     @Test

@@ -1,5 +1,8 @@
 package com.ionecho.privatevoicekeyboard;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 /**
  * The model test as a model's row shows it: whether it can run, when to stop
  * a slow test, the seconds left, and the texts and rating steps of the
@@ -60,6 +63,37 @@ final class ModelTest {
             if (busy.equals(error)) return true;
         }
         return false;
+    }
+
+    /** The status code at the end of an engine error: "... gguf load error (status 4)". */
+    private static final Pattern STATUS = Pattern.compile("\\(status (\\d+)\\)$");
+
+    /**
+     * The string of the reason under "Can't load this model", from the error
+     * of the test and the header of the model file (null: not a GGUF file)
+     * of {@code fileSize} bytes; 0 when no reason is known. A model file the
+     * engine rejects whole is of a type it can't load, with the text of
+     * {@link #modelType}; a cut or unreadable one is damaged.
+     */
+    static int loadReason(String error, GgufInfo header, long fileSize) {
+        Matcher m = STATUS.matcher(error != null ? error : "");
+        if (!m.find()) return 0;
+        switch (m.group(1)) {
+            case "4": // TRANSCRIBE_ERR_GGUF
+            case "5": // TRANSCRIBE_ERR_UNSUPPORTED_ARCH
+            case "6": // TRANSCRIBE_ERR_UNSUPPORTED_VARIANT
+                if (header == null || fileSize < header.minSize) return R.string.model_reason_damaged;
+                return modelType(header).isEmpty() ? 0 : R.string.model_reason_type;
+            case "7": // TRANSCRIBE_ERR_OOM
+                return R.string.model_reason_memory;
+            default:
+                return 0;
+        }
+    }
+
+    /** The model type a reason names: the variant, else the architecture. */
+    static String modelType(GgufInfo header) {
+        return header.variant.isEmpty() ? header.architecture : header.variant;
     }
 
     /**

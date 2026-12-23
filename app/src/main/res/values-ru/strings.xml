@@ -196,6 +196,9 @@
     <string name="model_testing">Тестирование модели...</string>
     <string name="model_test_no_memory">Недостаточно памяти для теста</string>
     <string name="model_cant_load">Не удалось загрузить эту модель</string>
+    <string name="model_reason_type">Неподдерживаемый тип модели: %1$s</string>
+    <string name="model_reason_damaged">Файл повреждён или неполный</string>
+    <string name="model_reason_memory">Недостаточно памяти</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Речевая модель не установлена</string>
     <string name="btn_download_recommended">Скачать рекомендуемую модель (473 МБ)</string>

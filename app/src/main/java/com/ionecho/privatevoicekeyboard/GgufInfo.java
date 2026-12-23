@@ -22,10 +22,14 @@ final class GgufInfo {
     final String name;
     /** general.architecture, or "" when absent. */
     final String architecture;
+    /** stt.variant, or "" when absent. */
+    final String variant;
     /** The sum over all tensors of the product of their dimensions. */
     final long parameters;
     /** The ggml type id most common among the 2-D tensors (lowest id on a tie), or -1. */
     final int tensorType;
+    /** The smallest file size that holds the start of every tensor; a shorter file is cut. */
+    final long minSize;
 
     private static final int MAGIC = 0x46554747; // "GGUF", little-endian
     /** Header bytes read at most; real headers, vocabularies included, are a few MB. */
@@ -36,6 +40,7 @@ final class GgufInfo {
     private static final int MAX_KEY = 32;
     /** The longest name or architecture value kept. */
     private static final int MAX_VALUE = 1024;
+    private static final int TYPE_UINT32 = 4;
     private static final int TYPE_STRING = 8;
     private static final int TYPE_ARRAY = 9;
 
@@ -64,11 +69,14 @@ final class GgufInfo {
             "(?<![a-z0-9])(i?q[0-9]+(?:_[a-z0-9]{1,3})*|bf16|f16|f32)(?![a-z0-9])",
             Pattern.CASE_INSENSITIVE);
 
-    private GgufInfo(String name, String architecture, long parameters, int tensorType) {
+    private GgufInfo(String name, String architecture, String variant, long parameters,
+            int tensorType, long minSize) {
         this.name = name;
         this.architecture = architecture;
+        this.variant = variant;
         this.parameters = parameters;
         this.tensorType = tensorType;
+        this.minSize = minSize;
     }
 
     /** The header of a file, or null when it is not a GGUF model or can't be read. */
@@ -144,20 +152,28 @@ final class GgufInfo {
 
         String name = "";
         String architecture = "";
+        String variant = "";
+        long alignment = 32; // GGUF_DEFAULT_ALIGNMENT
         for (long i = 0; i < pairs; i++) {
             String key = r.string(MAX_KEY);
             int type = r.u32();
             boolean isName = "general.name".equals(key);
-            if (type == TYPE_STRING && (isName || "general.architecture".equals(key))) {
+            boolean isVariant = "stt.variant".equals(key);
+            if (type == TYPE_STRING && (isName || isVariant || "general.architecture".equals(key))) {
                 String value = r.string(MAX_VALUE);
                 if (value != null && isName) name = value;
-                if (value != null && !isName) architecture = value;
+                if (value != null && isVariant) variant = value;
+                if (value != null && !isName && !isVariant) architecture = value;
+            } else if (type == TYPE_UINT32 && "general.alignment".equals(key)) {
+                alignment = r.u32() & 0xffffffffL;
+                if (alignment == 0 || (alignment & (alignment - 1)) != 0) throw new IOException("alignment");
             } else {
                 skipValue(r, type);
             }
         }
 
         long parameters = 0;
+        long lastOffset = 0;
         int[] counts = new int[64];
         for (long i = 0; i < tensors; i++) {
             r.string(0);
@@ -170,7 +186,9 @@ final class GgufInfo {
                 elements *= n;
             }
             int type = r.u32();
-            r.u64(); // data offset; read, not skipped, so a cut file fails here
+            long offset = r.u64(); // data offset; read, not skipped, so a cut file fails here
+            if (offset < 0) throw new IOException("offset");
+            lastOffset = Math.max(lastOffset, offset);
             if (elements > Long.MAX_VALUE - parameters) throw new IOException("size");
             parameters += elements;
             if (dims == 2 && type >= 0 && type < counts.length) counts[type]++;
@@ -180,7 +198,9 @@ final class GgufInfo {
         for (int t = 0; t < counts.length; t++) {
             if (counts[t] > 0 && (main < 0 || counts[t] > counts[main])) main = t;
         }
-        return new GgufInfo(name, architecture, parameters, main);
+        // The tensor data starts at the next multiple of the alignment.
+        long dataStart = (r.pos + alignment - 1) / alignment * alignment;
+        return new GgufInfo(name, architecture, variant, parameters, main, dataStart + lastOffset + 1);
     }
 
     /** Skips one value; arrays are skipped element by element only for strings. */

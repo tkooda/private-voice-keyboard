@@ -392,6 +392,15 @@
                     android:textColor="?attr/colorOnSurfaceVariant"/>
             </LinearLayout>
 
+            <!-- The reason under "Can't load this model". -->
+            <TextView
+                android:id="@+id/txt_model_reason"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorError"
+                android:visibility="gone"/>
+
             <ProgressBar
                 android:id="@+id/model_progress"
                 style="?android:attr/progressBarStyleHorizontal"
