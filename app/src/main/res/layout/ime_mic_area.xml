@@ -7,13 +7,15 @@
     android:orientation="horizontal"
     android:baselineAligned="false">
 
-    <!-- As high as the mic area, so the keys center on the mic -->
+    <!-- As high as the mic area, so the keys center on the mic. Only vertical
+         centering: horizontal centering shifts each key outward by half its
+         8dp gap margin, past the column edge. -->
     <LinearLayout
         android:id="@+id/ime_keys_left"
         android:layout_width="wrap_content"
         android:layout_height="142dp"
         android:orientation="vertical"
-        android:gravity="center"
+        android:gravity="center_vertical"
         android:visibility="gone"/>
 
     <!-- Record area: mic-level ring behind a circular record button, with
@@ -87,6 +89,6 @@
         android:layout_width="wrap_content"
         android:layout_height="142dp"
         android:orientation="vertical"
-        android:gravity="center"
+        android:gravity="center_vertical"
         android:visibility="gone"/>
 </LinearLayout>
