@@ -22,8 +22,8 @@
 
         <!-- Left: the name, then Streaming and size (the import row has its
              trash at the end), then the info lines (MainActivity.showInfo) and
-             Details. Right, on the name line: Active or Use. A tap anywhere but
-             Use shows the details. Active and Use share one slot: the hidden one
+             Details. Right, on the name line: Active or Use. A tap on Details
+             shows the details. Active and Use share one slot: the hidden one
              stays invisible, so the slot takes the wider of the two and both
              fill it, the same on every row. -->
         <LinearLayout
@@ -33,10 +33,7 @@
             android:orientation="horizontal"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
-            android:clipToPadding="false"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true">
+            android:clipToPadding="false">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -125,6 +122,9 @@
                         android:id="@+id/txt_model_details"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:paddingTop="2dp"
                         android:drawableStart="@drawable/ic_triangle_right"
                         android:drawablePadding="4dp"

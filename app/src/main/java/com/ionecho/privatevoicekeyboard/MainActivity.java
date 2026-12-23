@@ -600,7 +600,7 @@ public class MainActivity extends AppCompatActivity {
         row.findViewById(R.id.btn_model_delete).setOnClickListener(v ->
                 confirmDelete(fileName, name, size));
         View shown = row;
-        row.findViewById(R.id.model_header).setOnClickListener(v -> {
+        row.findViewById(R.id.txt_model_details).setOnClickListener(v -> {
             if (!expanded.remove(fileName)) expanded.add(fileName);
             showDetails(shown, file, info);
         });
