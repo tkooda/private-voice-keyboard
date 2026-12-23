@@ -153,9 +153,8 @@ button.small { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
 .lines span.large, .vline span.large { color: var(--r4); }
 .lines span.too, .vline span.too { color: var(--r5); }
 /* The line of values under a version name. */
-.vline { display: block; font-size: 0.85rem; }
+.vline { display: flex; flex-wrap: wrap; column-gap: 0.25em; font-size: 0.85rem; }
 .vline span { font-size: inherit; }
-.vline > span { white-space: nowrap; }
 button.link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; }
 .langs { margin: 0.2rem 0 0.2rem 1.25rem; }
 
@@ -199,6 +198,7 @@ details { font-size: 0.9rem; margin-top: 0.2rem; }
 .file { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; margin-left: 1.25rem; padding: 0.3rem 0; }
 
 .file span, .lines span, .card .head h3 { min-width: 0; overflow-wrap: anywhere; }
+.file > span { flex: 1 1 0; }
 .file a { flex: none; }
 
 .info { color: var(--muted); }
