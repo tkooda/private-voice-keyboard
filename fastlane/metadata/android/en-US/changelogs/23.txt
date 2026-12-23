@@ -1,0 +1,2 @@
+- Speed, Accuracy and RAM values are colored again.
+- The Details arrow is now before the text.
