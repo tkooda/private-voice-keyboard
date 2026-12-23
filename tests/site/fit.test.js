@@ -80,7 +80,6 @@ test('pickLive ranks by score, then less RAM, then a published WER, then the low
   assert.deepEqual(picked([cand('a', 2, 2), cand('b', 0, 2), cand('c', 1, 0)], 0, 0), ['c', 'b', 'a']);
   // Same score: less RAM wins over a lower WER and a faster model.
   assert.deepEqual(picked([cand('big', 0, 1, { memBytes: 700 * MIB, wer: 3 }), cand('small', 1, 0, { memBytes: 300 * MIB, wer: 8 })], 0, 0), ['small', 'big']);
-  assert.deepEqual(picked([cand('unknown', 0, 1, { memBytes: 0 }), cand('known', 1, 0, { memBytes: 900 * MIB })], 16, 0), ['known', 'unknown']);
   assert.deepEqual(picked([cand('a', 1, 1, { wer: 7 }), cand('b', 1, 1, { wer: 6 })], 0, 0), ['b', 'a']);
   assert.deepEqual(picked([cand('est', 1, 1, { wer: 5, est: true }), cand('pub', 1, 1, { wer: 7 })], 0, 0), ['pub', 'est']);
   assert.deepEqual(picked([cand('slow', 2, 0, { wer: 6 }), cand('fast', 0, 2, { wer: 6 })], 0, 0), ['fast', 'slow']);
@@ -107,6 +106,9 @@ test('pickLive: models that miss the bar fill up to three, best first; a slower 
   // No device: medium meets the bar (Medium or better), big too (500 MB).
   assert.deepEqual(picked(l, 0, 0), ['s', 'big', 'medium']);
   assert.deepEqual(picked([cand('slow', 4, 4)], 16, 31), ['slow']);
+  // A model of unknown memory is never picked, not even as a fill.
+  assert.deepEqual(picked([cand('unknown', 0, 0, { memBytes: 0, ramCls: '', streaming: true }), cand('slow', 4, 4)], 4, 10), ['slow']);
+  assert.deepEqual(picked([cand('unknown', 0, 0, { memBytes: 0 })], 0, 0), []);
 });
 
 test('werByLang: the published WER of each language, of the quant when listed, else the lowest', () => {

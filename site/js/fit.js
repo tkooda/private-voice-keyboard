@@ -381,9 +381,10 @@ var Fit = (function () {
   // published WER, then the lower WER, then the faster model. The first is
   // the best streaming model that meets the bar (meetsBar), else the best
   // streaming model; then the best of the rest that meet the bar; then the
-  // best of the others, up to three.
+  // best of the others, up to three. A model of unknown memory is never
+  // picked: the RAM bar cannot check it.
   function pickLive(cands, ram, bench) {
-    var l = (Array.isArray(cands) ? cands : []).slice().sort(function (a, b) {
+    var l = (Array.isArray(cands) ? cands : []).filter(function (c) { return num(c.memBytes); }).sort(function (a, b) {
       return liveScore(b) - liveScore(a) || asc(a.memBytes, b.memBytes) || (a.est ? 1 : 0) - (b.est ? 1 : 0) || asc(a.wer, b.wer) ||
         speedAsc(a, b) || asc(a.speedNeed, b.speedNeed);
     });
