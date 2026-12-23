@@ -330,7 +330,7 @@ test('A repository with a file of the same name that quantizes the same model wi
   const app = await load(['m-Q4_K_M.gguf'], [], '', [], [], [
     q('handy-computer/nemotron-gguf', 1, ['n-Q4_K_M.gguf', 'n-Q8_0.gguf'], ['nvidia/Nemotron']),
     q('glimpse/Nemotron-coreml', 9, ['n-Q8_0-decoder.gguf', 'N-Q8_0.gguf'], ['nvidia/nemotron']),
-    q('zed/other', 5, ['n-Q8_0.gguf'], ['nvidia/other']),
+    q('zed/other', 5, ['n-Q8_0.gguf'], ['nvidia/other'], 6e8),
     q('yan/bundle', 5, ['n-Q8_0.gguf'], ['nvidia/nemotron', 'nvidia/other'], 8e8)
   ]);
   assert.equal(app.all.map((x) => x.id).sort().join(), 'acme/model,handy-computer/nemotron-gguf,yan/bundle,zed/other');
@@ -359,6 +359,20 @@ test('A version the original has gives no other-owner row', async () => {
   const m = app.all[0];
   assert.equal(m.id, 'handy-computer/model');
   assert.equal(m.extras.map((x) => x.owner + ':' + x.path).join(), 'zed:z-Q5_K_M.gguf');
+});
+
+test('Parts of a split model are never a version or the file behind Download', async () => {
+  const app = await load(['m-Q8_0-decoder.gguf', 'm-Q4_K_M-encoder.gguf', 'llama.cpp/mmproj-m-Q4_K_M.gguf', 'm-BF16enc-Q4Kdec.gguf', 'm-Q8_0.gguf'],
+    [entry('m-Q8_0-decoder.gguf', 300), entry('m-Q4_K_M-encoder.gguf', 200), entry('llama.cpp/mmproj-m-Q4_K_M.gguf', 100), entry('m-BF16enc-Q4Kdec.gguf', 800), entry('m-Q8_0.gguf', 900)], '', [], [], [
+      { ...copy('zed/model', 3), siblings: [{ rfilename: 'z-Q2_K-decoder.gguf' }] }
+    ]);
+  const m = app.all[0];
+  assert.deepEqual(m.ggufs, ['m-BF16enc-Q4Kdec.gguf', 'm-Q8_0.gguf']);
+  assert.equal(m.file, 'm-Q8_0.gguf');
+  assert.equal(m.extras.length, 0);
+  await openFiles(app, m);
+  assert.deepEqual(m.files.map((f) => f.path), ['m-BF16enc-Q4Kdec.gguf']);
+  assert.equal(m.rec.path, 'm-Q8_0.gguf');
 });
 
 test('Gated, private and disabled repositories are not listed', async () => {

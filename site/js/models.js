@@ -35,6 +35,14 @@
     return names.length > 1 ? names.join(', ') : '';
   }
 
+  // Whether a .gguf file is a whole model the app can load: not one part of
+  // a split model, such as the decoder of a CoreML repository
+  // ("x-Q8_0-decoder.gguf") or a llama.cpp projector ("mmproj-x.gguf").
+  function whole(path) {
+    var n = path.split('/').pop();
+    return /\.gguf$/i.test(n) && !/(^|[-_.])(encoder|decoder)\.gguf$/i.test(n) && !/^mmproj[-_.]/i.test(n);
+  }
+
   function cacheGet(key) {
     try {
       var v = JSON.parse(localStorage.getItem(key));
@@ -88,7 +96,7 @@
     });
     var arch = (m.gguf && m.gguf.architecture) || '';
     var ggufs = (m.siblings || []).map(function (s) { return s && s.rfilename; }).filter(function (n) {
-      return typeof n === 'string' && /\.gguf$/i.test(n);
+      return typeof n === 'string' && whole(n);
     });
     var card = m.cardData || {};
     var base = [].concat(card.base_model || []).filter(function (b) { return typeof b === 'string'; })[0] || '';
@@ -334,7 +342,7 @@
     m.error = '';
     p.then(function (files) {
       files = files.filter(function (f) {
-        return !!f && typeof f.path === 'string' && Number.isFinite(f.size);
+        return !!f && typeof f.path === 'string' && Number.isFinite(f.size) && whole(f.path);
       });
       files.sort(function (a, b) { return a.size - b.size; });
       m.files = files.map(function (f) {
@@ -448,9 +456,9 @@
             self.engineNote = 'Unknown app version. Showing all models; some may not load.';
           }
 
-          var cached = cacheGet('pvk-models-6');
+          var cached = cacheGet('pvk-models-7');
           var list = Array.isArray(cached) ? Promise.resolve(cached) : fetchAll(LIST_URL, []).then(function (items) {
-            cacheSet('pvk-models-6', items);
+            cacheSet('pvk-models-7', items);
             return items;
           });
 
