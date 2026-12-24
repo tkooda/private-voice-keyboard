@@ -1,18 +1,21 @@
 package com.ionecho.privatevoicekeyboard;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * Word accuracy of a transcript against a reference text, for the Accuracy
- * line of a model test. Both texts are lowercased, lose their punctuation and
- * are split at spaces and hyphens. A run of number words becomes one number
- * when it reads as one: "twenty five" = 25, "nineteen thirteen" = 19 and 13.
- * A 4-digit numeral in the reference (a year) matches only the same digits;
- * every other number matches by value, in digits or in words.
+ * Word accuracy of transcripts against reference texts, for the Accuracy
+ * line of a model test. Both texts are normalized: lowercased, split at
+ * spaces and dashes, punctuation dropped except inside numbers ("3.5",
+ * "9:30"), emails and URLs. Number words become digits: "twenty five" = 25,
+ * "nine thirty" = 9:30; "percent" after a number becomes "%" ("25%"); "a.m."
+ * and "p.m." become "am" and "pm"; "9:00" becomes "9". The words are then
+ * aligned: a substitution costs the character edit distance of the two words
+ * divided by the longer length (0 to 1), an insertion or deletion 1.
  */
 final class Accuracy {
 
@@ -32,73 +35,181 @@ final class Accuracy {
 
     private Accuracy() {}
 
+    /** The accuracy in percent of one transcript: {@link #percent(List)} of one clip. */
+    static double percent(String reference, String hypothesis) {
+        return percent(Collections.singletonList(new String[] {reference, hypothesis}));
+    }
+
     /**
-     * round(100 * (1 - errors / reference words)), at least 0, where errors is
-     * the word-level edit distance; -1 when the reference has no words.
+     * The accuracy in percent of several clips, each a {reference,
+     * hypothesis} pair: max(0, 100 * (1 - total cost / total reference
+     * words)), with cost and words summed over all clips; -1 when the
+     * references have no words.
      */
-    static int percent(String reference, String hypothesis) {
-        List<Token> ref = tokens(reference);
-        List<Token> hyp = tokens(hypothesis);
-        if (ref.isEmpty()) return -1;
-        int[] prev = new int[hyp.size() + 1];
-        int[] cur = new int[hyp.size() + 1];
+    static double percent(List<String[]> clips) {
+        double cost = 0;
+        int words = 0;
+        for (String[] clip : clips) {
+            List<String> ref = normalize(clip[0]);
+            cost += cost(ref, normalize(clip[1]));
+            words += ref.size();
+        }
+        if (words == 0) return -1;
+        return Math.max(0, 100 * (1 - cost / words));
+    }
+
+    /** The alignment cost of a transcript against its reference. */
+    static double cost(String reference, String hypothesis) {
+        return cost(normalize(reference), normalize(hypothesis));
+    }
+
+    /** The number of words in a text, counted as {@link #percent} counts them. */
+    static int words(String text) {
+        return normalize(text).size();
+    }
+
+    /** The least total cost of turning {@code ref} into {@code hyp}. */
+    private static double cost(List<String> ref, List<String> hyp) {
+        double[] prev = new double[hyp.size() + 1];
+        double[] cur = new double[hyp.size() + 1];
         for (int j = 0; j <= hyp.size(); j++) prev[j] = j;
         for (int i = 1; i <= ref.size(); i++) {
             cur[0] = i;
             for (int j = 1; j <= hyp.size(); j++) {
-                int same = ref.get(i - 1).matches(hyp.get(j - 1)) ? 0 : 1;
+                double sub = prev[j - 1] + substitution(ref.get(i - 1), hyp.get(j - 1));
+                cur[j] = Math.min(sub, Math.min(prev[j], cur[j - 1]) + 1);
+            }
+            double[] t = prev;
+            prev = cur;
+            cur = t;
+        }
+        return prev[hyp.size()];
+    }
+
+    /** The character edit distance of two words over the longer length (0 to 1). */
+    static double substitution(String a, String b) {
+        if (a.equals(b)) return 0;
+        int[] prev = new int[b.length() + 1];
+        int[] cur = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) prev[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            cur[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int same = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
                 cur[j] = Math.min(prev[j - 1] + same, Math.min(prev[j], cur[j - 1]) + 1);
             }
             int[] t = prev;
             prev = cur;
             cur = t;
         }
-        double errors = prev[hyp.size()];
-        return (int) Math.round(100 * Math.max(0, 1 - errors / ref.size()));
+        return (double) prev[b.length()] / Math.max(a.length(), b.length());
     }
 
-    /** The number of words in a text, counted as {@link #percent} counts them. */
-    static int words(String text) {
-        return tokens(text).size();
-    }
-
-    /** A word, or a number with its value. */
-    private static final class Token {
-        /** The word, or the digits of a numeral. */
-        final String text;
-        /** The value of a number; -1 for a word. */
-        final long value;
-        final boolean numeral;
-
-        Token(String text, long value, boolean numeral) {
-            this.text = text;
-            this.value = value;
-            this.numeral = numeral;
+    /** The normalized words of a text. */
+    static List<String> normalize(String text) {
+        List<String> pieces = new ArrayList<>();
+        if (text == null) return pieces;
+        for (String raw : text.toLowerCase(Locale.ROOT).split("[\\s\\p{Z}]+")) {
+            if (isAddress(raw)) {
+                pieces.add(trim(raw));
+                continue;
+            }
+            for (String part : raw.split("\\p{Pd}+")) {
+                if (part.equals("%")) {
+                    pieces.add("percent");
+                    continue;
+                }
+                String w = clean(part);
+                int n = w.length();
+                if (n > 2 && (w.endsWith("am") || w.endsWith("pm")) && isDigit(w.charAt(n - 3))) {
+                    pieces.add(w.substring(0, n - 2)); // "9am" = "9 am"
+                    pieces.add(w.substring(n - 2));
+                } else if (!w.isEmpty()) {
+                    pieces.add(w);
+                }
+            }
         }
-
-        /** Whether a word of the transcript matches this word of the reference. */
-        boolean matches(Token t) {
-            if (value < 0) return t.value < 0 && text.equals(t.text);
-            if (numeral && text.length() == 4) return t.numeral && text.equals(t.text);
-            return value == t.value;
-        }
+        return merge(pieces);
     }
 
-    private static List<Token> tokens(String text) {
-        List<Token> out = new ArrayList<>();
+    /** Whether a word is an email or a URL. */
+    private static boolean isAddress(String w) {
+        return w.contains("://") || w.startsWith("www.") || w.matches(".*\\w@\\w.*\\.\\w.*");
+    }
+
+    /** A word without punctuation at its start and end (a URL keeps its last "/"). */
+    private static String trim(String w) {
+        int a = 0;
+        int b = w.length();
+        while (a < b && !Character.isLetterOrDigit(w.charAt(a))) a++;
+        while (b > a && !Character.isLetterOrDigit(w.charAt(b - 1)) && w.charAt(b - 1) != '/') b--;
+        return w.substring(a, b);
+    }
+
+    /**
+     * A word with only its letters and digits, a "." or ":" between digits
+     * and a "%" after a digit; a "," between digits is dropped ("1,000").
+     */
+    private static String clean(String w) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < w.length(); ) {
+            int c = w.codePointAt(i);
+            int next = i + Character.charCount(c);
+            boolean afterDigit = out.length() > 0 && isDigit(out.charAt(out.length() - 1));
+            boolean beforeDigit = next < w.length() && isDigit(w.charAt(next));
+            if (Character.isLetterOrDigit(c)
+                    || ((c == '.' || c == ':') && afterDigit && beforeDigit)
+                    || (c == '%' && afterDigit)) {
+                out.appendCodePoint(c);
+            }
+            i = next;
+        }
+        return out.toString();
+    }
+
+    private static boolean isDigit(char c) {
+        return c >= '0' && c <= '9';
+    }
+
+    /**
+     * The words with each run of number words as digits, a spoken hour 1 to
+     * 12 and spoken minutes 10 to 59 as "9:30", "percent" after a number as
+     * "%" and a whole hour "9:00" as "9".
+     */
+    private static List<String> merge(List<String> pieces) {
+        List<String> out = new ArrayList<>();
+        List<Boolean> spoken = new ArrayList<>(); // whether a word was number words
         long thousands = 0;
         long rest = 0;
         int last = -1; // value of the previous number word; -1 = no number open
-        for (String w : split(text)) {
-            Integer v = NUMBERS.get(w);
+        for (int k = 0; k <= pieces.size(); k++) {
+            String w = k < pieces.size() ? pieces.get(k) : null;
+            Integer v = w != null ? NUMBERS.get(w) : null;
             if (last >= 0 && (v == null || !continues(v, last, rest, thousands))) {
-                out.add(new Token("", thousands + rest, false));
+                long value = thousands + rest;
+                int n = out.size();
+                long hour = n > 0 && spoken.get(n - 1) ? Long.parseLong(out.get(n - 1)) : 0;
+                if (value >= 10 && value <= 59 && hour >= 1 && hour <= 12) {
+                    out.set(n - 1, hour + ":" + value);
+                    spoken.set(n - 1, false);
+                } else {
+                    out.add(Long.toString(value));
+                    spoken.add(true);
+                }
                 thousands = 0;
                 rest = 0;
                 last = -1;
             }
+            if (w == null) break;
             if (v == null) {
-                out.add(word(w));
+                int n = out.size();
+                if (w.equals("percent") && n > 0 && out.get(n - 1).matches("[0-9.]+")) {
+                    out.set(n - 1, out.get(n - 1) + "%");
+                    spoken.set(n - 1, false);
+                } else {
+                    out.add(w.matches("[0-9]{1,2}:00") ? w.substring(0, w.length() - 3) : w);
+                    spoken.add(false);
+                }
                 continue;
             }
             if (v == 1000) {
@@ -111,7 +222,6 @@ final class Accuracy {
             }
             last = v;
         }
-        if (last >= 0) out.add(new Token("", thousands + rest, false));
         return out;
     }
 
@@ -121,35 +231,5 @@ final class Accuracy {
         if (v < 100) return last >= 100;               // "hundred twelve", "thousand twenty"
         if (v == 100) return last < 100 && rest < 100; // "five hundred", not "hundred hundred"
         return last != 1000 && thousands == 0;         // "two thousand", not "thousand thousand"
-    }
-
-    /** A word that is not a number word: a numeral (up to 18 digits) or plain text. */
-    private static Token word(String w) {
-        boolean digits = w.length() <= 18;
-        for (int i = 0; i < w.length() && digits; i++) {
-            digits = w.charAt(i) >= '0' && w.charAt(i) <= '9';
-        }
-        return digits ? new Token(w, Long.parseLong(w), true) : new Token(w, -1, false);
-    }
-
-    /** Lowercase words: split at spaces and dashes, other punctuation dropped. */
-    private static List<String> split(String text) {
-        List<String> words = new ArrayList<>();
-        if (text == null) return words;
-        String s = text.toLowerCase(Locale.ROOT);
-        StringBuilder word = new StringBuilder();
-        for (int i = 0; i < s.length(); ) {
-            int c = s.codePointAt(i);
-            i += Character.charCount(c);
-            if (Character.isLetterOrDigit(c)) {
-                word.appendCodePoint(c);
-            } else if (Character.isWhitespace(c) || Character.isSpaceChar(c)
-                    || Character.getType(c) == Character.DASH_PUNCTUATION) {
-                if (word.length() > 0) words.add(word.toString());
-                word.setLength(0);
-            }
-        }
-        if (word.length() > 0) words.add(word.toString());
-        return words;
     }
 }
