@@ -557,9 +557,10 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         List<String> rowNames = rowNames(names);
+        String spoken = ModelStore.readConfig(this, SettingsActivity.LANGUAGE_FILE);
         for (int i = 0; i < names.size(); i++) {
             addModelRow(i, rows.get(names.get(i)), names.get(i), rowNames.get(i),
-                    names.get(i).equals(active));
+                    names.get(i).equals(active), spoken);
         }
         int index = names.size();
         if (importRow) addImportRow(index++, importView);
@@ -779,10 +780,12 @@ public class MainActivity extends AppCompatActivity {
     /**
      * Puts the row of an imported model at {@code index}: the kept
      * {@code row} updated, or a new one when null. A tap on it shows or hides
-     * the details.
+     * the details. A kept row whose model, test result, name, details and
+     * Spoken language {@code spoken} are the same keeps its lines; only its
+     * Test, status and note follow.
      */
     private void addModelRow(int index, View row, String fileName, String name,
-            boolean active) {
+            boolean active, String spoken) {
         if (row == null) {
             row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
             View header = row.findViewById(R.id.model_header);
@@ -792,9 +795,20 @@ public class MainActivity extends AppCompatActivity {
         place(row, index);
         File file = new File(ModelStore.modelsDir(this), fileName);
         row.setTag(file);
+        // Test hides while a test of the model runs or waits.
+        Button test = row.findViewById(R.id.btn_model_test);
+        test.setVisibility(ModelJobs.run(file.getPath()) == null
+                && !ModelJobs.waits(file.getPath()) ? View.VISIBLE : View.INVISIBLE);
+        showStatus(row);
+        showOriginal(row, ModelJobs.original(fileName));
         // What the test of the model reported; null before its first test.
         Result result = result(file);
         ModelInfo info = result.info;
+        String card = name + "\t" + active + "\t" + file.length() + "\t" + file.lastModified()
+                + "\t" + result.modified + "\t" + result.length + "\t"
+                + expanded.contains(fileName) + "\t" + spoken;
+        if (card.equals(row.getTag(R.id.model_card))) return;
+        row.setTag(R.id.model_card, card);
         String size = ModelImport.sizeText(file.length());
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(name);
         // Invisible, not gone: the slot keeps the width of the wider one.
@@ -803,14 +817,11 @@ public class MainActivity extends AppCompatActivity {
         View use = row.findViewById(R.id.btn_model_use);
         use.setVisibility(active ? View.INVISIBLE : View.VISIBLE);
         use.setOnClickListener(v -> selectModel(fileName));
-        // Test, or Re-test with a result: hidden while a test of the model runs or waits.
-        Button test = row.findViewById(R.id.btn_model_test);
+        // Test, or Re-test with a result.
         test.setText(info == null ? R.string.model_test : R.string.model_retest);
         // A new text of a laid out button of fixed height only redraws it; the
         // column must measure it again to take the width of the new text.
         test.requestLayout();
-        test.setVisibility(ModelJobs.run(file.getPath()) == null
-                && !ModelJobs.waits(file.getPath()) ? View.VISIBLE : View.INVISIBLE);
         test.setOnClickListener(v -> ModelJobs.retest(file));
         row.findViewById(R.id.btn_model_delete).setOnClickListener(v ->
                 confirmDelete(fileName, name, size));
@@ -821,8 +832,6 @@ public class MainActivity extends AppCompatActivity {
         });
         showDetails(row, file, info);
         showInfo(row, file, result);
-        showStatus(row);
-        showOriginal(row, ModelJobs.original(fileName));
     }
 
     /**

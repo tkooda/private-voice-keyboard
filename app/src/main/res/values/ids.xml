@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The tag of a model row with what its lines show; the same skips their update. -->
+    <item name="model_card" type="id" />
+</resources>
