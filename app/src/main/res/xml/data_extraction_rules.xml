@@ -2,12 +2,18 @@
 <data-extraction-rules>
     <cloud-backup>
         <include domain="sharedpref" path="." />
-        <include domain="file" path="recording" />
+        <include domain="file" path="." />
         <exclude domain="file" path="models" />
+        <exclude domain="file" path="mic_blocked" />
+        <exclude domain="file" path="setup_voice_skipped" />
+        <exclude domain="file" path="setup_hidden" />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="." />
-        <include domain="file" path="recording" />
+        <include domain="file" path="." />
         <exclude domain="file" path="models" />
+        <exclude domain="file" path="mic_blocked" />
+        <exclude domain="file" path="setup_voice_skipped" />
+        <exclude domain="file" path="setup_hidden" />
     </device-transfer>
 </data-extraction-rules>
