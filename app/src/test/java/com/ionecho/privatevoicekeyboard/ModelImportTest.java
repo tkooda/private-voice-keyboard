@@ -5,16 +5,26 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.Arrays;
 import java.util.Locale;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 public class ModelImportTest {
 
     private static final long MB = 1048576;
     private static final long GB = 1073741824;
+
+    @Rule
+    public TemporaryFolder tmp = new TemporaryFolder();
 
     private Locale locale;
 
@@ -123,5 +133,48 @@ public class ModelImportTest {
         Locale.setDefault(Locale.GERMANY);
         assertEquals("1,2 GB", ModelImport.sizeText(GB + GB / 5));
         assertEquals("473 MB", ModelImport.sizeText(495831520L));
+    }
+
+    private File model(String name, byte[] bytes) throws IOException {
+        File f = tmp.newFile(name);
+        Files.write(f.toPath(), bytes);
+        return f;
+    }
+
+    @Test
+    public void sameModelFindsTheModelWithTheSameBytes() throws IOException {
+        byte[] picked = {1, 2, 3, 4};
+        File other = model("a.gguf", new byte[] {1, 2, 3, 5});
+        File same = model("b.gguf", picked.clone());
+        assertEquals(same, ModelImport.sameModel(Arrays.asList(other, same), picked.length,
+                () -> new ByteArrayInputStream(picked)));
+    }
+
+    @Test
+    public void sameModelHashesOnlyModelsOfTheSameSize() throws IOException {
+        File shorter = model("a.gguf", new byte[] {1, 2, 3});
+        int[] opened = {0};
+        assertNull(ModelImport.sameModel(Arrays.asList(shorter), 4, () -> {
+            opened[0]++;
+            return new ByteArrayInputStream(new byte[] {1, 2, 3, 4});
+        }));
+        // No model has the size: the picked document is not read.
+        assertEquals(0, opened[0]);
+    }
+
+    @Test
+    public void sameModelSkipsAnUnknownSize() throws IOException {
+        File same = model("a.gguf", new byte[] {1, 2});
+        assertNull(ModelImport.sameModel(Arrays.asList(same), -1,
+                () -> new ByteArrayInputStream(new byte[] {1, 2})));
+    }
+
+    @Test
+    public void sha256OfAStream() throws IOException {
+        byte[] hash = ModelImport.sha256(new ByteArrayInputStream("abc".getBytes("US-ASCII")));
+        StringBuilder hex = new StringBuilder();
+        for (byte b : hash) hex.append(String.format("%02x", b));
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                hex.toString());
     }
 }

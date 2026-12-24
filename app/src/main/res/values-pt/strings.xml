@@ -156,6 +156,7 @@
     <string name="models_import_failed">Falha na importação: não foi possível copiar o arquivo.</string>
     <string name="models_import_no_space">Espaço insuficiente (precisa de %1$s)</string>
     <string name="models_import_bad">Não é um arquivo de modelo (.gguf)</string>
+    <string name="models_import_duplicate">Modelo já importado</string>
     <string name="models_no_browser">Nenhum navegador encontrado para abrir o link.</string>
     <string name="models_delete">Excluir modelo</string>
     <string name="models_yours">Seus modelos</string>

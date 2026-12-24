@@ -12,6 +12,7 @@ import android.provider.DocumentsContract;
 import android.system.ErrnoException;
 import android.system.OsConstants;
 import android.util.Log;
+import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -77,6 +78,8 @@ final class ModelJobs {
     private static File part;
     /** The GGUF header of the copy, read by its checks; null before them. */
     private static GgufInfo header;
+    /** The file name of the model with the same bytes as the picked file, found by its checks. */
+    private static String duplicate;
     /** The percent of the copy; -1 when the size is not known. */
     private static int percent = -1;
     /** The error string of a failed import, and the size it names (0 = none). */
@@ -273,7 +276,11 @@ final class ModelJobs {
     private static void copy(Context app, Uri uri, File copy, long size) {
         int err;
         try {
-            err = checkAndCopy(app.getContentResolver(), uri, copy, size);
+            List<File> models = new ArrayList<>();
+            for (String fileName : ModelStore.importedModels(app)) {
+                models.add(new File(copy.getParentFile(), fileName));
+            }
+            err = checkAndCopy(app.getContentResolver(), uri, copy, size, models);
         } catch (IOException | RuntimeException e) {
             // A revoked grant or a failing provider throws, a full storage too.
             Log.e(TAG, "Model import failed", e);
@@ -302,15 +309,22 @@ final class ModelJobs {
     }
 
     /**
-     * Checks that the document is a GGUF model that fits, then copies it to
-     * {@code copy}: 0 when all of it is there, else the error string.
+     * Checks that the document is a GGUF model that fits and is none of
+     * {@code models}, then copies it to {@code copy}: 0 when all of it is
+     * there, else the error string; models_import_duplicate, with
+     * {@code duplicate} set, when it is one of them.
      */
-    private static int checkAndCopy(ContentResolver resolver, Uri uri, File copy, long size)
-            throws IOException {
+    private static int checkAndCopy(ContentResolver resolver, Uri uri, File copy, long size,
+            List<File> models) throws IOException {
         try (InputStream in = resolver.openInputStream(uri)) {
             if (in == null) return R.string.models_import_failed;
             header = GgufInfo.read(in);
             if (header == null) return R.string.models_import_bad;
+        }
+        File same = ModelImport.sameModel(models, size, () -> resolver.openInputStream(uri));
+        if (same != null) {
+            duplicate = same.getName();
+            return R.string.models_import_duplicate;
         }
         if (size > 0 && copy.getParentFile().getUsableSpace() < ModelImport.spaceNeeded(size)) {
             return R.string.models_import_no_space;
@@ -352,9 +366,21 @@ final class ModelJobs {
         progress();
     }
 
-    /** The end of the copy: a failure shows in the row, a copy goes to its test. */
+    /**
+     * The end of the copy: a failure shows in the row, a copy goes to its
+     * test. A model imported already is not copied: the row goes and the
+     * screen shows that model.
+     */
     private static void copied(File copy, int err, long size, boolean deletable) {
         if (phase != COPYING || copy != part) return;
+        if (err == R.string.models_import_duplicate) {
+            part = null;
+            phase = NONE;
+            changed();
+            Toast.makeText(app, err, Toast.LENGTH_SHORT).show();
+            if (screen != null) screen.showModel(duplicate);
+            return;
+        }
         if (err != 0) {
             part = null;
             fail(err, err == R.string.models_import_no_space ? ModelImport.spaceNeeded(size) : 0);

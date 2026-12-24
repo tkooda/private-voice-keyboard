@@ -158,6 +158,7 @@
     <string name="models_import_failed">Сбой импорта: не удалось скопировать файл.</string>
     <string name="models_import_no_space">Недостаточно места (нужно %1$s)</string>
     <string name="models_import_bad">Это не файл модели (.gguf)</string>
+    <string name="models_import_duplicate">Модель уже импортирована</string>
     <string name="models_no_browser">Не найден браузер для открытия ссылки.</string>
     <string name="models_delete">Удалить модель</string>
     <string name="models_yours">Ваши модели</string>

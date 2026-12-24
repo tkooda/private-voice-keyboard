@@ -163,6 +163,7 @@
     <string name="models_import_failed">Import failed: the file could not be copied.</string>
     <string name="models_import_no_space">Not enough space (needs %1$s)</string>
     <string name="models_import_bad">Not a model file (.gguf)</string>
+    <string name="models_import_duplicate">Model already imported</string>
     <string name="models_no_browser">No browser found to open the link.</string>
     <string name="models_delete">Delete model</string>
     <!-- Your models card of the main screen -->

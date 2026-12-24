@@ -1,5 +1,13 @@
 package com.ionecho.privatevoicekeyboard;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.List;
+
 /**
  * Importing a model file, and the text of every size the app shows.
  */
@@ -32,6 +40,49 @@ final class ModelImport {
             if (Character.isISOControl(name.charAt(i))) return null;
         }
         return name;
+    }
+
+    /** Opens a picked document; null when its provider gives no stream. */
+    interface Source {
+        InputStream open() throws IOException;
+    }
+
+    /**
+     * The model of {@code models} with the same bytes as a picked document
+     * of {@code size} bytes, or null: only a model of that size is hashed
+     * (SHA-256), and the document only when one has it. Null when the size
+     * is not known.
+     */
+    static File sameModel(List<File> models, long size, Source picked) throws IOException {
+        if (size <= 0) return null;
+        byte[] hash = null;
+        for (File model : models) {
+            if (model.length() != size) continue;
+            if (hash == null) {
+                try (InputStream in = picked.open()) {
+                    if (in == null) return null;
+                    hash = sha256(in);
+                }
+            }
+            try (InputStream in = new FileInputStream(model)) {
+                if (MessageDigest.isEqual(hash, sha256(in))) return model;
+            }
+        }
+        return null;
+    }
+
+    /** The SHA-256 of a stream, read to its end. */
+    static byte[] sha256(InputStream in) throws IOException {
+        MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
+        byte[] buf = new byte[1024 * 1024];
+        int read;
+        while ((read = in.read(buf)) != -1) digest.update(buf, 0, read);
+        return digest.digest();
     }
 
     /** The free space needed to import a file of {@code size} bytes. */

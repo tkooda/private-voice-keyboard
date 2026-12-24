@@ -1,5 +1,6 @@
 package com.ionecho.privatevoicekeyboard;
 
+import android.animation.ObjectAnimator;
 import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
@@ -30,6 +31,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -936,6 +938,24 @@ public class MainActivity extends AppCompatActivity {
         updateSetup();
         if (!before.equals(ModelStore.activeModel(this))) {
             reloadModelNative(this);
+        }
+    }
+
+    /** A model imported already: the list scrolls to its row, which pulses briefly. */
+    void showModel(String fileName) {
+        for (int i = 0; i < modelList.getChildCount(); i++) {
+            View row = modelList.getChildAt(i);
+            if (!(row.getTag() instanceof File)
+                    || !((File) row.getTag()).getName().equals(fileName)) {
+                continue;
+            }
+            ScrollView scroll = findViewById(R.id.main_scroll);
+            int top = 0;
+            for (View v = row; v != scroll; v = (View) v.getParent()) top += v.getTop();
+            scroll.smoothScrollTo(0, top - scroll.getPaddingTop());
+            ObjectAnimator.ofFloat(row, View.ALPHA, 1f, 0.3f, 1f, 0.3f, 1f)
+                    .setDuration(1200).start();
+            return;
         }
     }
 
