@@ -677,7 +677,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * The note under the row of a model just imported: its original may be
+     * The note under the row of an imported model: its original may be
      * deleted, with a red Delete when the provider of the original can and
      * this app may still write it.
      */
@@ -698,7 +698,7 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Whether this app may still write a picked document: the grant of the
-     * file picker ends with the screen that picked it.
+     * file picker ends with the screen that picked it, unless it was kept.
      */
     private boolean canWrite(Uri uri) {
         try {
@@ -1248,6 +1248,17 @@ public class MainActivity extends AppCompatActivity {
             uris.add(data.getData());
         }
         List<ModelJobs.Pick> picks = new ArrayList<>();
+        // Kept grants: the Delete of an original works after a restart too.
+        int grant = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        for (Uri uri : uris) {
+            if (uri == null) continue;
+            try {
+                getContentResolver().takePersistableUriPermission(uri, grant);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Cannot keep the grant of " + uri, e);
+            }
+        }
         for (Uri uri : uris) {
             if (uri != null) picks.add(new ModelJobs.Pick(uri, queryDisplayName(uri), querySize(uri)));
         }

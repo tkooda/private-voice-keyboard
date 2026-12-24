@@ -3,6 +3,8 @@ package com.ionecho.privatevoicekeyboard;
 import android.app.ActivityManager;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.UriPermission;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Handler;
@@ -98,22 +100,96 @@ final class ModelJobs {
     private static Uri picked;
     private static boolean pickedDeletable;
     /**
-     * The note under the row of the last imported model: its original may be
-     * deleted. It goes when the original or the model is deleted; null: none.
+     * The notes under the rows of imported models, by model file name: the
+     * original may be deleted. A note goes when its original or its model is
+     * deleted, or the original is gone; kept in {@link #ORIGINALS_FILE}.
      */
-    private static Original original;
+    private static final Map<String, Original> originals = new HashMap<>();
+    private static final String ORIGINALS_FILE = "originals";
 
     private ModelJobs() {}
 
     /** App.onCreate: the context of the tests. */
     static void init(Context context) {
         app = context.getApplicationContext();
+        for (String line : ModelStore.readConfig(app, ORIGINALS_FILE).split("\n")) {
+            String[] f = Original.fields(line);
+            if (f == null) continue;
+            originals.put(f[0], new Original(f[0], Uri.parse(f[3]), Long.parseLong(f[1]),
+                    f[2].equals("1")));
+        }
+    }
+
+    /** Writes the notes of the originals and gives up the grants no note or import needs. */
+    private static void saveOriginals() {
+        StringBuilder sb = new StringBuilder();
+        for (Original doc : originals.values()) sb.append(doc.line()).append('\n');
+        ModelStore.writeConfig(app, ORIGINALS_FILE, sb.toString());
+        releaseUnused();
+    }
+
+    /** Gives up the kept grants of documents that no note, waiting pick or import needs. */
+    private static void releaseUnused() {
+        ContentResolver resolver = app.getContentResolver();
+        List<Uri> used = new ArrayList<>();
+        for (Original doc : originals.values()) used.add(doc.uri);
+        for (Pick pick : picks) used.add(pick.uri);
+        if (importing()) used.add(picked);
+        for (UriPermission perm : resolver.getPersistedUriPermissions()) {
+            if (used.contains(perm.getUri())) continue;
+            try {
+                resolver.releasePersistableUriPermission(perm.getUri(),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                | (perm.isWritePermission() ? Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                                        : 0));
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Cannot release the grant of " + perm.getUri(), e);
+            }
+        }
+    }
+
+    /**
+     * Drops the notes whose original is gone or may no longer be read,
+     * checked on its own thread.
+     */
+    private static void dropGoneOriginals() {
+        List<Original> docs = new ArrayList<>(originals.values());
+        if (docs.isEmpty()) {
+            releaseUnused();
+            return;
+        }
+        ContentResolver resolver = app.getContentResolver();
+        new Thread(() -> {
+            List<Original> gone = new ArrayList<>();
+            for (Original doc : docs) {
+                if (!exists(resolver, doc.uri)) gone.add(doc);
+            }
+            MAIN.post(() -> {
+                for (Original doc : gone) {
+                    if (originals.get(doc.model) == doc && !doc.deleting) originals.remove(doc.model);
+                }
+                saveOriginals();
+                if (!gone.isEmpty()) changed();
+            });
+        }, "check-originals").start();
+    }
+
+    /** Whether the provider of a document still has it and lets this app read it. */
+    private static boolean exists(ContentResolver resolver, Uri uri) {
+        String id = DocumentsContract.Document.COLUMN_DOCUMENT_ID;
+        try (Cursor c = resolver.query(uri, new String[] {id}, null, null, null)) {
+            return c != null && c.moveToFirst();
+        } catch (RuntimeException e) {
+            // A revoked grant, a document that is gone, a failing provider.
+            return false;
+        }
     }
 
     /** The screen shows: it follows the changes. */
     static void attach(MainActivity activity) {
         screen = activity;
         if (!importing()) deleteParts(activity);
+        dropGoneOriginals();
         startNext();
     }
 
@@ -171,18 +247,19 @@ final class ModelJobs {
     static void modelDeleted(String fileName) {
         notes.remove(fileName);
         reasons.remove(fileName);
-        if (original(fileName) != null) original = null;
+        if (originals.remove(fileName) != null) saveOriginals();
     }
 
     /** The note of the original document under the row of a model, or null. */
     static Original original(String fileName) {
-        return original != null && original.model.equals(fileName) ? original : null;
+        return originals.get(fileName);
     }
 
     /** The Dismiss of the note: the note goes and the original stays; it does not come back. */
     static void dismissOriginal(Original doc) {
-        if (original != doc) return;
-        original = null;
+        if (originals.get(doc.model) != doc) return;
+        originals.remove(doc.model);
+        saveOriginals();
         changed();
     }
 
@@ -315,8 +392,9 @@ final class ModelJobs {
             if (screen != null) screen.onOriginalNotDeleted();
             return;
         }
-        if (original == doc) {
-            original = null;
+        if (originals.get(doc.model) == doc) {
+            originals.remove(doc.model);
+            saveOriginals();
             changed();
         }
     }
@@ -338,7 +416,8 @@ final class ModelJobs {
         }
         if (err != 0) copy.delete();
         int result = err;
-        boolean deletable = err == 0 && canDelete(app.getContentResolver(), uri);
+        boolean deletable = (err == 0 || err == R.string.models_import_duplicate)
+                && canDelete(app.getContentResolver(), uri);
         MAIN.post(() -> copied(copy, result, size, deletable));
     }
 
@@ -427,6 +506,10 @@ final class ModelJobs {
             phase = NONE;
             skipped++;
             skippedModel = duplicate;
+            // The original has the bytes of that model: it may go too.
+            File model = new File(copy.getParentFile(), duplicate);
+            originals.put(duplicate, new Original(duplicate, picked, model.length(), deletable));
+            saveOriginals();
             changed();
             nextImport();
             return;
@@ -501,7 +584,8 @@ final class ModelJobs {
         }
         reasons.remove(name);
         // The copy is whole: the original may go now.
-        original = new Original(name, picked, model.length(), pickedDeletable);
+        originals.put(name, new Original(name, picked, model.length(), pickedDeletable));
+        saveOriginals();
         phase = NONE;
         if (screen != null) screen.onModelImported(name);
         nextImport();
@@ -740,7 +824,7 @@ final class ModelJobs {
         }
     }
 
-    /** The picked document of an import that became a model. */
+    /** The picked document of an import that became a model, or that has the bytes of one. */
     static final class Original {
         /** The file name of the model. */
         final String model;
@@ -757,6 +841,28 @@ final class ModelJobs {
             this.uri = uri;
             this.size = size;
             this.deletable = deletable;
+        }
+
+        /** Its line in {@link ModelJobs#ORIGINALS_FILE}: model, size, deletable, URI, tab-separated. */
+        String line() {
+            return line(model, size, deletable, uri.toString());
+        }
+
+        static String line(String model, long size, boolean deletable, String uri) {
+            return model + "\t" + size + "\t" + (deletable ? "1" : "0") + "\t" + uri;
+        }
+
+        /** The model, size, deletable flag and URI of a {@link #line}, or null if it is not one. */
+        static String[] fields(String line) {
+            String[] f = line.split("\t", -1);
+            if (f.length != 4 || f[0].isEmpty() || f[3].isEmpty()) return null;
+            if (!f[2].equals("0") && !f[2].equals("1")) return null;
+            try {
+                Long.parseLong(f[1]);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+            return f;
         }
 
         /** Starts a delete of it: false, with nothing changed, while {@link #deleting}. */
