@@ -29,6 +29,7 @@ import android.text.style.LeadingMarginSpan;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -674,6 +675,9 @@ public class MainActivity extends AppCompatActivity {
             boolean active) {
         if (row == null) {
             row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
+            View header = row.findViewById(R.id.model_header);
+            header.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
+                    centerTest(header));
         }
         if (modelList.getChildAt(index) != row) {
             if (row.getParent() != null) modelList.removeView(row);
@@ -708,6 +712,36 @@ public class MainActivity extends AppCompatActivity {
         showInfo(row, file, info);
         showStatus(row);
         showOriginal(row, ModelJobs.original(fileName));
+    }
+
+    /**
+     * Moves Test in {@code header} to the vertical center of the shown
+     * Accuracy, Speed and RAM lines; the next layout pass places it.
+     */
+    private static void centerTest(View header) {
+        View top = null;
+        View bottom = null;
+        for (int id : new int[] {R.id.txt_model_accuracy, R.id.txt_model_speed,
+                R.id.txt_model_ram}) {
+            View line = header.findViewById(id);
+            if (line.getVisibility() != View.VISIBLE) continue;
+            if (top == null) top = line;
+            bottom = line;
+        }
+        if (top == null) return;
+        View test = header.findViewById(R.id.btn_model_test);
+        int[] at = new int[2];
+        top.getLocationInWindow(at);
+        int center = at[1];
+        bottom.getLocationInWindow(at);
+        center = (center + at[1] + bottom.getHeight()) / 2;
+        test.getLocationInWindow(at);
+        int delta = center - (at[1] + test.getHeight() / 2);
+        if (delta == 0) return;
+        ViewGroup.MarginLayoutParams params =
+                (ViewGroup.MarginLayoutParams) test.getLayoutParams();
+        params.topMargin += delta;
+        test.setLayoutParams(params);
     }
 
     /**

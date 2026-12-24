@@ -138,7 +138,9 @@
 
             <!-- Under the slot: Test, or Re-test for a model with a test
                  result, while its test neither runs nor waits; invisible
-                 then, so the column keeps its width. -->
+                 then, so the column keeps its width. MainActivity.centerTest
+                 sets its top margin: centered on the Accuracy, Speed and RAM
+                 lines. -->
             <LinearLayout
                 android:id="@+id/model_use_slot"
                 android:layout_width="wrap_content"
