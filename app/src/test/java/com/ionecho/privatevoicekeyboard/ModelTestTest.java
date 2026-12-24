@@ -458,6 +458,19 @@ public class ModelTestTest {
     }
 
     @Test
+    public void errorsTextListsTheErrorsOfEachClip() {
+        java.util.List<String> refs = java.util.Arrays.asList("At 9:30 the end.",
+                "Anthony Patch", "one two");
+        java.util.List<String> headings = java.util.Arrays.asList("Clip 1", "Clip 2", "Clip 3");
+        assertEquals("Clip 1\n9:30 -> nine thirty (50%)\nmissing: the\n\n"
+                        + "Clip 2\nAnthony -> Antony (86%)\nextra: um",
+                ModelTest.errorsText(refs, "at nine thirty end\tAntony Patch um\tone two",
+                        headings, "missing: %1$s", "extra: %1$s", "No errors."));
+        assertEquals("No errors.", ModelTest.errorsText(refs, "At 9:30 the end.\tAnthony"
+                + " patch\tone, two", headings, "missing: %1$s", "extra: %1$s", "No errors."));
+    }
+
+    @Test
     public void testClipHasOneTranscriptPerClip() throws Exception {
         byte[] wav = Files.readAllBytes(new File("src/main/assets/bench_clip.wav").toPath());
         List<String> texts = new ArrayList<>();

@@ -33,6 +33,9 @@ final class Accuracy {
     private static final int SPAN = 10;
     /** The most spoken forms of a span. */
     private static final int FORMS = 64;
+    /** Steps of an alignment that are no match: a missing and an extra hypothesis token. */
+    private static final int DELETE = 0;
+    private static final int INSERT = Integer.MIN_VALUE;
 
     private static final String[] UNITS = {"zero", "one", "two", "three", "four", "five", "six",
             "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
@@ -80,6 +83,8 @@ final class Accuracy {
 
     /** A token: as written, its letters and digits, and its spoken forms. */
     private static final class Token {
+        /** The token as written, without end punctuation. */
+        final String written;
         final String exact;
         final String plain;
         /** The places in {@code plain} where punctuation or a letter-digit change was. */
@@ -87,6 +92,7 @@ final class Accuracy {
         final List<String> spoken;
 
         Token(String written) {
+            this.written = written;
             exact = written.toLowerCase(Locale.ROOT);
             StringBuilder p = new StringBuilder();
             int type = 0; // 1 letter, 2 digit, 0 punctuation or start
@@ -123,6 +129,27 @@ final class Accuracy {
         }
     }
 
+    /**
+     * One step of the alignment of a transcript against its reference: the
+     * reference words {@code ref} as the hypothesis words {@code hyp}, each
+     * as written and space-separated, at {@code cost}. A missing reference
+     * word has {@code hyp} "", an extra hypothesis word {@code ref} "".
+     */
+    static final class Op {
+        final String ref;
+        final String hyp;
+        /** The number of reference words: 0 for an extra word. */
+        final int words;
+        final double cost;
+
+        Op(String ref, String hyp, int words, double cost) {
+            this.ref = ref;
+            this.hyp = hyp;
+            this.words = words;
+            this.cost = cost;
+        }
+    }
+
     private Accuracy() {}
 
     /** The accuracy in percent of one transcript: {@link #percent(List)} of one clip. */
@@ -140,9 +167,10 @@ final class Accuracy {
         double cost = 0;
         int words = 0;
         for (String[] clip : clips) {
-            List<Token> ref = tokens(clip[0]);
-            cost += cost(ref, tokens(clip[1]));
-            words += ref.size();
+            for (Op op : ops(clip[0], clip[1])) {
+                cost += op.cost;
+                words += op.words;
+            }
         }
         if (words == 0) return -1;
         return Math.max(0, 100 * (1 - cost / words));
@@ -150,7 +178,45 @@ final class Accuracy {
 
     /** The alignment cost of a transcript against its reference. */
     static double cost(String reference, String hypothesis) {
-        return cost(tokens(reference), tokens(hypothesis));
+        List<Token> ref = tokens(reference);
+        List<Token> hyp = tokens(hypothesis);
+        return table(ref, hyp, null, null)[ref.size()][hyp.size()];
+    }
+
+    /**
+     * The steps of the least-cost alignment of a transcript against its
+     * reference, in text order; their costs sum to {@link #cost}, and their
+     * words to {@link #words} of the reference.
+     */
+    static List<Op> ops(String reference, String hypothesis) {
+        List<Token> ref = tokens(reference);
+        List<Token> hyp = tokens(hypothesis);
+        int[][] step = new int[ref.size() + 1][hyp.size() + 1];
+        double[][] stepCost = new double[ref.size() + 1][hyp.size() + 1];
+        table(ref, hyp, step, stepCost);
+        List<Op> out = new ArrayList<>();
+        int i = ref.size();
+        int j = hyp.size();
+        while (i > 0 || j > 0) {
+            int s = step[i][j];
+            int m = s == INSERT ? 0 : s < 0 ? -s : 1; // reference tokens
+            int n = s == DELETE ? 0 : s > 0 ? s : 1; // hypothesis tokens
+            out.add(new Op(join(ref, i - m, i), join(hyp, j - n, j), m, stepCost[i][j]));
+            i -= m;
+            j -= n;
+        }
+        Collections.reverse(out);
+        return out;
+    }
+
+    /** The tokens {@code from} to {@code to} (exclusive) of {@code tokens} as written. */
+    private static String join(List<Token> tokens, int from, int to) {
+        StringBuilder out = new StringBuilder();
+        for (int k = from; k < to; k++) {
+            if (k > from) out.append(' ');
+            out.append(tokens.get(k).written);
+        }
+        return out.toString();
     }
 
     /** The number of words in a text, counted as {@link #percent} counts them. */
@@ -165,26 +231,60 @@ final class Accuracy {
         return out;
     }
 
-    /** The least total cost of turning {@code ref} into {@code hyp}. */
-    private static double cost(List<Token> ref, List<Token> hyp) {
+    /**
+     * The least total costs of turning the first i tokens of {@code ref}
+     * into the first j of {@code hyp}, [i][j]. When {@code step} is not
+     * null, it gets the last step of each: {@link #DELETE}, {@link #INSERT},
+     * n for one reference token as n hypothesis tokens, or -m for m
+     * reference tokens as one; and {@code stepCost} its cost.
+     */
+    private static double[][] table(List<Token> ref, List<Token> hyp, int[][] step,
+            double[][] stepCost) {
         Span[][] r = spans(ref);
         Span[][] h = spans(hyp);
         double[][] d = new double[ref.size() + 1][hyp.size() + 1];
-        for (int j = 0; j <= hyp.size(); j++) d[0][j] = j;
-        for (int i = 1; i <= ref.size(); i++) {
-            d[i][0] = i;
-            for (int j = 1; j <= hyp.size(); j++) {
-                double best = Math.min(d[i - 1][j], d[i][j - 1]) + 1;
-                for (int n = 1; n <= Math.min(SPAN, j); n++) {
-                    best = Math.min(best, d[i - 1][j - n] + match(r[i - 1][0], h[j - n][n - 1], 1));
-                }
-                for (int m = 2; m <= Math.min(SPAN, i); m++) {
-                    best = Math.min(best, d[i - m][j - 1] + match(h[j - 1][0], r[i - m][m - 1], m));
-                }
-                d[i][j] = best;
+        for (int j = 0; j <= hyp.size(); j++) {
+            d[0][j] = j;
+            if (step != null && j > 0) {
+                step[0][j] = INSERT;
+                stepCost[0][j] = 1;
             }
         }
-        return d[ref.size()][hyp.size()];
+        for (int i = 1; i <= ref.size(); i++) {
+            d[i][0] = i;
+            if (step != null) {
+                step[i][0] = DELETE;
+                stepCost[i][0] = 1;
+            }
+            for (int j = 1; j <= hyp.size(); j++) {
+                boolean delete = d[i - 1][j] <= d[i][j - 1];
+                double best = (delete ? d[i - 1][j] : d[i][j - 1]) + 1;
+                int last = delete ? DELETE : INSERT;
+                double lastCost = 1;
+                for (int n = 1; n <= Math.min(SPAN, j); n++) {
+                    double c = match(r[i - 1][0], h[j - n][n - 1], 1);
+                    if (d[i - 1][j - n] + c < best) {
+                        best = d[i - 1][j - n] + c;
+                        last = n;
+                        lastCost = c;
+                    }
+                }
+                for (int m = 2; m <= Math.min(SPAN, i); m++) {
+                    double c = match(h[j - 1][0], r[i - m][m - 1], m);
+                    if (d[i - m][j - 1] + c < best) {
+                        best = d[i - m][j - 1] + c;
+                        last = -m;
+                        lastCost = c;
+                    }
+                }
+                d[i][j] = best;
+                if (step != null) {
+                    step[i][j] = last;
+                    stepCost[i][j] = lastCost;
+                }
+            }
+        }
+        return d;
     }
 
     /**

@@ -463,12 +463,46 @@ final class ModelTest {
      * in the order of {@code references}; a missing one is empty.
      */
     static double clipsPercent(List<String> references, String text) {
+        return Accuracy.percent(clips(references, text));
+    }
+
+    /** The {reference, transcript} pairs of a test of several clips, as {@link #clipsPercent} pairs them. */
+    private static List<String[]> clips(List<String> references, String text) {
         String[] texts = text.split("\t", -1);
         List<String[]> clips = new ArrayList<>();
         for (int i = 0; i < references.size(); i++) {
             clips.add(new String[] {references.get(i), i < texts.length ? texts[i] : ""});
         }
-        return Accuracy.percent(clips);
+        return clips;
+    }
+
+    /**
+     * The text of the Accuracy errors dialog of a test of several clips, by
+     * the alignment of {@link #clipsPercent}: for each clip with errors its
+     * heading of {@code headings}, then one line per error: "9:30 -> nine
+     * thirty (50%)" with the credit of the words, {@code missing} ("missing:
+     * %1$s") of a missing word, {@code extra} ("extra: %1$s") of an extra
+     * one. Clips are separated by an empty line; {@code none} when no clip
+     * has errors.
+     */
+    static String errorsText(List<String> references, String text, List<String> headings,
+            String missing, String extra, String none) {
+        List<String[]> clips = clips(references, text);
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < clips.size(); i++) {
+            StringBuilder lines = new StringBuilder();
+            for (Accuracy.Op op : Accuracy.ops(clips.get(i)[0], clips.get(i)[1])) {
+                if (op.cost <= 0) continue;
+                lines.append('\n').append(op.hyp.isEmpty() ? String.format(missing, op.ref)
+                        : op.ref.isEmpty() ? String.format(extra, op.hyp)
+                        : op.ref + " -> " + op.hyp + " ("
+                                + Math.round(100 * (1 - op.cost / op.words)) + "%)");
+            }
+            if (lines.length() == 0) continue;
+            if (out.length() > 0) out.append("\n\n");
+            out.append(headings.get(i)).append(lines);
+        }
+        return out.length() > 0 ? out.toString() : none;
     }
 
     /**

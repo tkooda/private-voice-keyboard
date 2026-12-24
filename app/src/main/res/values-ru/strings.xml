@@ -212,6 +212,13 @@
     <string name="model_memory_label">RAM:</string>
     <string name="model_not_tested">\u041d\u0435 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043e</string>
     <string name="model_accuracy_not_tested">\u0415\u0449\u0451 \u043d\u0435 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043e</string>
+    <string name="model_errors_title">\u041e\u0448\u0438\u0431\u043a\u0438 \u0442\u043e\u0447\u043d\u043e\u0441\u0442\u0438</string>
+    <string name="model_errors_clip">\u041a\u043b\u0438\u043f %1$d</string>
+    <string name="model_errors_sentence">\u0424\u0440\u0430\u0437\u0430 %1$d</string>
+    <string name="model_errors_missing">\u043f\u0440\u043e\u043f\u0443\u0449\u0435\u043d\u043e: %1$s</string>
+    <string name="model_errors_extra">\u043b\u0438\u0448\u043d\u0435\u0435: %1$s</string>
+    <string name="model_errors_none">\u041e\u0448\u0438\u0431\u043e\u043a \u043d\u0435\u0442.</string>
+    <string name="model_errors_other_audio">\u0418\u0437\u043c\u0435\u0440\u0435\u043d\u043e \u043d\u0430 \u0434\u0440\u0443\u0433\u043e\u043c \u0442\u0435\u0441\u0442\u043e\u0432\u043e\u043c \u0430\u0443\u0434\u0438\u043e</string>
     <string name="model_details">\u041f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435</string>
     <string-array name="rating_speed">
         <item>\u041e\u0447\u0435\u043d\u044c \u0431\u044b\u0441\u0442\u0440\u043e</item>

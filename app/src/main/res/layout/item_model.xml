@@ -94,12 +94,34 @@
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:visibility="gone"/>
 
-                    <TextView
-                        android:id="@+id/txt_model_accuracy"
-                        android:layout_width="match_parent"
+                    <!-- The Accuracy line, and (?) after a measured accuracy,
+                         which opens the errors of the test. -->
+                    <LinearLayout
+                        android:id="@+id/line_model_accuracy"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:visibility="gone"/>
+                        android:background="?attr/selectableItemBackground"
+                        android:baselineAlignedChildIndex="0"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/txt_model_accuracy"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:visibility="gone"/>
+
+                        <ImageView
+                            android:id="@+id/img_model_accuracy_help"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="6dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_help"
+                            android:visibility="gone"
+                            app:tint="?attr/colorOnSurfaceVariant"/>
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/txt_model_speed"

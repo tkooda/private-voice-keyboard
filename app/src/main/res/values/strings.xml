@@ -219,6 +219,13 @@
     <string name="model_not_tested">Not tested</string>
     <!-- The Accuracy line of a model row with no measured accuracy. -->
     <string name="model_accuracy_not_tested">Not tested yet</string>
+    <string name="model_errors_title">Accuracy errors</string>
+    <string name="model_errors_clip">Clip %1$d</string>
+    <string name="model_errors_sentence">Sentence %1$d</string>
+    <string name="model_errors_missing">missing: %1$s</string>
+    <string name="model_errors_extra">extra: %1$s</string>
+    <string name="model_errors_none">No errors.</string>
+    <string name="model_errors_other_audio">Measured with other test audio</string>
     <string name="model_details">Details</string>
     <!-- The 5 rating steps, best to worst; the words are those of the website models page. -->
     <string-array name="rating_speed">

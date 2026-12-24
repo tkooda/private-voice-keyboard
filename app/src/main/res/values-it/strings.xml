@@ -208,6 +208,13 @@
     <string name="model_memory_label">RAM:</string>
     <string name="model_not_tested">Non testato</string>
     <string name="model_accuracy_not_tested">Non ancora testato</string>
+    <string name="model_errors_title">Errori di precisione</string>
+    <string name="model_errors_clip">Clip %1$d</string>
+    <string name="model_errors_sentence">Frase %1$d</string>
+    <string name="model_errors_missing">manca: %1$s</string>
+    <string name="model_errors_extra">in pi\u00f9: %1$s</string>
+    <string name="model_errors_none">Nessun errore.</string>
+    <string name="model_errors_other_audio">Misurato con un altro audio di test</string>
     <string name="model_details">Dettagli</string>
     <string-array name="rating_speed">
         <item>Molto veloce</item>

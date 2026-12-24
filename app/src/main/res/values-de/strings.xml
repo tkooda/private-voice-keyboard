@@ -204,6 +204,13 @@
     <string name="model_memory_label">RAM:</string>
     <string name="model_not_tested">Nicht getestet</string>
     <string name="model_accuracy_not_tested">Noch nicht getestet</string>
+    <string name="model_errors_title">Genauigkeitsfehler</string>
+    <string name="model_errors_clip">Clip %1$d</string>
+    <string name="model_errors_sentence">Satz %1$d</string>
+    <string name="model_errors_missing">fehlt: %1$s</string>
+    <string name="model_errors_extra">extra: %1$s</string>
+    <string name="model_errors_none">Keine Fehler.</string>
+    <string name="model_errors_other_audio">Mit anderem Testaudio gemessen</string>
     <string name="model_details">Details</string>
     <string-array name="rating_speed">
         <item>Sehr schnell</item>

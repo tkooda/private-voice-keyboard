@@ -1024,6 +1024,7 @@ public class MainActivity extends AppCompatActivity {
         TextView ram = row.findViewById(R.id.txt_model_ram);
         ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(this);
         long totalMem = memory != null ? memory.totalMem : 0;
+        showErrorsIcon(row, null);
         if (info == null) {
             setInfo(kind, R.string.model_kind_label, null);
             setInfo(speed, R.string.model_speed_label, getString(R.string.model_not_tested));
@@ -1050,12 +1051,79 @@ public class MainActivity extends AppCompatActivity {
         // No accuracy measured (an earlier test clip, or none stored) is not tested yet.
         setInfo(accuracy, R.string.model_accuracy_label, accuracyText == null && !info.stopped
                 ? getString(R.string.model_accuracy_not_tested) : colored(accuracyText, levels[1]));
+        if (levels[1] >= 0) {
+            showErrorsIcon(row, info);
+        }
         if (info.memKb <= 0) {
             showRamEstimate(ram, file, totalMem);
         } else {
             setInfo(ram, R.string.model_memory_label, colored(ModelTest.ramText(info.memKb,
                     rating(R.array.rating_memory, levels[2])), levels[2]));
         }
+    }
+
+    /**
+     * The (?) after the Accuracy value, which opens the errors of test
+     * result {@code info}; hidden when {@code info} is null.
+     */
+    private void showErrorsIcon(View row, ModelInfo info) {
+        View line = row.findViewById(R.id.line_model_accuracy);
+        row.findViewById(R.id.img_model_accuracy_help).setVisibility(
+                info != null ? View.VISIBLE : View.GONE);
+        line.setOnClickListener(info != null ? v -> showErrors(info) : null);
+        line.setClickable(info != null);
+    }
+
+    /**
+     * The errors of test result {@code info} in a dialog, worked out off the
+     * main thread: by the references of its test audio, or its transcripts
+     * after a note when that audio is no more known (the recording changed).
+     */
+    private void showErrors(ModelInfo info) {
+        Context app = getApplicationContext();
+        WeakReference<MainActivity> ref = new WeakReference<>(this);
+        new Thread(() -> {
+            List<String> references = new ArrayList<>();
+            List<String> headings = new ArrayList<>();
+            if (info.audio.isEmpty()) {
+                references = clipReferences(app);
+                for (int i = 0; i < references.size(); i++) {
+                    headings.add(app.getString(R.string.model_errors_clip, i + 1));
+                }
+            } else if (info.audio.equals(Recording.fingerprint(Recording.clips(app)))) {
+                String[] script = Recording.sentences(app);
+                for (int i = 0; i < script.length; i++) {
+                    if (!Recording.has(app, i)) continue;
+                    references.add(script[i]);
+                    headings.add(app.getString(R.string.model_errors_sentence, i + 1));
+                }
+            } else {
+                references = null;
+            }
+            String text;
+            if (references != null) {
+                text = ModelTest.errorsText(references, info.text, headings,
+                        app.getString(R.string.model_errors_missing),
+                        app.getString(R.string.model_errors_extra),
+                        app.getString(R.string.model_errors_none));
+            } else {
+                StringBuilder out = new StringBuilder(
+                        app.getString(R.string.model_errors_other_audio));
+                for (String t : info.text.split("\t")) {
+                    if (!t.trim().isEmpty()) out.append("\n\n").append(t.trim());
+                }
+                text = out.toString();
+            }
+            new Handler(Looper.getMainLooper()).post(() -> {
+                MainActivity activity = ref.get();
+                if (activity == null || activity.isDestroyed()) return;
+                new MaterialAlertDialogBuilder(activity)
+                        .setTitle(R.string.model_errors_title)
+                        .setMessage(text)
+                        .setPositiveButton(R.string.action_close, null)
+                        .show();
+            });
+        }, "model-errors").start();
     }
 
     /** The Type line: Streaming in green, or Batch in blue. */

@@ -208,6 +208,49 @@ public class AccuracyTest {
     }
 
     @Test
+    public void opsSumToTheCost() throws IOException {
+        String script = String.join(" ", script());
+        String[][] pairs = {{CLIP, CLIP.replace("Patch", "Pacht")},
+                {CLIP, CLIP.replace("1913", "nineteen thirteen")}, {"a b c d", "a c d"},
+                {"a b c d", "a b b c d"}, {"a b", ""}, {"", "x"}, {"", ""}, {"a b", "x y z w v"},
+                {"A full 20 percent of", "a full 20% of"}, {"twenty-five years", "25 years"},
+                {"a 3 b", "a three and b"}, {"at 9:30 now", "at 930 now"},
+                {"Siobhan", "Shivon"}, {"$12.50", "twelve dollars and fifty cents"},
+                {script, script}, {script, CLIP}};
+        for (String[] p : pairs) {
+            double cost = 0;
+            int words = 0;
+            for (Accuracy.Op op : Accuracy.ops(p[0], p[1])) {
+                cost += op.cost;
+                words += op.words;
+            }
+            assertEquals(p[1], Accuracy.cost(p[0], p[1]), cost, 0);
+            assertEquals(p[1], Accuracy.words(p[0]), words);
+        }
+    }
+
+    @Test
+    public void opsNameTheWords() {
+        List<Accuracy.Op> ops = Accuracy.ops("At 9:30, Anthony", "at nine thirty Antony um");
+        assertEquals(4, ops.size());
+        assertEquals("At", ops.get(0).ref);
+        assertEquals(0.0, ops.get(0).cost, 0);
+        assertEquals("9:30", ops.get(1).ref);
+        assertEquals("nine thirty", ops.get(1).hyp);
+        assertEquals(0.5, ops.get(1).cost, EPS);
+        assertEquals("Anthony", ops.get(2).ref);
+        assertEquals("Antony", ops.get(2).hyp);
+        assertEquals("", ops.get(3).ref);
+        assertEquals("um", ops.get(3).hyp);
+        assertEquals(0, ops.get(3).words);
+        // Several reference words as one token.
+        ops = Accuracy.ops("twenty-five years", "25 years");
+        assertEquals("twenty five", ops.get(0).ref);
+        assertEquals(2, ops.get(0).words);
+        assertEquals(1.0, ops.get(0).cost, EPS);
+    }
+
+    @Test
     public void oneDollarIsSingular() {
         // The one form of the tokenizer patterns that the other tests do not reach.
         assertEquals(0.5, Accuracy.cost("$1", "one dollar"), EPS);
