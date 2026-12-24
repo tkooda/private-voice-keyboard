@@ -1,0 +1,1 @@
+- Models are sorted by accuracy, then speed, then RAM.
