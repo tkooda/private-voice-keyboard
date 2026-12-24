@@ -416,6 +416,24 @@
                     android:layout_marginStart="8dp"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                <!-- Skip: the test of this model stops, or waits no more. -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_model_skip"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="8dp"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingTop="0dp"
+                    android:paddingBottom="0dp"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
+                    android:text="@string/setup_skip"
+                    android:visibility="gone"/>
             </LinearLayout>
 
             <!-- The reason under "Can't load this model". -->

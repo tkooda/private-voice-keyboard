@@ -835,19 +835,12 @@ public class MainActivity extends AppCompatActivity {
         line.setText(hanging(line, name, value));
     }
 
-    /** Re-test of the details: Stop tests while its model is tested, hidden while its test waits. */
+    /** Re-test of the details: hidden while its model is tested or its test waits. */
     private void showRetest(View row, File file) {
-        TextView retest = row.findViewById(R.id.btn_model_retest);
-        boolean testing = ModelJobs.run(file.getPath()) != null;
-        retest.setVisibility(ModelJobs.waits(file.getPath()) ? View.GONE : View.VISIBLE);
-        retest.setText(testing ? R.string.model_stop_tests : R.string.model_retest);
-        retest.setOnClickListener(v -> {
-            if (testing) {
-                ModelJobs.stopTests();
-            } else {
-                ModelJobs.retest(file);
-            }
-        });
+        View retest = row.findViewById(R.id.btn_model_retest);
+        retest.setVisibility(ModelJobs.run(file.getPath()) != null
+                || ModelJobs.waits(file.getPath()) ? View.GONE : View.VISIBLE);
+        retest.setOnClickListener(v -> ModelJobs.retest(file));
     }
 
     /**
@@ -1066,6 +1059,9 @@ public class MainActivity extends AppCompatActivity {
         int note = ModelJobs.note(file.getName());
         if (run != null || ModelJobs.waits(file.getPath())) {
             showTesting(row, run);
+            View skip = row.findViewById(R.id.btn_model_skip);
+            skip.setVisibility(View.VISIBLE);
+            skip.setOnClickListener(v -> ModelJobs.skip(file.getPath()));
         } else {
             setStatus(row, note == 0 ? null : ModelTest.isFailNote(note)
                     ? getString(R.string.model_test_failed, getString(note)) : getString(note), "", -1, true);
@@ -1099,6 +1095,7 @@ public class MainActivity extends AppCompatActivity {
     private void setStatus(View row, String text, String value, int percent, boolean error) {
         View status = row.findViewById(R.id.model_status);
         status.setVisibility(text != null ? View.VISIBLE : View.GONE);
+        row.findViewById(R.id.btn_model_skip).setVisibility(View.GONE);
         if (text == null) return;
         TextView line = row.findViewById(R.id.txt_model_status);
         line.setText(text);
