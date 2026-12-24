@@ -1,0 +1,3 @@
+- Test or Re-test is always on the card, under Use, no longer inside Details.
+- The test status wraps instead of being cut off beside Skip.
+- More space between the Use and Test buttons.
