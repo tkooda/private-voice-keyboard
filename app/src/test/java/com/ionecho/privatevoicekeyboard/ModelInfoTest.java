@@ -253,4 +253,28 @@ public class ModelInfoTest {
         // The thread count of the native test is read, not kept.
         assertEquals(4, ModelInfo.parse("audio_ms=1\nrun_ms=1\nthreads=4").threads);
     }
+
+    @Test
+    public void keptResultsByModelHashInFilesDir() {
+        File filesDir = new File("files");
+        assertEquals(new File(new File(filesDir, "results"), "ab12"),
+                ModelInfo.keptFile(filesDir, "ab12"));
+    }
+
+    @Test
+    public void aKeptResultOfTheTestAudioNowNeedsNoTest() {
+        ModelInfo clip = ModelInfo.parse("audio_ms=51500\nrun_ms=1900");
+        ModelInfo oldClip = ModelInfo.parse("audio_ms=10850\nrun_ms=1900");
+        ModelInfo recording = ModelInfo.parse("audio_ms=9000\nrun_ms=900\naudio=en-1/aa\naccuracy=90");
+        assertTrue(ModelInfo.onAudio(clip, ""));
+        // A test clip of another length, another recording, or none kept: a test.
+        assertFalse(ModelInfo.onAudio(oldClip, ""));
+        assertFalse(ModelInfo.onAudio(clip, "en-1/aa"));
+        assertTrue(ModelInfo.onAudio(recording, "en-1/aa"));
+        assertFalse(ModelInfo.onAudio(recording, "en-1/bb"));
+        assertFalse(ModelInfo.onAudio(recording, ""));
+        assertFalse(ModelInfo.onAudio(null, ""));
+        // A disturbed result is reused too.
+        assertTrue(ModelInfo.onAudio(clip.disturbed(), ""));
+    }
 }

@@ -24,12 +24,15 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * The model import and the model tests, process-wide, so they survive a
@@ -66,6 +69,8 @@ final class ModelJobs {
     private static SettingsActivity settings;
     /** The tests that wait and the one that runs. */
     private static final TestQueue queue = new TestQueue();
+    /** Keeps the test results by model hash, in order, off the main thread. */
+    private static final ExecutorService KEEPER = Executors.newSingleThreadExecutor();
     /** The id of the last test started, for ModelTester. */
     private static long testId;
     /** True from the start of a test until the active model is loaded again. */
@@ -100,6 +105,10 @@ final class ModelJobs {
     private static GgufInfo header;
     /** The file name of the model with the same bytes as the picked file, found by its checks. */
     private static String duplicate;
+    /** The SHA-256 (hex) of the copy, hashed while it is copied; null before. */
+    private static String copiedHash;
+    /** The kept result of a model with the bytes of the copy, read after it; null when none. */
+    private static ModelInfo kept;
     /** Whether the import goes untested: it was picked before a Stop tests. */
     private static boolean untested;
     /** The picked files whose import waits, in order. */
@@ -466,6 +475,8 @@ final class ModelJobs {
      */
     private static int checkAndCopy(ContentResolver resolver, Uri uri, File copy, long size,
             List<File> models) throws IOException {
+        copiedHash = null;
+        kept = null;
         try (InputStream in = resolver.openInputStream(uri)) {
             if (in == null) return R.string.models_import_failed;
             header = GgufInfo.read(in);
@@ -483,11 +494,13 @@ final class ModelJobs {
         try (InputStream in = resolver.openInputStream(uri);
              FileOutputStream out = new FileOutputStream(copy)) {
             if (in == null) return R.string.models_import_failed;
+            MessageDigest digest = ModelImport.sha256();
             byte[] buf = new byte[1024 * 1024];
             int shown = ModelImport.copyPercent(0, size);
             int read;
             while ((read = in.read(buf)) != -1) {
                 out.write(buf, 0, read);
+                digest.update(buf, 0, read);
                 copied += read;
                 int p = ModelImport.copyPercent(copied, size);
                 if (p != shown) {
@@ -496,8 +509,11 @@ final class ModelJobs {
                 }
             }
             out.getFD().sync();
+            copiedHash = ModelImport.hex(digest.digest());
         }
-        return ModelImport.copyComplete(copied, size) ? 0 : R.string.models_import_failed;
+        if (!ModelImport.copyComplete(copied, size)) return R.string.models_import_failed;
+        kept = ModelInfo.read(ModelInfo.keptFile(app.getFilesDir(), copiedHash));
+        return 0;
     }
 
     /** Whether an exception comes from a full storage. */
@@ -542,8 +558,10 @@ final class ModelJobs {
             return;
         }
         pickedDeletable = deletable;
-        // Not tested after a Stop tests.
-        if (!untested) copiedImports.add(name);
+        // Not tested after a Stop tests, nor with a kept result of the test audio now.
+        if (!untested && !ModelInfo.onAudio(kept, Recording.testAudio(app))) {
+            copiedImports.add(name);
+        }
         keepImport();
     }
 
@@ -589,7 +607,13 @@ final class ModelJobs {
         }
         // A model imported under the name of an older one gets its own name and result.
         ModelName.of(header, name).write(model);
-        ModelInfo.file(model).delete();
+        TextRules.writeFile(ModelImport.hashFile(model), copiedHash);
+        // The kept result of the same file shows at once; else none.
+        if (kept != null) {
+            kept.write(ModelInfo.file(model));
+        } else {
+            ModelInfo.file(model).delete();
+        }
         notes.remove(name);
         reasons.remove(name);
         // The copy is whole: the original may go now.
@@ -820,10 +844,30 @@ final class ModelJobs {
                 reasons.remove(model.getName());
             } else if (result != null) {
                 File file = ModelInfo.file(model);
-                ModelInfo.merge(ModelInfo.read(file), result).write(file);
+                ModelInfo merged = ModelInfo.merge(ModelInfo.read(file), result);
+                merged.write(file);
+                keepResult(model, merged);
             }
         }
         startNext();
+    }
+
+    /**
+     * Keeps a test result by the SHA-256 of its model, in filesDir, for an
+     * import of the same file after the model goes. A model imported before
+     * the hashes is hashed now, once.
+     */
+    private static void keepResult(File model, ModelInfo info) {
+        File filesDir = app.getFilesDir();
+        KEEPER.execute(() -> {
+            try {
+                File file = ModelInfo.keptFile(filesDir, ModelImport.modelHash(model));
+                file.getParentFile().mkdirs();
+                info.write(file);
+            } catch (IOException | RuntimeException e) {
+                Log.w(TAG, "Cannot keep the result of " + model.getName(), e);
+            }
+        });
     }
 
     /**
@@ -835,6 +879,7 @@ final class ModelJobs {
         model.delete();
         ModelInfo.file(model).delete();
         ModelName.file(model).delete();
+        ModelImport.hashFile(model).delete();
         new File(model.getPath() + ModelStore.TRANSLATE_SUFFIX).delete();
         notes.remove(fileName);
         reasons.remove(fileName);

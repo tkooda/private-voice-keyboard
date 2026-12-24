@@ -179,6 +179,25 @@ final class ModelInfo {
     }
 
     /**
+     * The kept result of the model file of SHA-256 {@code hash} (hex):
+     * "results/<hash>" in {@code filesDir}, a copy of its info file. It stays
+     * when the model goes, for an import of the same file later.
+     */
+    static File keptFile(File filesDir, String hash) {
+        return new File(new File(filesDir, "results"), hash);
+    }
+
+    /**
+     * Whether a kept result was measured on the test audio {@code audio} now
+     * (Recording.testAudio), so an import of its model needs no test: the
+     * same recording, or the test clip of the length now.
+     */
+    static boolean onAudio(ModelInfo kept, String audio) {
+        return kept != null && kept.audio.equals(audio)
+                && (!audio.isEmpty() || kept.audioMs == ModelTest.TEST_CLIP_MS);
+    }
+
+    /**
      * The info to keep after a new test: the model details of {@code latest},
      * the faster of the two runs and the higher memory. A complete run beats a
      * stopped one, so a stopped test never replaces a complete result; then

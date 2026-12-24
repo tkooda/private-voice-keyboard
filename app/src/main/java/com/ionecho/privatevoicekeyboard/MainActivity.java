@@ -1410,6 +1410,7 @@ public class MainActivity extends AppCompatActivity {
                     // Its test result, its name and its typed language.
                     ModelInfo.file(file).delete();
                     ModelName.file(file).delete();
+                    ModelImport.hashFile(file).delete();
                     new File(file.getPath() + ModelStore.TRANSLATE_SUFFIX).delete();
                     ModelJobs.modelDeleted(fileName);
                     if (fileName.equals(ModelStore.activeModel(this))) {

@@ -177,4 +177,35 @@ public class ModelImportTest {
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
                 hex.toString());
     }
+
+    @Test
+    public void hexIsLowerCase() {
+        assertEquals("00ff7f80", ModelImport.hex(new byte[] {0, -1, 127, -128}));
+    }
+
+    @Test
+    public void modelHashIsKeptInItsHashFile() throws IOException {
+        File m = model("a.gguf", "abc".getBytes("US-ASCII"));
+        String abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assertEquals(abc, ModelImport.modelHash(m));
+        assertEquals(new File(m.getParentFile(), "a.gguf.sha256"), ModelImport.hashFile(m));
+        assertEquals(abc, new String(Files.readAllBytes(ModelImport.hashFile(m).toPath()), "US-ASCII"));
+        // A kept hash is not computed again; a bad one is.
+        String other = abc.replace('b', 'c');
+        Files.write(ModelImport.hashFile(m).toPath(), other.getBytes("US-ASCII"));
+        assertEquals(other, ModelImport.modelHash(m));
+        Files.write(ModelImport.hashFile(m).toPath(), "bad".getBytes("US-ASCII"));
+        assertEquals(abc, ModelImport.modelHash(m));
+    }
+
+    @Test
+    public void sameModelUsesTheKeptHash() throws IOException {
+        byte[] picked = {1, 2, 3, 4};
+        File m = model("a.gguf", new byte[] {9, 9, 9, 9});
+        Files.write(ModelImport.hashFile(m).toPath(),
+                ModelImport.hex(ModelImport.sha256(new ByteArrayInputStream(picked)))
+                        .getBytes("US-ASCII"));
+        assertEquals(m, ModelImport.sameModel(Arrays.asList(m), picked.length,
+                () -> new ByteArrayInputStream(picked)));
+    }
 }
