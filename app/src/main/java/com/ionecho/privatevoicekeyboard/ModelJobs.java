@@ -610,6 +610,8 @@ final class ModelJobs {
         File copy = part;
         File model = new File(copy.getParentFile(), name);
         part = null;
+        // A test of the older file of that name stops: its result is not this file's.
+        if (queue.skip(model.getPath()) && test != null) stop();
         if (!copy.renameTo(model)) {
             copy.delete();
             fail(R.string.models_import_failed, 0);
