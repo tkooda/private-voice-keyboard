@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.Map;
 
 /**
@@ -43,6 +44,8 @@ final class ModelInfo {
     static final String SUFFIX = ".info";
     /** Larger files are not ours; a test writes a few hundred bytes. */
     private static final long MAX_FILE = 1 << 20;
+    /** The spaces at the ends of the text; compiled once, as each card reads its info. */
+    private static final Pattern END_SPACES = Pattern.compile("^ +| +$");
 
     final String arch;
     final String variant;
@@ -119,7 +122,7 @@ final class ModelInfo {
             String key = line.substring(0, eq).trim();
             String value = line.substring(eq + 1);
             // The tabs between the transcripts of several clips stay, also at the ends.
-            m.put(key, key.equals("text") ? value.replaceAll("^ +| +$", "") : value.trim());
+            m.put(key, key.equals("text") ? END_SPACES.matcher(value).replaceAll("") : value.trim());
         }
         ModelInfo info = new ModelInfo(m);
         return info.audioMs > 0 && info.runMs > 0 ? info : null;

@@ -4,6 +4,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * The name of a model as users see it, kept in {@code models/<model file>.name}:
@@ -16,6 +17,8 @@ final class ModelName {
     static final String SUFFIX = ".name";
     /** Larger files are not ours; a name file holds two short lines. */
     private static final long MAX_FILE = 4096;
+    /** A trailing duplicate-download suffix, " (2)"; compiled once, as each card reads its name. */
+    private static final Pattern COPY = Pattern.compile("\\s*\\(\\d+\\)$");
 
     /** The name to show. */
     final String name;
@@ -36,7 +39,7 @@ final class ModelName {
 
     /** A file name base without a trailing duplicate-download suffix: "x (2)" is "x". */
     private static String withoutCopy(String base) {
-        String s = base.replaceAll("\\s*\\(\\d+\\)$", "");
+        String s = COPY.matcher(base).replaceAll("");
         return s.isEmpty() ? base : s;
     }
 

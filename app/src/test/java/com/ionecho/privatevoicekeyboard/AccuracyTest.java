@@ -206,4 +206,12 @@ public class AccuracyTest {
         assertEquals(0.0, Accuracy.cost("12345678901234567890", "12345678901234567890"), EPS);
         assertEquals(0.05, Accuracy.cost("12345678901234567890", "12345678901234567891"), EPS);
     }
+
+    @Test
+    public void oneDollarIsSingular() {
+        // The one form of the tokenizer patterns that the other tests do not reach.
+        assertEquals(0.5, Accuracy.cost("$1", "one dollar"), EPS);
+        assertTrue(Accuracy.cost("$1", "one dollars") > 0.5);
+        assertTrue(Accuracy.cost("$2", "two dollar") > 0.5);
+    }
 }

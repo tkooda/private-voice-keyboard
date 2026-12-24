@@ -71,8 +71,8 @@ final class ModelJobs {
     private static ModelTest.Run test;
     /** The native test, made at the first test. */
     private static ModelTester tester;
-    /** The reference texts of the clips of the running test; null: the test clip. */
-    private static List<String> references;
+    /** The reference texts of the clips of the running test; null: the test clip; onTestResult reads them on its thread. */
+    private static volatile List<String> references;
     /** The red note of a model row by model file name: a test that could not run or failed. */
     private static final Map<String, Integer> notes = new HashMap<>();
     /** The reason under the note "Can't load this model" by model file name. */
@@ -736,7 +736,14 @@ final class ModelJobs {
         GgufInfo header = failed ? GgufInfo.read(model) : null;
         int reason = failed ? ModelTest.loadReason(error, header, model.length()) : 0;
         String type = header != null ? ModelTest.modelType(header) : "";
-        MAIN.post(() -> testDone(path, info, error, reason, type));
+        // The accuracy of My recording, scored here too: scoring is slow. The
+        // references were set before this test started; a result of another
+        // test is dropped by testDone.
+        List<String> refs = references;
+        ModelInfo parsed = refs != null && (error == null || error.isEmpty())
+                ? ModelInfo.parse(info) : null;
+        double percent = parsed != null ? ModelTest.clipsPercent(refs, parsed.text) : -1;
+        MAIN.post(() -> testDone(path, info, error, reason, type, percent));
     }
 
     /**
@@ -749,7 +756,8 @@ final class ModelJobs {
      * stopped, or no result at all, keeps them with no note. A failure shows
      * {@code reason} (a string with the model type {@code type}; 0: none). Then the next test starts.
      */
-    private static void testDone(String path, String info, String error, int reason, String type) {
+    private static void testDone(String path, String info, String error, int reason, String type,
+            double percent) {
         if (running(path) == null) return;
         if (ModelTest.TEST_RUNNING.equals(error)) {
             // The test before still ends natively: this one waits first and runs then.
@@ -770,7 +778,7 @@ final class ModelJobs {
         boolean failed = !noError && failNote == 0;
         ModelInfo result = noError ? ModelInfo.parse(info) : null;
         if (result != null && refs != null) {
-            result = result.scored(Recording.SCRIPT_ID, ModelTest.clipsPercent(refs, result.text));
+            result = result.scored(Recording.SCRIPT_ID, percent);
         }
         File model = new File(path);
         // A model deleted during its test gets no side files.

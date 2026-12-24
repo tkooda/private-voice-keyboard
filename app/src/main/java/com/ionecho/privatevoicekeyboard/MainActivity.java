@@ -5,6 +5,7 @@ import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ComponentName;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -15,6 +16,8 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
@@ -115,6 +118,10 @@ public class MainActivity extends AppCompatActivity {
     private static List<String> clipTexts;
     /** True while the speed score runs for "Download other models". */
     private boolean checkingSpeed;
+    /** The scored test results of the models by model file path; main thread only. */
+    private static final Map<String, Result> results = new HashMap<>();
+    /** Whether a thread of this screen scores test results for {@link #results}. */
+    private boolean scoring;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -512,6 +519,8 @@ public class MainActivity extends AppCompatActivity {
     private void refreshList() {
         String active = ModelStore.ensureValidSelection(this);
         List<String> imported = ModelStore.importedModels(this);
+        // A new or changed test result is scored off the main thread first.
+        if (score(imported)) return;
         if (order == null) {
             order = sorted(this, imported);
         } else if (!new HashSet<>(order).equals(new HashSet<>(imported))) {
@@ -527,14 +536,22 @@ public class MainActivity extends AppCompatActivity {
         boolean importRow = ModelJobs.phase() != ModelJobs.NONE;
         findViewById(R.id.text_no_models).setVisibility(
                 names.isEmpty() && !importRow ? View.VISIBLE : View.GONE);
-        // The rows of kept models are updated in place, so their height, the
-        // scroll and the focus stay; only the others are removed.
+        // The rows of kept models, the import and the waiting picks are
+        // updated in place, so their height, the scroll and the focus stay;
+        // only the others are removed.
         Map<String, View> rows = new HashMap<>();
+        View importView = null;
+        List<ModelJobs.Pick> waiting = ModelJobs.waitingImports();
+        Map<ModelJobs.Pick, View> queued = new HashMap<>();
         for (int i = modelList.getChildCount() - 1; i >= 0; i--) {
             View row = modelList.getChildAt(i);
-            if (row.getTag() instanceof File
-                    && names.contains(((File) row.getTag()).getName())) {
-                rows.put(((File) row.getTag()).getName(), row);
+            Object tag = row.getTag();
+            if (tag instanceof File && names.contains(((File) tag).getName())) {
+                rows.put(((File) tag).getName(), row);
+            } else if (tag == IMPORT_ROW && importRow) {
+                importView = row;
+            } else if (tag instanceof ModelJobs.Pick && waiting.contains(tag)) {
+                queued.put((ModelJobs.Pick) tag, row);
             } else {
                 modelList.removeViewAt(i);
             }
@@ -544,8 +561,16 @@ public class MainActivity extends AppCompatActivity {
             addModelRow(i, rows.get(names.get(i)), names.get(i), rowNames.get(i),
                     names.get(i).equals(active));
         }
-        if (importRow) addImportRow();
-        for (ModelJobs.Pick pick : ModelJobs.waitingImports()) addQueuedImportRow(pick);
+        int index = names.size();
+        if (importRow) addImportRow(index++, importView);
+        for (ModelJobs.Pick pick : waiting) addQueuedImportRow(index++, queued.get(pick), pick);
+    }
+
+    /** Puts {@code row} at {@code index} of the list, moving it when it shows elsewhere. */
+    private void place(View row, int index) {
+        if (modelList.getChildAt(index) == row) return;
+        if (row.getParent() != null) modelList.removeView(row);
+        modelList.addView(row, index);
     }
 
     /**
@@ -570,12 +595,13 @@ public class MainActivity extends AppCompatActivity {
 
     /** Model file names in card order ({@link ModelTest#CARD_ORDER}) by their test results. */
     private static List<String> sorted(Context ctx, List<String> fileNames) {
-        List<String> references = clipReferences(ctx);
         List<ModelTest.Rank> ranks = new ArrayList<>();
         for (String fileName : fileNames) {
             File file = new File(ModelStore.modelsDir(ctx), fileName);
-            ModelInfo info = ModelInfo.read(ModelInfo.file(file));
-            double percent = info != null ? accuracyPercent(info, references) : -1;
+            // Not scored yet (a model that the list does not show yet) ranks as untested.
+            Result result = result(file);
+            ModelInfo info = result != null ? result.info : null;
+            double percent = result != null ? result.percent : -1;
             if (percent >= 0 && !info.stopped && info.hasEnglish()) {
                 ranks.add(new ModelTest.Rank(fileName, percent, info.runMs > 0
                         ? (double) info.audioMs / info.runMs : 0, info.memKb, file.lastModified()));
@@ -587,6 +613,76 @@ public class MainActivity extends AppCompatActivity {
         List<String> out = new ArrayList<>();
         for (ModelTest.Rank rank : ranks) out.add(rank.name);
         return out;
+    }
+
+    /**
+     * The test result of a model as its info file held it, scored: its
+     * accuracy in percent (-1: none) and the word count of its test audio.
+     */
+    private static final class Result {
+        final long modified;
+        final long length;
+        final ModelInfo info;
+        final double percent;
+        final int words;
+
+        Result(long modified, long length, ModelInfo info, double percent, int words) {
+            this.modified = modified;
+            this.length = length;
+            this.info = info;
+            this.percent = percent;
+            this.words = words;
+        }
+    }
+
+    /** The scored result of model {@code file} while its info file is the same, else null. */
+    private static Result result(File file) {
+        Result result = results.get(file.getPath());
+        File infoFile = ModelInfo.file(file);
+        return result != null && result.modified == infoFile.lastModified()
+                && result.length == infoFile.length() ? result : null;
+    }
+
+    /**
+     * Scores the test results of the models {@code fileNames} not in
+     * {@link #results} on a worker thread, as scoring is slow; then the list
+     * shows again. False when all are scored.
+     */
+    private boolean score(List<String> fileNames) {
+        File dir = ModelStore.modelsDir(this);
+        List<File> files = new ArrayList<>();
+        for (String fileName : fileNames) {
+            File file = new File(dir, fileName);
+            if (result(file) == null) files.add(file);
+        }
+        if (files.isEmpty()) return false;
+        if (scoring) return true;
+        scoring = true;
+        Context app = getApplicationContext();
+        WeakReference<MainActivity> ref = new WeakReference<>(this);
+        new Thread(() -> {
+            List<String> clips = clipReferences(app);
+            List<String> script = Arrays.asList(Recording.sentences(app));
+            Map<String, Result> scored = new HashMap<>();
+            for (File file : files) {
+                File infoFile = ModelInfo.file(file);
+                // The stamp before the read: a change during the read scores again.
+                long modified = infoFile.lastModified();
+                long length = infoFile.length();
+                ModelInfo info = ModelInfo.read(infoFile);
+                scored.put(file.getPath(), new Result(modified, length, info,
+                        info != null ? accuracyPercent(info, clips) : -1, info != null
+                                ? ModelTest.words(ModelTest.references(info, clips, script)) : 0));
+            }
+            new Handler(Looper.getMainLooper()).post(() -> {
+                results.putAll(scored);
+                MainActivity activity = ref.get();
+                if (activity == null) return;
+                activity.scoring = false;
+                if (!activity.isDestroyed()) activity.refreshList();
+            });
+        }, "model-scores").start();
+        return true;
     }
 
     /**
@@ -626,29 +722,43 @@ public class MainActivity extends AppCompatActivity {
         return ModelName.rowNames(fileNames, names);
     }
 
-    /** The row of the import: its name and its state; the trash dismisses an error. */
-    private void addImportRow() {
-        View row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
-        row.setTag(IMPORT_ROW);
+    /**
+     * Puts the row of the import at {@code index}: the kept {@code row}
+     * updated, or a new one when null. Its name and its state; the trash
+     * dismisses an error.
+     */
+    private void addImportRow(int index, View row) {
+        if (row == null) {
+            row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
+            row.setTag(IMPORT_ROW);
+            for (int id : new int[] {R.id.model_info, R.id.model_use_slot}) {
+                row.findViewById(id).setVisibility(View.GONE);
+            }
+            View trash = row.findViewById(R.id.btn_model_import_dismiss);
+            trash.setVisibility(View.VISIBLE);
+            trash.setOnClickListener(v -> ModelJobs.dismissImport());
+            row.findViewById(R.id.model_header).setClickable(false);
+        }
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(
                 ModelName.base(ModelJobs.importName()));
-        for (int id : new int[] {R.id.model_info, R.id.model_use_slot}) {
-            row.findViewById(id).setVisibility(View.GONE);
-        }
         // The empty size keeps the trash at the end of its line.
         row.findViewById(R.id.model_actions).setVisibility(
                 ModelJobs.phase() == ModelJobs.FAILED ? View.VISIBLE : View.GONE);
-        View trash = row.findViewById(R.id.btn_model_import_dismiss);
-        trash.setVisibility(View.VISIBLE);
-        trash.setOnClickListener(v -> ModelJobs.dismissImport());
-        row.findViewById(R.id.model_header).setClickable(false);
         showStatus(row);
-        modelList.addView(row);
+        place(row, index);
     }
 
-    /** The row of a picked file whose import waits: its name, its size when known. */
-    private void addQueuedImportRow(ModelJobs.Pick pick) {
-        View row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
+    /**
+     * Puts the row of a picked file whose import waits at {@code index}: the
+     * kept {@code row}, or a new one when null, with its name and its size
+     * when known.
+     */
+    private void addQueuedImportRow(int index, View row, ModelJobs.Pick pick) {
+        if (row != null) {
+            place(row, index);
+            return;
+        }
+        row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
         row.setTag(pick);
         String fileName = ModelImport.fileName(pick.displayName);
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(ModelName.base(
@@ -663,7 +773,7 @@ public class MainActivity extends AppCompatActivity {
         }
         row.findViewById(R.id.model_header).setClickable(false);
         showStatus(row);
-        modelList.addView(row);
+        place(row, index);
     }
 
     /**
@@ -679,14 +789,12 @@ public class MainActivity extends AppCompatActivity {
             header.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
                     centerTest(header));
         }
-        if (modelList.getChildAt(index) != row) {
-            if (row.getParent() != null) modelList.removeView(row);
-            modelList.addView(row, index);
-        }
+        place(row, index);
         File file = new File(ModelStore.modelsDir(this), fileName);
         row.setTag(file);
         // What the test of the model reported; null before its first test.
-        ModelInfo info = ModelInfo.read(ModelInfo.file(file));
+        Result result = result(file);
+        ModelInfo info = result.info;
         String size = ModelImport.sizeText(file.length());
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(name);
         // Invisible, not gone: the slot keeps the width of the wider one.
@@ -712,7 +820,7 @@ public class MainActivity extends AppCompatActivity {
             showDetails(shown, file, info);
         });
         showDetails(row, file, info);
-        showInfo(row, file, info);
+        showInfo(row, file, result);
         showStatus(row);
         showOriginal(row, ModelJobs.original(fileName));
     }
@@ -873,12 +981,13 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * The info lines of a row: Type (Streaming in green, Batch in blue), then
-     * Speed, Accuracy and RAM of the test result {@code info} of model
+     * Speed, Accuracy and RAM of the test result {@code result} of model
      * {@code file} with their rating words. Before the first test, Type
      * comes from the file header, Speed and RAM show estimates ("~") and
      * Accuracy "Not tested yet". A line without a value is hidden.
      */
-    private void showInfo(View row, File file, ModelInfo info) {
+    private void showInfo(View row, File file, Result result) {
+        ModelInfo info = result.info;
         TextView kind = row.findViewById(R.id.txt_model_kind);
         TextView speed = row.findViewById(R.id.txt_model_speed);
         TextView accuracy = row.findViewById(R.id.txt_model_accuracy);
@@ -896,10 +1005,8 @@ public class MainActivity extends AppCompatActivity {
         }
         setKind(kind, info.streaming);
 
-        List<String> references = clipReferences(this);
-        double percent = accuracyPercent(info, references);
-        int[] levels = ModelTest.lineLevels(info, ModelTest.words(ModelTest.references(info,
-                references, Arrays.asList(Recording.sentences(this)))), percent, totalMem);
+        double percent = result.percent;
+        int[] levels = ModelTest.lineLevels(info, result.words, percent, totalMem);
         setInfo(speed, R.string.model_speed_label, levels[0] < 0 ? null
                 : colored(ModelTest.speedText(info, rating(R.array.rating_speed, levels[0]),
                         getString(R.string.model_speed_live),
@@ -1323,7 +1430,11 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** The picked files: imported one after another, each in its own row (ModelJobs). */
+    /**
+     * The picked files: imported one after another, each in its own row
+     * (ModelJobs). Their grants, names and sizes come from their provider off
+     * the main thread: for many files a slow provider would block it.
+     */
     private void onModelsPicked(Intent data) {
         List<Uri> uris = new ArrayList<>();
         ClipData clip = data.getClipData();
@@ -1332,47 +1443,41 @@ public class MainActivity extends AppCompatActivity {
         } else {
             uris.add(data.getData());
         }
-        List<ModelJobs.Pick> picks = new ArrayList<>();
         // Kept grants: the Delete of an original works after a restart too.
         int grant = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION
                 | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        for (Uri uri : uris) {
-            if (uri == null) continue;
-            try {
-                getContentResolver().takePersistableUriPermission(uri, grant);
-            } catch (RuntimeException e) {
-                Log.w(TAG, "Cannot keep the grant of " + uri, e);
+        ContentResolver resolver = getApplicationContext().getContentResolver();
+        new Thread(() -> {
+            List<ModelJobs.Pick> picks = new ArrayList<>();
+            for (Uri uri : uris) {
+                if (uri == null) continue;
+                try {
+                    resolver.takePersistableUriPermission(uri, grant);
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "Cannot keep the grant of " + uri, e);
+                }
+                picks.add(pick(resolver, uri));
             }
-        }
-        for (Uri uri : uris) {
-            if (uri != null) picks.add(new ModelJobs.Pick(uri, queryDisplayName(uri), querySize(uri)));
-        }
-        ModelJobs.startImports(picks);
+            runOnUiThread(() -> ModelJobs.startImports(picks));
+        }, "model-picks").start();
     }
 
-    /** The display name the provider reports for a document, or null. */
-    private String queryDisplayName(Uri uri) {
-        try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
+    /** A picked document with the display name and size its provider reports: null and -1 when not known. */
+    private static ModelJobs.Pick pick(ContentResolver resolver, Uri uri) {
+        String name = null;
+        long size = -1;
+        try (Cursor c = resolver.query(uri, new String[] {OpenableColumns.DISPLAY_NAME,
+                OpenableColumns.SIZE}, null, null, null)) {
             if (c != null && c.moveToFirst()) {
                 int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                if (idx >= 0) return c.getString(idx);
+                if (idx >= 0) name = c.getString(idx);
+                idx = c.getColumnIndex(OpenableColumns.SIZE);
+                if (idx >= 0 && !c.isNull(idx)) size = c.getLong(idx);
             }
         } catch (Exception e) {
-            Log.w(TAG, "Failed to query display name", e);
+            Log.w(TAG, "Failed to query the picked file", e);
         }
-        return null;
-    }
-
-    private long querySize(Uri uri) {
-        try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
-            if (c != null && c.moveToFirst()) {
-                int idx = c.getColumnIndex(OpenableColumns.SIZE);
-                if (idx >= 0 && !c.isNull(idx)) return c.getLong(idx);
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "Failed to query size", e);
-        }
-        return -1;
+        return new ModelJobs.Pick(uri, name, size);
     }
 
     // --- Model test ---------------------------------------------------------

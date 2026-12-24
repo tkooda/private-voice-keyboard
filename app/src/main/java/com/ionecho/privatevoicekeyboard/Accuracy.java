@@ -65,6 +65,18 @@ final class Accuracy {
     private static final Pattern ORDINAL = Pattern.compile("(\\d+)(?:st|nd|rd|th)");
     private static final Pattern TIME = Pattern.compile("(\\d{1,2}):(\\d\\d)");
     private static final Pattern DECIMAL = Pattern.compile("(\\d+)\\.(\\d+)");
+    // Compiled once: String.matches and split compile their regex at each call.
+    private static final Pattern SPACES = Pattern.compile("[\\s\\p{Z}]+");
+    private static final Pattern HAS_DIGIT = Pattern.compile(".*\\d.*");
+    private static final Pattern DASHES = Pattern.compile("\\p{Pd}+");
+    private static final Pattern EMAIL = Pattern.compile(".*\\w@\\w.*\\.\\w.*");
+    private static final Pattern DOTTED = Pattern.compile("\\p{L}(\\.\\p{L})+");
+    private static final Pattern LETTERS = Pattern.compile("[\\p{L}']+");
+    private static final Pattern CAPITALS = Pattern.compile("\\p{Lu}{2,5}");
+    private static final Pattern ONE = Pattern.compile("0*1");
+    private static final Pattern GROUPED = Pattern.compile("\\d{1,3}(,\\d{3})+");
+    private static final Pattern DASHED = Pattern.compile("\\d+(-\\d+)+");
+    private static final Pattern DIGITS = Pattern.compile("\\d+");
 
     /** A token: as written, its letters and digits, and its spoken forms. */
     private static final class Token {
@@ -284,9 +296,9 @@ final class Accuracy {
     private static List<Token> tokens(String text) {
         List<Token> out = new ArrayList<>();
         if (text == null) return out;
-        for (String raw : text.replace('\u2019', '\'').split("[\\s\\p{Z}]+")) {
-            boolean whole = isAddress(raw) || raw.matches(".*\\d.*");
-            for (String part : whole ? new String[] {raw} : raw.split("\\p{Pd}+")) {
+        for (String raw : SPACES.split(text.replace('\u2019', '\''))) {
+            boolean whole = isAddress(raw) || HAS_DIGIT.matcher(raw).matches();
+            for (String part : whole ? new String[] {raw} : DASHES.split(raw)) {
                 String w = trim(part);
                 Matcher m = AM_PM.matcher(w.toLowerCase(Locale.ROOT));
                 if (m.matches()) {
@@ -303,7 +315,7 @@ final class Accuracy {
 
     /** Whether a word is an email or a URL. */
     private static boolean isAddress(String w) {
-        return w.contains("://") || w.startsWith("www.") || w.matches(".*\\w@\\w.*\\.\\w.*");
+        return w.contains("://") || w.startsWith("www.") || EMAIL.matcher(w).matches();
     }
 
     /**
@@ -315,7 +327,7 @@ final class Accuracy {
         int b = w.length();
         while (a < b && !Character.isLetterOrDigit(w.charAt(a)) && w.charAt(a) != '$') a++;
         while (b > a && !Character.isLetterOrDigit(w.charAt(b - 1)) && w.charAt(b - 1) != '%') b--;
-        boolean dotted = w.substring(a, b).matches("\\p{L}(\\.\\p{L})+");
+        boolean dotted = DOTTED.matcher(w.substring(a, b)).matches();
         if (dotted && b < w.length() && w.charAt(b) == '.') b++;
         return w.substring(a, b);
     }
@@ -324,18 +336,18 @@ final class Accuracy {
     private static List<String> spoken(String written) {
         String w = written.toLowerCase(Locale.ROOT);
         List<String> out = new ArrayList<>();
-        if (w.matches("[\\p{L}']+")) {
+        if (LETTERS.matcher(w).matches()) {
             String plain = w.replace("'", "");
             out.add(plain);
             String[] abbreviation = ABBREVIATIONS.get(plain);
             if (abbreviation != null) Collections.addAll(out, abbreviation);
-            if (written.matches("\\p{Lu}{2,5}")) out.add(spelled(plain)); // "PDF" = "p d f"
+            if (CAPITALS.matcher(written).matches()) out.add(spelled(plain)); // "PDF" = "p d f"
             return out;
         }
         Matcher m;
         if ((m = MONEY.matcher(w)).matches()) {
             String units = m.group(1).replace(",", "");
-            String d = cardinal(units) + (units.matches("0*1") ? " dollar" : " dollars");
+            String d = cardinal(units) + (ONE.matcher(units).matches() ? " dollar" : " dollars");
             String cents = m.group(2);
             if (cents == null || cents.equals("00")) {
                 out.add(d);
@@ -359,11 +371,11 @@ final class Accuracy {
             }
         } else if ((m = DECIMAL.matcher(w)).matches()) {
             for (String n : numbers(m.group(1))) out.add(n + " point " + digits(m.group(2)));
-        } else if (w.matches("\\d{1,3}(,\\d{3})+")) {
+        } else if (GROUPED.matcher(w).matches()) {
             out.addAll(numbers(w.replace(",", "")));
-        } else if (w.matches("\\d+(-\\d+)+")) {
+        } else if (DASHED.matcher(w).matches()) {
             out.add(digits(w.replace("-", ""))); // "555-0148"
-        } else if (w.matches("\\d+")) {
+        } else if (DIGITS.matcher(w).matches()) {
             out.addAll(numbers(w));
         } else { // letters, numbers and symbols: "example.com", "f1"
             out.add("");
