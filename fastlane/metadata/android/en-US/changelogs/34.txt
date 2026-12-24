@@ -1,0 +1,2 @@
+- Fix: deleting a model during its test left the other queued tests stuck.
+- A Skip button on a model under test or waiting for its test.
