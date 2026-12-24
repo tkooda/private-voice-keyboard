@@ -80,6 +80,8 @@ final class ModelJobs {
     private static GgufInfo header;
     /** The file name of the model with the same bytes as the picked file, found by its checks. */
     private static String duplicate;
+    /** Whether the import goes untested: it was picked before a Stop tests. */
+    private static boolean untested;
     /** The picked files whose import waits, in order. */
     private static final List<Pick> picks = new ArrayList<>();
     /** The picked files skipped as imported already since the imports began, and the last one. */
@@ -237,6 +239,7 @@ final class ModelJobs {
         if (importing()) return;
         if (!picks.isEmpty()) {
             Pick pick = picks.remove(0);
+            untested = pick.untested;
             startImport(pick.uri, pick.displayName, pick.size);
             return;
         }
@@ -428,7 +431,8 @@ final class ModelJobs {
         }
         pickedDeletable = deletable;
         phase = COPIED;
-        queue.add(part.getPath());
+        // Not queued after a Stop tests: startNext keeps it untested.
+        if (!untested) queue.add(part.getPath());
         startNext();
     }
 
@@ -543,10 +547,11 @@ final class ModelJobs {
     /**
      * Stop tests: the running test stops at its next safe point and its
      * result goes; no test waits any more. A copied import stays, untested;
-     * the picked files that wait are not imported.
+     * the one that copies and the picked files that wait import untested.
      */
     static void stopTests() {
-        picks.clear();
+        if (phase == COPYING) untested = true;
+        for (Pick pick : picks) pick.untested = true;
         queue.stop();
         if (test != null) stop();
         startNext();
@@ -718,6 +723,8 @@ final class ModelJobs {
         final String displayName;
         /** Its size in bytes; -1 when not known. */
         final long size;
+        /** Picked before a Stop tests: it imports untested. */
+        boolean untested;
 
         Pick(Uri uri, String displayName, long size) {
             this.uri = uri;
