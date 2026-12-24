@@ -169,10 +169,9 @@
     return q || (m ? m[1] : '');
   }
 
-  // Sets the Accuracy line of x (a card) for a WER, estimated or not, with
-  // the accuracy edges of the language (Fit.accuracyEdges; null = fixed).
-  function setAccuracy(x, wer, est, edges) {
-    var level = Fit.accuracyLevel(wer, edges);
+  // Sets the Accuracy line of x (a card) for a WER, estimated or not.
+  function setAccuracy(x, wer, est) {
+    var level = Fit.accuracyLevel(wer);
     x.accText = Fit.accuracyText(level, est, wer);
     x.accCls = Fit.levelClass(level);
     return level;
@@ -252,14 +251,13 @@
   }
 
   // The line under the name of a version of m (path, size in bytes; 0 when
-  // unknown): [{ text, cls, key, sep (a separator before it) }] of the accuracy in l (acc, edges as in
-  // setAccuracy), the RAM on a device with ram GB, and the speed in x
+  // unknown): [{ text, cls, key, sep (a separator before it) }] of the accuracy in l (acc), the RAM on a device with ram GB, and the speed in x
   // speech: that of the card, scaled from its file by the estimated sizes
   // (the quant cost). Unknown values are left out.
-  function versionLine(m, path, size, l, acc, edges, ram) {
+  function versionLine(m, path, size, l, acc, ram) {
     var parts = [];
     var w = acc(m, l, path);
-    var al = Fit.accuracyLevel(w.wer, edges);
+    var al = Fit.accuracyLevel(w.wer);
     if (al >= 0) parts.push({ text: Math.max(0, 100 - w.wer).toFixed(1) + '%' + (w.est ? ' (est.)' : ''), cls: Fit.levelClass(al) });
     var mem = Fit.memoryOf(size);
     if (mem > 0) parts.push({ text: '~' + Fit.sizeText(mem) + ' RAM', cls: Fit.sizeClass(mem, ram) });
@@ -274,17 +272,17 @@
 
   // Shows the published WER of the base model of m in language l (b, from
   // loadBase) in the Accuracy line, when m has only an estimate that is not
-  // anchored to a published quant of m; edges as in setAccuracy.
-  function showBase(m, l, edges) {
+  // anchored to a published quant of m.
+  function showBase(m, l) {
     var b = m.baseWers;
     var wer = b && m.accEst && !m.accPub ? (l ? b.by[l] : b.all) : 0;
-    if (wer > 0) setAccuracy(m, wer, false, edges);
+    if (wer > 0) setAccuracy(m, wer, false);
   }
 
   // The published WER of the base model of m: fetched only when a card opens,
   // and shown in the Accuracy line only, so that the filters and the order keep the
-  // value from the list. l is the language of the cards, edges its accuracy edges.
-  function loadBase(m, l, edges) {
+  // value from the list. l is the language of the cards.
+  function loadBase(m, l) {
     if (!m.accEst || m.accPub || !m.base || m.baseLoaded) return;
     m.baseLoaded = true;
     var key = 'pvk-base-2-' + m.base;
@@ -296,7 +294,7 @@
         cacheSet(key, b);
         return b;
       });
-    p.then(function (b) { m.baseWers = b; showBase(m, l, edges); }, function () { /* the estimate stays */ });
+    p.then(function (b) { m.baseWers = b; showBase(m, l); }, function () { /* the estimate stays */ });
   }
 
   // The version of a file: its quant, else its file name.
@@ -494,11 +492,10 @@
   // with ram GB and speed score bench (0 = unknown), chosen live from items
   // (the list cards) by Fit.pickLive: the models that list the language and
   // are not unsupported, minus those with a published WER of 100 or more for
-  // it. The accuracy is that of the WER of the language (werIn of acc), in
-  // the accuracy classes of the language (edges). A card shows the note of its repository in pool
+  // it. The accuracy is that of the WER of the language (werIn of acc). A card shows the note of its repository in pool
   // (recommended.json) when that entry is for the language ("for", else
   // languages), else none.
-  function liveRecs(items, pool, lang, ram, bench, acc, edges) {
+  function liveRecs(items, pool, lang, ram, bench, acc) {
     var l = lang || 'en';
     var cands = items.filter(function (m) {
       var v = m.werByLang[l];
@@ -507,7 +504,7 @@
       var w = acc(m, l);
       return {
         m: m, streaming: m.streaming, speedLevel: m.speedLevel, xSpeech: m.xSpeech, ramCls: m.ramCls,
-        memBytes: m.memBytes, wer: w.wer, est: w.est, accLevel: Fit.accuracyLevel(w.wer, edges(l)),
+        memBytes: m.memBytes, wer: w.wer, est: w.est, accLevel: Fit.accuracyLevel(w.wer),
         published: !!w.pub && m.speed > 0
       };
     });
@@ -617,21 +614,9 @@
               m.speedCls = Fit.levelClass(m.speedLevel);
             });
             var acc = function (m, l, path) { return werIn(m, l, raw, path); };
-            // The accuracy edges of a language, from the loadable models that list it.
-            var known = {};
-            var edges = function (l) {
-              if (!l) return null;
-              if (!(l in known)) {
-                known[l] = Fit.accuracyEdges(items.filter(function (m) {
-                  return !m.unsupported && m.langs.indexOf(l) >= 0;
-                }).map(function (m) { return acc(m, l); }));
-              }
-              return known[l];
-            };
             self.acc = acc;
-            self.edges = edges;
             recs.then(function (pool) {
-              self.recommended = liveRecs(items, pool, user, dev.ram, dev.bench, acc, edges);
+              self.recommended = liveRecs(items, pool, user, dev.ram, dev.bench, acc);
             });
             var counts = {};
             items.forEach(function (m) {
@@ -698,14 +683,13 @@
         relabel: function () {
           var self = this;
           if (!self.acc) return;
-          var edges = self.edges(self.lang);
           self.all.forEach(function (m) {
             var w = self.acc(m, self.lang);
             m.accWer = w.wer;
             m.accEst = w.est;
             m.accPub = !!w.pub;
-            m.accLevel = setAccuracy(m, w.wer, w.est, edges);
-            showBase(m, self.lang, edges);
+            m.accLevel = setAccuracy(m, w.wer, w.est);
+            showBase(m, self.lang);
             self.lines(m);
           });
         },
@@ -713,8 +697,7 @@
         lines: function (m) {
           var self = this;
           if (!self.acc) return;
-          var edges = self.edges(self.lang);
-          var line = function (path, size) { return versionLine(m, path, size, self.lang, self.acc, edges, self.ram); };
+          var line = function (path, size) { return versionLine(m, path, size, self.lang, self.acc, self.ram); };
           m.line = line(m.rec ? m.rec.path : m.file, m.rec ? m.rec.size : m.dlSize);
           m.files.forEach(function (f) { f.line = line(f.path, f.size); });
           m.extras.forEach(function (x) { x.line = line(x.path, x.size); });
@@ -726,7 +709,7 @@
         opened: function (e) {
           var m = this.m;
           if (e.target.open && !m.rec && !m.loading) loadFiles(m, this.lines ? this.lines.bind(this) : null);
-          if (e.target.open) loadBase(m, this.lang || '', this.edges ? this.edges(this.lang || '') : null);
+          if (e.target.open) loadBase(m, this.lang || '');
         }
       };
     });

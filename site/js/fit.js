@@ -235,10 +235,10 @@ var Fit = (function () {
     return num(bench) ? 2 : -1;
   }
 
-  // Accuracy classes by the word error rate (WER, percent) a model card
-  // publishes: under 5 is Very high, under 8 High, under 12 Medium, under 20
-  // Fair, else Low. Same 5 steps as the RAM and speed classes.
-  var WER_LIMITS = [5, 8, 12, 20];
+  // Accuracy classes by the accuracy (100 - WER, percent): from 95.5 Very
+  // high, from 94.5 High, from 93 Medium, from 90 Fair, else Low; as in the
+  // app. Same 5 steps as the RAM and speed classes.
+  var ACC_LIMITS = [95.5, 94.5, 93, 90];
   var ACCURACY_LABELS = ['Very high', 'High', 'Medium', 'Fair', 'Low'];
   // Estimate without a published WER: WER = c * params^-WER_EXP, with c the
   // median of the measured models of the same arch (else of all of them).
@@ -365,37 +365,6 @@ var Fit = (function () {
     return mid * Math.pow(params, -WER_EXP) * (low ? LOW_QUANT : 1);
   }
 
-  // Relative accuracy classes of a language. The pool is the models of the
-  // language with an accuracy (100 - WER) of at least ACC_FLOOR: those with
-  // a published WER, and the estimates too when fewer than ACC_PUBLISHED are
-  // published. Its quintiles give the lower edges c1 > c2 > c3 > c4 of the
-  // first four classes; from the top down, c1 is at most 100 - ACC_STEP and
-  // each next edge at most the one above - ACC_STEP, so every class is at
-  // least ACC_STEP wide. Under ACC_FLOOR is always Low. A pool of fewer than
-  // ACC_POOL models gives no edges: the fixed WER_LIMITS apply.
-  var ACC_FLOOR = 90;
-  var ACC_STEP = 1;
-  var ACC_PUBLISHED = 10;
-  var ACC_POOL = 5;
-
-  // The edges [c1, c2, c3, c4] (accuracy, percent) of list ({ wer, est, pub },
-  // the models of a language; an estimate with pub counts as published), or
-  // null for the fixed limits.
-  function accuracyEdges(list) {
-    var ok = (Array.isArray(list) ? list : []).filter(function (c) { return c && num(c.wer) && 100 - c.wer >= ACC_FLOOR; });
-    var pub = ok.filter(function (c) { return c.pub || !c.est; });
-    var a = (pub.length < ACC_PUBLISHED ? ok : pub).map(function (c) { return 100 - c.wer; }).sort(function (x, y) { return x - y; });
-    if (a.length < ACC_POOL) return null;
-    var top = 100;
-    return [0.8, 0.6, 0.4, 0.2].map(function (q) {
-      var p = q * (a.length - 1);
-      var i = Math.floor(p);
-      var v = i + 1 < a.length ? a[i] + (a[i + 1] - a[i]) * (p - i) : a[i];
-      top = Math.min(v, top - ACC_STEP);
-      return top;
-    });
-  }
-
   // The WER of a file with quant (quantOf) from the published WER of the
   // quants of the same model (byQuant: { <quant, lower case>: WER }): the
   // one of quant when listed, else an estimate anchored to the nearest
@@ -420,18 +389,11 @@ var Fit = (function () {
     return { wer: b[near] * pen(q) / pen(near.toUpperCase()), est: true };
   }
 
-  // Index of the class in ACCURACY_LABELS; -1 without a WER. edges
-  // (accuracyEdges) gives the relative classes, else the fixed WER_LIMITS apply.
-  function accuracyLevel(wer, edges) {
+  // Index of the class in ACCURACY_LABELS; -1 without a WER.
+  function accuracyLevel(wer) {
     if (!num(wer)) return -1;
-    if (Array.isArray(edges)) {
-      var acc = 100 - wer;
-      if (acc < ACC_FLOOR) return edges.length;
-      for (var j = 0; j < edges.length; j++) if (acc >= edges[j]) return j;
-      return edges.length;
-    }
-    for (var i = 0; i < WER_LIMITS.length; i++) if (wer < WER_LIMITS[i]) return i;
-    return WER_LIMITS.length;
+    for (var i = 0; i < ACC_LIMITS.length; i++) if (100 - wer >= ACC_LIMITS[i]) return i;
+    return ACC_LIMITS.length;
   }
 
   // "High (94%)" for a published WER (100 - WER, rounded), "High (est.)" for
@@ -632,7 +594,6 @@ var Fit = (function () {
     werByQuant: werByQuant,
     estimateWer: estimateWer,
     anchorWer: anchorWer,
-    accuracyEdges: accuracyEdges,
     accuracyLevel: accuracyLevel,
     accuracyText: accuracyText
   };

@@ -130,7 +130,7 @@ test('The card and its default row show the same accuracy, anchored to the publi
   const m = app.all.find((x) => x.id === 'zed/mt');
   assert.equal(m.file, 'mt-Q4_K_M.gguf');
   assert.ok(m.accEst && 100 - m.accWer <= 93.5);
-  assert.equal(m.accText, 'High (est.)');
+  assert.equal(m.accText, 'Medium (est.)');
   assert.equal(m.line[0].text, (100 - m.accWer).toFixed(1) + '% (est.)');
   assert.equal(m.line[0].cls, m.accCls);
 });
@@ -162,7 +162,7 @@ test('A card without a FLEURS WER of its own takes the one another repository of
   const card = (id) => app.all.find((x) => x.id === id);
   // The same quant: published, not an estimate.
   assert.equal(card('yan/same').accWer, 6);
-  assert.equal(card('yan/same').accText, 'High (94%)');
+  assert.equal(card('yan/same').accText, 'Medium (94%)');
   assert.equal(card('yan/same').accPub, true);
   // Another quant: anchored to the nearest published one, as published.
   assert.equal(card('yan/near').accWer, Fit.anchorWer({ q8_0: 5, q4_k_m: 6 }, 'Q5_K_M').wer);
@@ -531,7 +531,7 @@ test('The accuracy of a card is that of the chosen language: published, else an 
   assert.equal(both.accText, 'Very high (97%)');
   assert.equal(en.accText, 'Very high (96%)');
   app.setLang({ target: { value: 'de' } });
-  assert.equal(both.accText, 'Medium (89%)');
+  assert.equal(both.accText, 'Low (89%)');
   assert.equal(both.accWer, 11);
   // No German WER: an estimate from the models with one, marked (est.).
   assert.equal(en.accWer, Fit.estimateWer(3e8, 'Q4_K_M', [{ params: 3e8, wer: 11 }]) * 1.07);
@@ -645,11 +645,11 @@ const asr = (id, speed, wer, o = {}) => ({
   cardData: { transcribe_cpp: { rtf_ryzen_4750u: { cpu: speed }, wer_fleurs_en: { q4_k_m: wer } } },
   downloads: 1
 });
-// S: streaming, Very fast, Medium accuracy (score 8). M: Medium speed, Very high (8). F1: Fast, High (8).
+// S: streaming, Very fast, Fair accuracy (score 8). M: Medium speed, Very high (8). F1: Fast, Medium (8).
 // F2: Very fast, Fair (7). huge: Very fast, Very high (10), about 2 GB of RAM. bad: WER 120, so it does not cover English.
 // whisper: not in compat. de: German only.
 const liveList = [
-  asr('handy-computer/s', 50, 9, { streaming: true }), asr('zed/m', 20, 3), asr('zed/f1', 30, 6), asr('zed/f2', 50, 15),
+  asr('handy-computer/s', 50, 9, { streaming: true }), asr('zed/m', 20, 3), asr('zed/f1', 30, 6), asr('zed/f2', 50, 10),
   asr('zed/huge', 50, 3, { total: 2e9 }), asr('zed/bad', 50, 120), asr('zed/whisper', 50, 2, { arch: 'whisper' }),
   { ...asr('zed/de', 50, 2), tags: ['de'] }
 ];
@@ -702,7 +702,7 @@ test('Without device info the bar is Medium or better and 1 GB of RAM or less', 
 });
 
 test('No streaming model meets the bar: the three best that meet it; none at all gives three others', async () => {
-  const slow = [asr('handy-computer/s', 3, 9, { streaming: true }), asr('zed/m', 15, 3), asr('zed/f1', 30, 6), asr('zed/f2', 50, 15)];
+  const slow = [asr('handy-computer/s', 3, 9, { streaming: true }), asr('zed/m', 15, 3), asr('zed/f1', 30, 6), asr('zed/f2', 50, 10)];
   const app = await load(['a-Q4_K_M.gguf'], [], '#e=0.4.0&ram=16&bench=31', [], [], slow);
   await tick();
   assert.deepEqual(repos(app), ['zed/m', 'zed/f1', 'zed/f2']);

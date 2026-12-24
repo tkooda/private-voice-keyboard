@@ -472,36 +472,6 @@ test('site.css colors the Type value in light and dark', () => {
   assert.match(css, /\.lines \.batch \{ color: var\(--batch\)/);
 });
 
-test('accuracyEdges: relative accuracy classes per language, with guardrails', () => {
-  const pool = (accs, est = false) => accs.map((a) => ({ wer: 100 - a, est }));
-  const close = (a, b) => a.every((x, i) => Math.abs(x - b[i]) < 1e-9);
-  const level = (acc, e) => Fit.accuracyLevel(100 - acc, e);
-  // Normal spread: quintiles of the pool.
-  const spread = Fit.accuracyEdges(pool([91, 92, 93, 94, 95, 96, 97, 98, 99, 99.5]));
-  assert.ok(close(spread, [98.2, 96.4, 94.6, 92.8]));
-  assert.deepEqual([99, 97, 95, 93, 91].map((a) => level(a, spread)), [0, 1, 2, 3, 4]);
-  // All 99% or better: every class stays 1 point wide, from the top down.
-  const top = Fit.accuracyEdges(pool([99.1, 99.2, 99.3, 99.5, 99.6, 99.8]));
-  assert.deepEqual(top, [99, 98, 97, 96]);
-  assert.deepEqual([99.5, 98.5, 97.5, 96.5, 95.5].map((a) => level(a, top)), [0, 1, 2, 3, 4]);
-  // A 65% model is Low and does not move the edges.
-  const low = Fit.accuracyEdges(pool([91, 92, 93, 94, 95, 96, 97, 98, 99, 99.5, 65]));
-  assert.deepEqual(low, spread);
-  assert.equal(level(65, low), 4);
-  // Under 90% is Low even when the guardrails put an edge below it.
-  assert.equal(level(89.5, [99, 98, 97, 89]), 4);
-  // Estimates count only when fewer than 10 are published.
-  assert.deepEqual(Fit.accuracyEdges(pool([99.1, 99.2]).concat(pool([99.3, 99.5, 99.6, 99.8], true))), [99, 98, 97, 96]);
-  assert.deepEqual(Fit.accuracyEdges(pool([91, 92, 93, 94, 95, 96, 97, 98, 99, 99.5]).concat(pool([90, 90], true))), spread);
-  // An estimate anchored to a published quant (pub) counts as published.
-  const anchored = pool([91, 92, 93, 94, 95, 96, 97, 98, 99, 99.5], true).map((c) => ({ ...c, pub: true }));
-  assert.ok(close(Fit.accuracyEdges(anchored.concat(pool([99.6, 99.7, 99.8, 99.9], true))), spread));
-  // A small pool falls back to the fixed WER limits (5/8/12/20).
-  const small = Fit.accuracyEdges(pool([95, 96, 97, 98]));
-  assert.equal(small, null);
-  assert.deepEqual([4, 7, 11, 19, 25].map((w) => Fit.accuracyLevel(w, small)), [0, 1, 2, 3, 4]);
-});
-
 test('werOf: per-quant English WER of transcribe_cpp, else the lowest; else the mean of other languages', () => {
   const card = { transcribe_cpp: { schema_version: 2, wer_fleurs_en: { q8_0: 7.9, q4_k_m: 8.49 }, wer_fleurs_de: { q8_0: 10.33 }, rtf_m4_max: 3 } };
   assert.equal(Fit.werOf(card, null, 'Q4_K_M'), 8.49);
@@ -547,14 +517,16 @@ test('anchorWer: published per quant, else anchored to the nearest published qua
 
 test('accuracy bands and text', () => {
   const label = (w, est) => Fit.accuracyText(Fit.accuracyLevel(w), est, w);
-  assert.equal(label(4.99), 'Very high (95%)');
-  assert.equal(label(4.2), 'Very high (96%)');
-  assert.equal(label(5), 'High (95%)');
-  assert.equal(label(7.9), 'High (92%)');
-  assert.equal(label(11.9), 'Medium (88%)');
-  assert.equal(label(19.9), 'Fair (80%)');
-  assert.equal(label(20), 'Low (80%)');
-  assert.equal(label(6, true), 'High (est.)');
+  // Fixed bands of 100 - WER: 95.5, 94.5, 93 and 90, each included.
+  assert.equal(label(4.5), 'Very high (96%)');
+  assert.equal(label(4.51), 'High (95%)');
+  assert.equal(label(5.5), 'High (95%)');
+  assert.equal(label(5.51), 'Medium (94%)');
+  assert.equal(label(7), 'Medium (93%)');
+  assert.equal(label(7.01), 'Fair (93%)');
+  assert.equal(label(10), 'Fair (90%)');
+  assert.equal(label(10.01), 'Low (90%)');
+  assert.equal(label(6, true), 'Medium (est.)');
   assert.equal(Fit.accuracyText(1), 'High');
   assert.equal(Fit.accuracyLevel(0), -1);
   assert.equal(label(0), '');
