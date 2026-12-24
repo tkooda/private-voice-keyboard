@@ -201,7 +201,7 @@
     <string name="model_speed_wait">%1$s (%2$sx, ~%3$s s de espera / 30 s)</string>
     <string name="model_too_slow">Muito lento</string>
     <string name="model_too_slow_speed">Muito lento: %1$s</string>
-    <string name="model_accuracy">%1$s (%2$d%%)</string>
+    <string name="model_accuracy">%1$s (%2$s%%)</string>
     <string name="model_accuracy_na">n/d (clipe em inglês)</string>
     <string name="model_speed_label">Velocidade:</string>
     <string name="model_accuracy_label">Precisão:</string>

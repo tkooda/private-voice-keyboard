@@ -191,19 +191,21 @@ public class ModelTestTest {
 
     @Test
     public void accuracyText() {
-        String format = "%1$s (%2$d%%)";
+        String format = "%1$s (%2$s%%)";
         String na = "n/a (English clip)";
         ModelInfo english = ModelInfo.parse("languages=en,de\naudio_ms=10850\nrun_ms=2000");
-        assertEquals("Very high (96%)", ModelTest.accuracyText(english, 96, "Very high", format, na));
-        assertEquals("Low (0%)", ModelTest.accuracyText(english, 0, "Low", format, na));
-        assertEquals("High (95%)", ModelTest.accuracyText(english, 95.49, "High", format, na));
+        assertEquals("Very high (96%)", ModelTest.accuracyText(english, 96, "Very high", format, na, false));
+        assertEquals("Low (0%)", ModelTest.accuracyText(english, 0, "Low", format, na, false));
+        assertEquals("High (95%)", ModelTest.accuracyText(english, 95.49, "High", format, na, false));
         assertEquals("Very high (96%)",
-                ModelTest.accuracyText(english, 95.5, "Very high", format, na));
-        assertNull(ModelTest.accuracyText(english, -1, null, format, na));
+                ModelTest.accuracyText(english, 95.5, "Very high", format, na, false));
+        assertNull(ModelTest.accuracyText(english, -1, null, format, na, false));
+        // A result of other audio than the test audio now is an estimate.
+        assertEquals("Fair (~92%)", ModelTest.accuracyText(english, 92, "Fair", format, na, true));
         ModelInfo german = ModelInfo.parse("languages=de\naudio_ms=10850\nrun_ms=2000");
-        assertEquals(na, ModelTest.accuracyText(german, 12, null, format, na));
+        assertEquals(na, ModelTest.accuracyText(german, 12, null, format, na, false));
         // No Accuracy line after a stopped test.
-        assertNull(ModelTest.accuracyText(run(true, 10000, 8400, true), 96, null, format, na));
+        assertNull(ModelTest.accuracyText(run(true, 10000, 8400, true), 96, null, format, na, false));
     }
 
     @Test

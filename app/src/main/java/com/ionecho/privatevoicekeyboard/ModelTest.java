@@ -223,16 +223,17 @@ final class ModelTest {
      * The value of the Accuracy line, or null when the line is left out (a
      * stopped test, or no reference text). {@code percent} is
      * Accuracy.percent of the transcript and {@code rating} its word;
-     * {@code format} is R.string.model_accuracy ("%1$s (%2$d%%)", the
-     * percent rounded),
-     * {@code notEnglish} R.string.model_accuracy_na for a model without
-     * English.
+     * {@code format} is R.string.model_accuracy ("%1$s (%2$s%%)", the
+     * percent rounded, after "~" when {@code estimate}: a test of other
+     * audio than the test audio now), {@code notEnglish}
+     * R.string.model_accuracy_na for a model without English.
      */
     static String accuracyText(ModelInfo info, double percent, String rating, String format,
-            String notEnglish) {
+            String notEnglish, boolean estimate) {
         if (info.stopped) return null;
         if (!info.hasEnglish()) return notEnglish;
-        return percent < 0 ? null : String.format(format, rating, Math.round(percent));
+        return percent < 0 ? null
+                : String.format(format, rating, (estimate ? "~" : "") + Math.round(percent));
     }
 
     /**

@@ -23,7 +23,7 @@ import java.util.Map;
  */
 final class Recording {
 
-    /** The id of the script, saved with a test result of the recording. */
+    /** The id of the script: the start of the {@link #fingerprint} of a recording. */
     static final String SCRIPT_ID = "en-1";
     /** The directory in filesDir. */
     static final String DIR = "recording";
@@ -147,6 +147,38 @@ final class Recording {
             this.reference = reference;
             this.file = file;
         }
+    }
+
+    /**
+     * The test audio a test uses now, as a test result keeps it: "" for the
+     * test clip, else the {@link #fingerprint} of the recorded sentences.
+     */
+    static String testAudio(Context ctx) {
+        return fingerprint(selected(ctx) ? clips(ctx) : new ArrayList<>());
+    }
+
+    /**
+     * The fingerprint of the recorded sentences {@code clips}: their file
+     * names, sizes and times ({@link #fingerprint(String)}); "" for none.
+     */
+    static String fingerprint(List<Clip> clips) {
+        if (clips.isEmpty()) return "";
+        StringBuilder parts = new StringBuilder();
+        for (Clip c : clips) {
+            parts.append(c.file.getName()).append(':').append(c.file.length()).append(':')
+                    .append(c.file.lastModified()).append(';');
+        }
+        return fingerprint(parts.toString());
+    }
+
+    /** {@link #SCRIPT_ID}, "/" and the 64-bit FNV-1a hash of {@code parts} in hex: "en-1/9f0c...". */
+    static String fingerprint(String parts) {
+        long hash = 0xcbf29ce484222325L;
+        for (byte b : parts.getBytes(StandardCharsets.UTF_8)) {
+            hash ^= b & 0xff;
+            hash *= 0x100000001b3L;
+        }
+        return SCRIPT_ID + "/" + Long.toHexString(hash);
     }
 
     /** Writes 16 kHz mono 16-bit {@code pcm} (little-endian) as a WAV file. */

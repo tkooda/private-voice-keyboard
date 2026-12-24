@@ -30,7 +30,7 @@ import java.util.Map;
  * stopped            1 when the test was stopped early, else 0
  * text               the transcript, on one line; the transcripts of several
  *                    clips separated by tabs
- * audio              the test audio when not the test clip: Recording.SCRIPT_ID
+ * audio              the test audio when not the test clip: Recording.fingerprint
  * accuracy           the accuracy in percent on that audio (-1: none)
  * </pre>
  * The test clip writes neither audio nor accuracy; its accuracy is scored

@@ -73,6 +73,8 @@ final class ModelJobs {
     private static ModelTester tester;
     /** The reference texts of the clips of the running test; null: the test clip; onTestResult reads them on its thread. */
     private static volatile List<String> references;
+    /** The test audio of the running test ({@link Recording#fingerprint}); "" for the test clip. */
+    private static String audio = "";
     /** The red note of a model row by model file name: a test that could not run or failed. */
     private static final Map<String, Integer> notes = new HashMap<>();
     /** The reason under the note "Can't load this model" by model file name. */
@@ -703,6 +705,7 @@ final class ModelJobs {
             }
             audioMs = Recording.audioMs(clips);
         }
+        audio = Recording.fingerprint(clips);
         // The countdown expects the measured speed, else the estimate of the card.
         ModelInfo info = ModelInfo.read(ModelInfo.file(model));
         double times = info != null ? info.times() : 0;
@@ -768,6 +771,7 @@ final class ModelJobs {
         }
         String why = reason != 0 ? app.getString(reason, type) : null;
         List<String> refs = references;
+        String tested = audio;
         boolean imported = importTests.remove(path);
         if (endTest()) {
             startNext();
@@ -778,7 +782,7 @@ final class ModelJobs {
         boolean failed = !noError && failNote == 0;
         ModelInfo result = noError ? ModelInfo.parse(info) : null;
         if (result != null && refs != null) {
-            result = result.scored(Recording.SCRIPT_ID, percent);
+            result = result.scored(tested, percent);
         }
         File model = new File(path);
         // A model deleted during its test gets no side files.

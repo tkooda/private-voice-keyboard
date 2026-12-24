@@ -255,4 +255,25 @@ public class RecordingTest {
     public void readAllStopsAtMax() throws Exception {
         Recording.readAll(new java.io.ByteArrayInputStream(new byte[11]), 10);
     }
+
+    @Test
+    public void fingerprintFollowsTheRecordedFiles() throws Exception {
+        assertEquals("", Recording.fingerprint(new ArrayList<>()));
+        File dir = Files.createTempDirectory("rec").toFile();
+        File s1 = new File(dir, "s1.wav");
+        Files.write(s1.toPath(), new byte[100]);
+        assertTrue(s1.setLastModified(1_000_000_000_000L));
+        List<Recording.Clip> clips = Arrays.asList(new Recording.Clip("a", s1));
+        String before = Recording.fingerprint(clips);
+        assertTrue(before.startsWith(Recording.SCRIPT_ID + "/"));
+        assertEquals(before, Recording.fingerprint(clips));
+        // A sentence recorded again: another size or time.
+        Files.write(s1.toPath(), new byte[200]);
+        assertTrue(s1.setLastModified(1_000_000_000_000L));
+        assertFalse(before.equals(Recording.fingerprint(clips)));
+        String size = Recording.fingerprint(clips);
+        assertTrue(s1.setLastModified(1_000_000_001_000L));
+        assertFalse(size.equals(Recording.fingerprint(clips)));
+        assertFalse(Recording.fingerprint("a").equals(Recording.fingerprint("b")));
+    }
 }

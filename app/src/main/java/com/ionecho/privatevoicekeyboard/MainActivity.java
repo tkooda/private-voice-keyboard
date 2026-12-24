@@ -122,6 +122,8 @@ public class MainActivity extends AppCompatActivity {
     private static final Map<String, Result> results = new HashMap<>();
     /** Whether a thread of this screen scores test results for {@link #results}. */
     private boolean scoring;
+    /** The test audio now ({@link Recording#testAudio}), read at each list. */
+    private String testAudio = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -519,7 +521,9 @@ public class MainActivity extends AppCompatActivity {
     private void refreshList() {
         String active = ModelStore.ensureValidSelection(this);
         List<String> imported = ModelStore.importedModels(this);
-        // A new or changed test result is scored off the main thread first.
+        // A new or changed test result, or one of other test audio, is scored
+        // off the main thread first.
+        testAudio = Recording.testAudio(this);
         if (score(imported)) return;
         if (order == null) {
             order = sorted(this, imported);
@@ -597,10 +601,11 @@ public class MainActivity extends AppCompatActivity {
     /** Model file names in card order ({@link ModelTest#CARD_ORDER}) by their test results. */
     private static List<String> sorted(Context ctx, List<String> fileNames) {
         List<ModelTest.Rank> ranks = new ArrayList<>();
+        String audio = Recording.testAudio(ctx);
         for (String fileName : fileNames) {
             File file = new File(ModelStore.modelsDir(ctx), fileName);
             // Not scored yet (a model that the list does not show yet) ranks as untested.
-            Result result = result(file);
+            Result result = result(file, audio);
             ModelInfo info = result != null ? result.info : null;
             double percent = result != null ? result.percent : -1;
             if (percent >= 0 && !info.stopped && info.hasEnglish()) {
@@ -618,35 +623,44 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * The test result of a model as its info file held it, scored: its
-     * accuracy in percent (-1: none) and the word count of its test audio.
+     * accuracy in percent (-1: none), the word count of its test audio, and
+     * whether that audio is not the test audio {@code audio} of the scoring.
      */
     private static final class Result {
         final long modified;
         final long length;
+        final String audio;
         final ModelInfo info;
         final double percent;
         final int words;
+        final boolean otherAudio;
 
-        Result(long modified, long length, ModelInfo info, double percent, int words) {
+        Result(long modified, long length, String audio, ModelInfo info, double percent,
+                int words) {
             this.modified = modified;
             this.length = length;
+            this.audio = audio;
             this.info = info;
             this.percent = percent;
             this.words = words;
+            otherAudio = info != null && !info.audio.equals(audio);
         }
     }
 
-    /** The scored result of model {@code file} while its info file is the same, else null. */
-    private static Result result(File file) {
+    /**
+     * The scored result of model {@code file} while its info file and the
+     * test audio {@code audio} are the same, else null.
+     */
+    private static Result result(File file, String audio) {
         Result result = results.get(file.getPath());
         File infoFile = ModelInfo.file(file);
         return result != null && result.modified == infoFile.lastModified()
-                && result.length == infoFile.length() ? result : null;
+                && result.length == infoFile.length() && result.audio.equals(audio) ? result : null;
     }
 
     /**
      * Scores the test results of the models {@code fileNames} not in
-     * {@link #results} on a worker thread, as scoring is slow; then the list
+     * {@link #results} for {@link #testAudio} on a worker thread, as scoring is slow; then the list
      * shows again. False when all are scored.
      */
     private boolean score(List<String> fileNames) {
@@ -654,12 +668,13 @@ public class MainActivity extends AppCompatActivity {
         List<File> files = new ArrayList<>();
         for (String fileName : fileNames) {
             File file = new File(dir, fileName);
-            if (result(file) == null) files.add(file);
+            if (result(file, testAudio) == null) files.add(file);
         }
         if (files.isEmpty()) return false;
         if (scoring) return true;
         scoring = true;
         Context app = getApplicationContext();
+        String audio = testAudio;
         WeakReference<MainActivity> ref = new WeakReference<>(this);
         new Thread(() -> {
             List<String> clips = clipReferences(app);
@@ -671,7 +686,7 @@ public class MainActivity extends AppCompatActivity {
                 long modified = infoFile.lastModified();
                 long length = infoFile.length();
                 ModelInfo info = ModelInfo.read(infoFile);
-                scored.put(file.getPath(), new Result(modified, length, info,
+                scored.put(file.getPath(), new Result(modified, length, audio, info,
                         info != null ? accuracyPercent(info, clips) : -1, info != null
                                 ? ModelTest.words(ModelTest.references(info, clips, script)) : 0));
             }
@@ -802,11 +817,11 @@ public class MainActivity extends AppCompatActivity {
         showStatus(row);
         showOriginal(row, ModelJobs.original(fileName));
         // What the test of the model reported; null before its first test.
-        Result result = result(file);
+        Result result = result(file, testAudio);
         ModelInfo info = result.info;
         String card = name + "\t" + active + "\t" + file.length() + "\t" + file.lastModified()
-                + "\t" + result.modified + "\t" + result.length + "\t"
-                + expanded.contains(fileName) + "\t" + spoken;
+                + "\t" + result.modified + "\t" + result.length + "\t" + result.otherAudio
+                + "\t" + expanded.contains(fileName) + "\t" + spoken;
         if (card.equals(row.getTag(R.id.model_card))) return;
         row.setTag(R.id.model_card, card);
         String size = ModelImport.sizeText(file.length());
@@ -993,7 +1008,8 @@ public class MainActivity extends AppCompatActivity {
      * Speed, Accuracy and RAM of the test result {@code result} of model
      * {@code file} with their rating words. Before the first test, Type
      * comes from the file header, Speed and RAM show estimates ("~") and
-     * Accuracy "Not tested yet". A line without a value is hidden.
+     * Accuracy "Not tested yet". A result of other test audio than the one
+     * now shows its Accuracy after "~". A line without a value is hidden.
      */
     private void showInfo(View row, File file, Result result) {
         ModelInfo info = result.info;
@@ -1024,7 +1040,8 @@ public class MainActivity extends AppCompatActivity {
                         getString(R.string.model_too_slow_speed)), levels[0]));
         String accuracyText = ModelTest.accuracyText(info, percent,
                 rating(R.array.rating_accuracy, levels[1]),
-                getString(R.string.model_accuracy), getString(R.string.model_accuracy_na));
+                getString(R.string.model_accuracy), getString(R.string.model_accuracy_na),
+                result.otherAudio);
         // No accuracy measured (an earlier test clip, or none stored) is not tested yet.
         setInfo(accuracy, R.string.model_accuracy_label, accuracyText == null && !info.stopped
                 ? getString(R.string.model_accuracy_not_tested) : colored(accuracyText, levels[1]));
