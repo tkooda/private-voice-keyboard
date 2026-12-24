@@ -3,6 +3,7 @@
     <include domain="sharedpref" path="." />
     <include domain="file" path="." />
     <exclude domain="file" path="models" />
+    <exclude domain="file" path="results" />
     <exclude domain="file" path="mic_blocked" />
     <exclude domain="file" path="setup_voice_skipped" />
     <exclude domain="file" path="setup_hidden" />
