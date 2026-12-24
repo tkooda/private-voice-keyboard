@@ -51,6 +51,16 @@ final class Languages {
     }
 
     /**
+     * The Spoken language a new install starts with: the code of
+     * {@code tags} for the device language {@code device} ({@link #indexOf}),
+     * or "" (Auto) when the list has none.
+     */
+    static String deviceDefault(List<String> tags, String device) {
+        int i = indexOf(tags, device);
+        return i < 0 ? "" : tags.get(i);
+    }
+
+    /**
      * Whether the Spoken language setting {@code spoken} names a language
      * that is not in {@code languages}, the languages of a model. Never for
      * Auto ("" or "auto") or a model that lists no languages.

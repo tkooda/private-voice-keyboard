@@ -4,7 +4,9 @@ import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Resources;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -66,6 +68,28 @@ public class SettingsActivity extends AppCompatActivity {
             "ru-RU", "sk-SK", "sl-SI", "es-ES", "sv-SE", "uk-UA",
             "ar-SA", "zh-CN", "hi-IN", "ja-JP", "ko-KR", "tr-TR",
     };
+    /** Present once the first run decided the Spoken language default. */
+    private static final String LANGUAGE_DEFAULT_FILE = "model_language_default";
+
+    /**
+     * On the first run of a new install, with no Spoken language stored,
+     * sets it to the device language when the list has it; else it stays
+     * Auto. An update of an older install keeps its setting.
+     */
+    static void initLanguage(Context ctx) {
+        if (!ModelStore.readConfig(ctx, LANGUAGE_DEFAULT_FILE).isEmpty()) return;
+        ModelStore.writeConfig(ctx, LANGUAGE_DEFAULT_FILE, "1");
+        if (!ModelStore.readConfig(ctx, LANGUAGE_FILE).isEmpty()) return;
+        try {
+            PackageInfo info = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            if (info.firstInstallTime != info.lastUpdateTime) return;
+        } catch (PackageManager.NameNotFoundException e) {
+            return;
+        }
+        Locale device = Resources.getSystem().getConfiguration().getLocales().get(0);
+        ModelStore.writeConfig(ctx, LANGUAGE_FILE,
+                Languages.deviceDefault(Arrays.asList(LANGUAGE_TAGS), device.toLanguageTag()));
+    }
 
     /** The first-letter modes in the order of the pick list, and their names. */
     private static final String[] FIRST_MODES = {

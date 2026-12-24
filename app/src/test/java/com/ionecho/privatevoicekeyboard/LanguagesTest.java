@@ -131,4 +131,18 @@ public class LanguagesTest {
         assertEquals("", Languages.statusCode("x!y"));
         assertEquals("", Languages.statusCode("\u00e4\u00e4"));
     }
+
+    @Test
+    public void deviceDefaultIsTheListCodeOfTheDeviceLanguage() {
+        List<String> tags = list("", "en-US", "en-GB", "de-DE", "pt-PT", "pt-BR");
+        assertEquals("en-GB", Languages.deviceDefault(tags, "en-GB"));
+        assertEquals("en-US", Languages.deviceDefault(tags, "en-AU"));
+        assertEquals("de-DE", Languages.deviceDefault(tags, "de-AT"));
+        assertEquals("de-DE", Languages.deviceDefault(tags, "de"));
+        assertEquals("pt-BR", Languages.deviceDefault(tags, "pt-BR"));
+        // Not in the list, or no language: Auto.
+        assertEquals("", Languages.deviceDefault(tags, "fr-FR"));
+        assertEquals("", Languages.deviceDefault(tags, "und"));
+        assertEquals("", Languages.deviceDefault(tags, ""));
+    }
 }
