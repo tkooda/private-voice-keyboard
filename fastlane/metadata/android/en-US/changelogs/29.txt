@@ -1,0 +1,5 @@
+- Model tests use 7 FLEURS clips and give partial credit for close words.
+- New "My recording": read a short script to test models with your own voice. Export and import it.
+- Settings: Re-test all models, and Stop tests.
+- Import several models at once; a model imported already is skipped.
+- Settings and your recording are now in the device backup. Models are not.
