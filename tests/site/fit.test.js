@@ -526,7 +526,7 @@ test('accuracy bands and text', () => {
   assert.equal(label(7.01), 'Fair (93%)');
   assert.equal(label(10), 'Fair (90%)');
   assert.equal(label(10.01), 'Low (90%)');
-  assert.equal(label(6, true), 'Medium (est.)');
+  assert.equal(label(6, true), 'Medium (~94%)');
   assert.equal(Fit.accuracyText(1), 'High');
   assert.equal(Fit.accuracyLevel(0), -1);
   assert.equal(label(0), '');

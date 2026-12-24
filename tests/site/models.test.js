@@ -112,11 +112,11 @@ test('Each version row has a line of accuracy, RAM and speed; unknown values are
   const x = (q) => (30.018 * Fit.estimateSize(1e8, 'p-Q4_K_M.gguf') / Fit.estimateSize(1e8, 'p-' + q + '.gguf')).toFixed(1) + 'x';
   assert.equal(row('Q8_0'), '95.3% - ~282 MB RAM - ' + x('Q8_0'));
   // No published WER of F16: the estimate for that quant.
-  assert.match(row('F16'), new RegExp('^\\d+\\.\\d% \\(est\\.\\) - ~390 MB RAM - ' + x('F16').replace('.', '\\.') + '$'));
+  assert.match(row('F16'), new RegExp('^~\\d+\\.\\d% - ~390 MB RAM - ' + x('F16').replace('.', '\\.') + '$'));
   // A file of unknown quant has no size estimate: no RAM; the speed of the card stays.
   const none = app.all.find((y) => y.id === 'acme/model');
   assert.equal(none.line.length, 2);
-  assert.match(text(none.line), /^\d+\.\d% \(est\.\) - \d+\.\dx$/);
+  assert.match(text(none.line), /^~\d+\.\d% - \d+\.\dx$/);
 });
 
 test('The card and its default row show the same accuracy, anchored to the published quant', async () => {
@@ -130,8 +130,8 @@ test('The card and its default row show the same accuracy, anchored to the publi
   const m = app.all.find((x) => x.id === 'zed/mt');
   assert.equal(m.file, 'mt-Q4_K_M.gguf');
   assert.ok(m.accEst && 100 - m.accWer <= 93.5);
-  assert.equal(m.accText, 'Medium (est.)');
-  assert.equal(m.line[0].text, (100 - m.accWer).toFixed(1) + '% (est.)');
+  assert.equal(m.accText, 'Medium (~' + Math.round(100 - m.accWer) + '%)');
+  assert.equal(m.line[0].text, '~' + (100 - m.accWer).toFixed(1) + '%');
   assert.equal(m.line[0].cls, m.accCls);
 });
 
@@ -145,7 +145,7 @@ test('An estimate anchored to a published quant counts as published for the Reco
   const app = await load(['model.gguf'], [], '#e=0.4.0', { archs: ['parakeet'] }, [], [model('zed/anc', 20, 5), model('zed/mod', 50, 0)]);
   await tick();
   const anc = app.all.find((x) => x.id === 'zed/anc');
-  assert.match(anc.accText, / \(est\.\)$/);
+  assert.match(anc.accText, / \(~\d+%\)$/);
   assert.deepEqual(repos(app), ['zed/anc', 'zed/mod']);
 });
 
@@ -170,7 +170,7 @@ test('A card without a FLEURS WER of its own takes the one another repository of
   assert.equal(card('yan/near').accPub, true);
   // Another base model: a modeled estimate.
   assert.equal(card('yan/other').accPub, false);
-  assert.match(card('yan/other').accText, / \(est\.\)$/);
+  assert.match(card('yan/other').accText, / \(~\d+%\)$/);
 });
 
 test('A pure estimate takes a fine-tune penalty and never beats a model of the same arch with as many parameters or more', async () => {
@@ -512,7 +512,7 @@ test('A card shows the published accuracy, else an estimate from the measured mo
   const est = app.all.find((x) => x.id === 'acme/model');
   assert.equal(est.wer, 0);
   assert.equal(est.accWer, Fit.estimateWer(6e8, 'Q4_K_M', [{ params: 3e8, wer: 4.5 }, { params: 6e7, wer: 9 }]) * 1.07);
-  assert.match(est.accText, / \(est\.\)$/);
+  assert.match(est.accText, / \(~\d+%\)$/);
   const n = (v) => { app.setAccuracy({ target: { value: v } }); return app.filtered.length; };
   assert.equal(n(''), 3);
   assert.equal(n('0'), app.all.filter((x) => x.accLevel === 0).length);
@@ -535,7 +535,7 @@ test('The accuracy of a card is that of the chosen language: published, else an 
   assert.equal(both.accWer, 11);
   // No German WER: an estimate from the models with one, marked (est.).
   assert.equal(en.accWer, Fit.estimateWer(3e8, 'Q4_K_M', [{ params: 3e8, wer: 11 }]) * 1.07);
-  assert.match(en.accText, / \(est\.\)$/);
+  assert.match(en.accText, / \(~\d+%\)$/);
   app.setLang({ target: { value: 'en' } });
   assert.equal(en.accText, 'Very high (96%)');
 });
@@ -590,7 +590,7 @@ test('Opening a card with an estimate anchored to its own published quant keeps 
   await tick();
   const m = app.all[0];
   const text = m.accText;
-  assert.match(text, / \(est\.\)$/);
+  assert.match(text, / \(~\d+%\)$/);
   await openFiles(app, m);
   await tick();
   assert.equal(m.accText, text);

@@ -258,7 +258,7 @@
     var parts = [];
     var w = acc(m, l, path);
     var al = Fit.accuracyLevel(w.wer);
-    if (al >= 0) parts.push({ text: Math.max(0, 100 - w.wer).toFixed(1) + '%' + (w.est ? ' (est.)' : ''), cls: Fit.levelClass(al) });
+    if (al >= 0) parts.push({ text: (w.est ? '~' : '') + Math.max(0, 100 - w.wer).toFixed(1) + '%', cls: Fit.levelClass(al) });
     var mem = Fit.memoryOf(size);
     if (mem > 0) parts.push({ text: '~' + Fit.sizeText(mem) + ' RAM', cls: Fit.sizeClass(mem, ram) });
     var own = Fit.estimateSize(m.params, path);
