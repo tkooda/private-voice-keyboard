@@ -55,6 +55,10 @@ pub fn next_run_len(samples: &[f32]) -> usize {
 /// A loaded transcribe.cpp session plus the options applied to every run.
 pub struct Engine {
     session: transcribe_cpp::Session,
+    /// The language of the text, for [`crate::script::filter`]: the Spoken
+    /// language setting, or the target of a translation; `None` = Auto.
+    /// Unlike `language`, a rejected hint does not change it.
+    text_language: Option<String>,
     language: Option<String>,
     task: transcribe_cpp::Task,
     /// Target language of a translation; `None` when the model lists no
@@ -131,8 +135,14 @@ impl Engine {
             ..Default::default()
         };
         let session = model.session_with(&options).map_err(|e| e.to_string())?;
+        let text_language = if task == transcribe_cpp::Task::Translate {
+            target_language.clone()
+        } else {
+            language.clone()
+        };
         Ok(Engine {
             session,
+            text_language,
             language,
             task,
             target_language,
@@ -339,8 +349,14 @@ pub fn get_engine() -> Option<Arc<Mutex<Engine>>> {
 
 /// Transcribes a recording for someone waiting on the result (voice input): long quiet stretches
 /// before and after the speech are left out (see
-/// [`crate::endpoint::speech_range`]).
+/// [`crate::endpoint::speech_range`]). Silence gives no text
+/// ([`crate::endpoint::has_speech_energy`]), and letters of a script the
+/// language does not use are dropped ([`crate::script::filter`]).
 pub fn transcribe_speech(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<String, String> {
+    if !crate::endpoint::has_speech_energy(&samples) {
+        log::info!("only silence recorded; nothing to transcribe");
+        return Ok(String::new());
+    }
     let speech = crate::endpoint::speech_range(&samples);
     if speech.is_empty() {
         log::info!("only digital silence recorded; nothing to transcribe");
@@ -358,6 +374,12 @@ pub fn transcribe_speech(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Resu
         samples
     };
     transcribe_guarded(engine, samples)
+}
+
+/// The language of the text of `engine`, for [`crate::script::filter`].
+pub fn text_language(engine: &Arc<Mutex<Engine>>) -> Option<String> {
+    let guard = engine.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    guard.text_language.clone()
 }
 
 /// Opens a streaming run and hands it to `f`, holding the engine meanwhile.
@@ -399,7 +421,8 @@ fn transcribe_guarded(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<
     let started = std::time::Instant::now();
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let mut guard = engine.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        guard.transcribe(samples)
+        let text = guard.transcribe(samples)?;
+        Ok(crate::script::filter(&text, guard.text_language.as_deref()))
     }))
     .unwrap_or_else(|_| {
         log::error!("transcription panicked; reporting as error");

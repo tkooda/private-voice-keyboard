@@ -90,6 +90,26 @@ pub fn speech_range(samples: &[f32]) -> std::ops::Range<usize> {
     start..end
 }
 
+/// Whether a finished recording holds any sound loud enough to be speech:
+/// MIN_VOICED_RUN smoothed frames in a row above MIN_SPEECH_DB. Unlike
+/// [`speech_range`] there is no noise floor, so quiet speech in a quiet room
+/// still passes; a recording without it is silence and is not transcribed
+/// (multilingual models write Chinese for silence).
+pub fn has_speech_energy(samples: &[f32]) -> bool {
+    let (mut prev, mut run) = (None::<f32>, 0);
+    for frame in samples.chunks(FRAME) {
+        let energy = frame.iter().map(|x| x * x).sum::<f32>() / frame.len() as f32;
+        let db = 10.0 * (energy + 1e-10).log10();
+        let s = prev.map_or(db, |p| 0.5 * p + 0.5 * db);
+        prev = Some(s);
+        run = if s > MIN_SPEECH_DB { run + 1 } else { 0 };
+        if run >= MIN_VOICED_RUN {
+            return true;
+        }
+    }
+    false
+}
+
 pub struct Endpointer {
     partial: Vec<f32>,
     /// Smoothed frame energies (dB) of the floor window.
@@ -177,5 +197,43 @@ impl Endpointer {
     /// Milliseconds of audio since the last speech (since the start if none).
     pub fn silence_ms(&self) -> u64 {
         (self.frames - self.last_voice_frame) * FRAME as u64 * 1000 / SAMPLE_RATE
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `ms` of a 200 Hz tone at amplitude `amp`.
+    fn tone(ms: usize, amp: f32) -> Vec<f32> {
+        (0..ms * 16)
+            .map(|i| amp * (i as f32 * 200.0 * std::f32::consts::TAU / 16_000.0).sin())
+            .collect()
+    }
+
+    #[test]
+    fn silence_has_no_speech_energy() {
+        assert!(!has_speech_energy(&[]));
+        assert!(!has_speech_energy(&vec![0.0; 32_000]));
+        // Room hiss near -66 dB.
+        assert!(!has_speech_energy(&tone(2000, 0.0007)));
+    }
+
+    #[test]
+    fn quiet_speech_has_speech_energy() {
+        // About -43 dB for 100 ms within 2 s of silence.
+        let mut samples = vec![0.0; 16_000];
+        samples.extend(tone(100, 0.01));
+        samples.extend(vec![0.0; 16_000]);
+        assert!(has_speech_energy(&samples));
+    }
+
+    #[test]
+    fn a_click_is_not_speech() {
+        // One loud 20 ms frame: the smoothed level drops under the limit at once.
+        let mut samples = vec![0.0; 16_000];
+        samples.extend(tone(20, 0.01));
+        samples.extend(vec![0.0; 16_000]);
+        assert!(!has_speech_energy(&samples));
     }
 }

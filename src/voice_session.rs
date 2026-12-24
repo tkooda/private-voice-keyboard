@@ -6,8 +6,9 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use jni::objects::{GlobalRef, JObject};
 use jni::JNIEnv;
 
-use crate::endpoint::Endpointer;
+use crate::endpoint::{self, Endpointer};
 use crate::engine;
+use crate::script;
 
 // --- Optional auto-stop endpointing ------------------------------------------
 /// If no speech is ever detected, auto-stop after this long (or after the
@@ -360,6 +361,8 @@ fn spawn_live_worker(
 
         // The whole recording once it ended, for the one-pass fallback.
         let mut all = None;
+        let language = engine::text_language(&eng);
+        let language = language.as_deref();
         let streamed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             engine::stream_shared(&eng, |stream| {
                 let mut pending: Vec<f32> = Vec::new();
@@ -383,7 +386,8 @@ fn spawn_live_worker(
                         .ok()?;
                     pending.clear();
                     if update.committed_changed || update.tentative_changed {
-                        notify_partial(&mut env, obj, stream.text().display().trim());
+                        let text = script::filter(stream.text().display().trim(), language);
+                        notify_partial(&mut env, obj, &text);
                     }
                 }
                 stream
@@ -402,7 +406,11 @@ fn spawn_live_worker(
         });
 
         let res = match streamed {
-            Some(text) => Ok(text),
+            // A silent recording gives no text, as in engine::transcribe_speech.
+            Some(_) if all.as_ref().is_some_and(|a| !endpoint::has_speech_energy(a)) => {
+                Ok(String::new())
+            }
+            Some(text) => Ok(script::filter(&text, language)),
             None => {
                 // Wait for the recording to end, then transcribe it in one pass.
                 let all = match all {

@@ -8,5 +8,6 @@ pub mod model_test;
 pub mod models;
 pub mod recog_service;
 pub mod recognize;
+pub mod script;
 pub mod speed;
 pub mod voice_session;
