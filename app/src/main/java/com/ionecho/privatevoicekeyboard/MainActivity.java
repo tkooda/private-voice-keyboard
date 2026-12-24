@@ -720,6 +720,11 @@ public class MainActivity extends AppCompatActivity {
             List<String> clips = clipReferences(app);
             List<String> script = Arrays.asList(Recording.sentences(app));
             String scriptId = Recording.scriptId(app);
+            // The recording now: a result of it scores against its sentences, as its errors do.
+            List<Recording.Clip> recorded = Recording.clips(app);
+            String recording = Recording.fingerprint(scriptId, recorded);
+            List<String> sentences = new ArrayList<>();
+            for (Recording.Clip clip : recorded) sentences.add(clip.reference);
             Map<String, Result> scored = new HashMap<>();
             for (File file : files) {
                 File infoFile = ModelInfo.file(file);
@@ -732,7 +737,8 @@ public class MainActivity extends AppCompatActivity {
                         || info.audio.startsWith(scriptId + "/") ? script
                         : Arrays.asList(Recording.sentences(app, info.audio));
                 scored.put(file.getPath(), new Result(modified, length, audio, info,
-                        info != null ? accuracyPercent(info, clips) : -1, info != null
+                        info != null ? ModelTest.accuracyPercent(info, clips, recording,
+                                sentences) : -1, info != null
                                 ? ModelTest.words(Recording.language(info.audio),
                                         ModelTest.references(info, clips, own)) : 0));
             }
@@ -1201,17 +1207,6 @@ public class MainActivity extends AppCompatActivity {
                 streaming ? R.color.status_ok : R.color.type_batch)),
                 0, type.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         setInfo(kind, R.string.model_kind_label, type);
-    }
-
-    /**
-     * The accuracy in percent of test result {@code info}, -1 when none. A
-     * test of other audio than the test clip stored its accuracy. A result of
-     * an earlier test clip, of another length, is not rated.
-     */
-    private static double accuracyPercent(ModelInfo info, List<String> references) {
-        return !info.audio.isEmpty() ? info.accuracy
-                : info.audioMs == ModelTest.TEST_CLIP_MS
-                        ? ModelTest.clipsPercent(Languages.ENGLISH, references, info.text) : -1;
     }
 
     /** The RAM line with the estimate from the size of model {@code file} ({@link ModelTest#estimatedMemKb}). */

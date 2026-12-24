@@ -478,6 +478,30 @@ final class ModelTest {
         return Accuracy.percent(language, clips(references, text));
     }
 
+    /**
+     * The accuracy in percent of test result {@code info}, -1 when none, as
+     * the errors dialog scores it: its transcript against the clips
+     * {@code testClip} of the test clip, or against the recorded sentences
+     * {@code sentences} when its audio is the recording {@code recording}
+     * now. A result of other audio keeps its stored accuracy; a result of
+     * an earlier test clip, of another length, is not rated. A scorer
+     * fault keeps the stored accuracy.
+     */
+    static double accuracyPercent(ModelInfo info, List<String> testClip, String recording,
+            List<String> sentences) {
+        try {
+            if (info.audio.isEmpty()) {
+                return info.audioMs == TEST_CLIP_MS
+                        ? clipsPercent(Languages.ENGLISH, testClip, info.text) : -1;
+            }
+            return info.audio.equals(recording)
+                    ? clipsPercent(Recording.language(info.audio), sentences, info.text)
+                    : info.accuracy;
+        } catch (RuntimeException e) {
+            return info.accuracy;
+        }
+    }
+
     /** The {reference, transcript} pairs of a test of several clips, as {@link #clipsPercent} pairs them. */
     private static List<String[]> clips(List<String> references, String text) {
         String[] texts = text.split("\t", -1);

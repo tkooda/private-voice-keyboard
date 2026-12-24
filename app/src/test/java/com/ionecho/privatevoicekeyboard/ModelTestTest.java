@@ -518,6 +518,20 @@ public class ModelTestTest {
     }
 
     @Test
+    public void myRecordingAccuracyIsScoredFromItsTranscript() {
+        List<String> sentences = Arrays.asList("one two", "three four");
+        String recording = Recording.ENGLISH_SCRIPT + "/aa";
+        ModelInfo mine = ModelInfo.parse("streaming=1\naudio_ms=9000\nrun_ms=900\naudio="
+                + recording + "\naccuracy=90\ntext=one two\tthree four");
+        // The stored accuracy disagrees with the transcript: the transcript wins.
+        assertEquals(100, ModelTest.accuracyPercent(mine, new ArrayList<>(), recording,
+                sentences), 1e-9);
+        // Of another recording now: the stored accuracy.
+        assertEquals(90, ModelTest.accuracyPercent(mine, new ArrayList<>(),
+                Recording.ENGLISH_SCRIPT + "/bb", sentences), 1e-9);
+    }
+
+    @Test
     public void cardOrderIsAccuracySpeedRamThenUntestedByImport() {
         List<ModelTest.Rank> ranks = new ArrayList<>(Arrays.asList(
                 new ModelTest.Rank("untested-new", Double.NaN, 50, 1, 300),
