@@ -90,6 +90,7 @@
     <string name="recording_import_testing">Wait for the model test to end</string>
     <string name="recording_file_error">Could not use the file</string>
     <string name="setting_retest_all">Re-test all models</string>
+    <string name="test_audio_credit">Test audio: FLEURS (Google), CC BY 4.0</string>
     <string name="recording_check">Check your recording</string>
     <string name="recording_sentence">Sentence %1$d of %2$d</string>
     <string name="recording_stop_hint">Recording... tap to stop</string>

@@ -140,6 +140,7 @@ public class SettingsActivity extends AppCompatActivity {
                                 which == 1 ? Recording.MINE : "")));
         addRecordingRow();
         addRetestAllButton();
+        addNote(R.string.test_audio_credit);
     }
 
     @Override
@@ -381,6 +382,14 @@ public class SettingsActivity extends AppCompatActivity {
         refreshers.add(() -> button.setText(ModelJobs.busy() ? R.string.model_stop_tests
                 : R.string.setting_retest_all));
         list.addView(row);
+    }
+
+    /** A line of small text, centered under the rows of its section. */
+    private void addNote(int textRes) {
+        TextView note = (TextView) getLayoutInflater()
+                .inflate(R.layout.item_setting_note, list, false);
+        note.setText(textRes);
+        list.addView(note);
     }
 
     private void open(Class<?> activity) {
