@@ -259,6 +259,14 @@
                 android:visibility="gone"/>
 
             <TextView
+                android:id="@+id/line_model_tested"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="4dp"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:visibility="gone"/>
+
+            <TextView
                 android:id="@+id/line_model_type"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

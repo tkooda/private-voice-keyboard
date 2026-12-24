@@ -930,6 +930,9 @@ public class MainActivity extends AppCompatActivity {
         // Before the first test, and after one that nothing slowed, none.
         setLine(row, R.id.line_model_interrupted, R.string.model_speed_label, result != null
                 && result.disturbed ? getString(R.string.model_speed_interrupted) : "");
+        // When the test ran; for a result stored before that, the time of its file.
+        setLine(row, R.id.line_model_tested, R.string.model_tested, result == null ? ""
+                : date(result.tested > 0 ? result.tested : ModelInfo.file(file).lastModified()));
         if (details.getTag() != null) {
             // Read before: only the parts of the test result can change.
             showLanguages(row, file.getName(), result);
@@ -940,9 +943,7 @@ public class MainActivity extends AppCompatActivity {
 
         long added = file.lastModified();
         setLine(row, R.id.line_model_file, R.string.model_file, file.getName());
-        setLine(row, R.id.line_model_added, R.string.model_added, added <= 0 ? ""
-                : DateUtils.formatDateTime(this, added, DateUtils.FORMAT_SHOW_DATE
-                        | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_MONTH));
+        setLine(row, R.id.line_model_added, R.string.model_added, date(added));
         new Thread(() -> {
             GgufInfo info = GgufInfo.read(file);
             if (info == null) return;
@@ -997,6 +998,12 @@ public class MainActivity extends AppCompatActivity {
      * Shows a line of the details as "Label: value", the label grey, or hides
      * it when there is no value.
      */
+    /** The date of {@code ms}, in epoch ms, as "Dec 23, 2026"; empty when not known. */
+    private String date(long ms) {
+        return ms <= 0 ? "" : DateUtils.formatDateTime(this, ms, DateUtils.FORMAT_SHOW_DATE
+                | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_MONTH);
+    }
+
     private void setLine(View row, int lineId, int label, String value) {
         TextView line = row.findViewById(lineId);
         line.setVisibility(value.isEmpty() ? View.GONE : View.VISIBLE);

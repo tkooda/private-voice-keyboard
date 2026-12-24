@@ -255,6 +255,21 @@ public class ModelInfoTest {
     }
 
     @Test
+    public void testedTimeRoundTrips() {
+        ModelInfo old = run(true, 2000, -1, false, 1, "x");
+        assertEquals(0, old.tested);
+        assertFalse(old.format().contains("tested="));
+        ModelInfo tested = old.testedAt(1766500000000L);
+        assertTrue(tested.format().endsWith("\ntested=1766500000000\n"));
+        assertEquals(1766500000000L, ModelInfo.parse(tested.format()).tested);
+        assertEquals(1766500000000L, tested.scored("a", 90).disturbed().tested);
+        assertEquals(0, ModelInfo.parse(FULL + "tested=bad\n").tested);
+        // A Re-test takes its own time, also when the old run stays as the faster.
+        ModelInfo later = run(true, 3000, -1, false, 1, "y").testedAt(1766600000000L);
+        assertEquals(1766600000000L, ModelInfo.merge(tested, later).tested);
+    }
+
+    @Test
     public void keptResultsByModelHashInFilesDir() {
         File filesDir = new File("files");
         assertEquals(new File(new File(filesDir, "results"), "ab12"),

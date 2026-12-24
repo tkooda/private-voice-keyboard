@@ -175,6 +175,7 @@
     <string name="model_kind_label">Typ:</string>
     <string name="model_file">Datei:</string>
     <string name="model_added">Hinzugefügt:</string>
+    <string name="model_tested">Getestet:</string>
     <string name="model_type">Familie:</string>
     <string name="model_parameters">Parameter:</string>
     <string name="model_languages">Sprachen:</string>

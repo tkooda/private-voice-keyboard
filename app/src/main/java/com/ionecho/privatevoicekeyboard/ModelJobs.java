@@ -844,6 +844,7 @@ final class ModelJobs {
         int failNote = ModelTest.failNote(error);
         boolean failed = !noError && failNote == 0;
         ModelInfo result = noError ? ModelInfo.parse(info) : null;
+        if (result != null) result = result.testedAt(System.currentTimeMillis());
         if (result != null && refs != null) {
             result = result.scored(tested, percent);
         }

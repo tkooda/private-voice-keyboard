@@ -178,6 +178,7 @@
     <string name="model_kind_label">Tipo:</string>
     <string name="model_file">Arquivo:</string>
     <string name="model_added">Adicionado:</string>
+    <string name="model_tested">Testado:</string>
     <string name="model_type">Fam\u00edlia:</string>
     <string name="model_parameters">Parâmetros:</string>
     <string name="model_languages">Idiomas:</string>
