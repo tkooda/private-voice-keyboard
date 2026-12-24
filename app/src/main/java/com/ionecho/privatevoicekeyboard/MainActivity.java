@@ -1615,6 +1615,7 @@ public class MainActivity extends AppCompatActivity {
         int grant = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION
                 | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         ContentResolver resolver = getApplicationContext().getContentResolver();
+        ModelJobs.keepGrants(uris);
         new Thread(() -> {
             List<ModelJobs.Pick> picks = new ArrayList<>();
             for (Uri uri : uris) {

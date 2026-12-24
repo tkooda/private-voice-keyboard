@@ -115,6 +115,8 @@ final class ModelJobs {
     private static boolean untested;
     /** The picked files whose import waits, in order. */
     private static final List<Pick> picks = new ArrayList<>();
+    /** The picked documents whose grants are taken now, before they wait as picks. */
+    private static final List<Uri> reading = new ArrayList<>();
     /** The picked files skipped as imported already since the imports began, and the last one. */
     private static int skipped;
     private static String skippedModel;
@@ -163,6 +165,7 @@ final class ModelJobs {
         List<Uri> used = new ArrayList<>();
         for (Original doc : originals.values()) used.add(doc.uri);
         for (Pick pick : picks) used.add(pick.uri);
+        used.addAll(reading);
         if (importing()) used.add(picked);
         for (UriPermission perm : resolver.getPersistedUriPermissions()) {
             if (used.contains(perm.getUri())) continue;
@@ -337,9 +340,15 @@ final class ModelJobs {
      * import starts.
      */
     static void startImports(List<Pick> list) {
+        for (Pick pick : list) reading.remove(pick.uri);
         picks.addAll(list);
         nextImport();
         if (!picks.isEmpty()) changed(); // their rows show at once
+    }
+
+    /** Keeps the grants of picked documents taken off the main thread until startImports. */
+    static void keepGrants(List<Uri> uris) {
+        reading.addAll(uris);
     }
 
     /** The picked files whose import waits, in order. */
