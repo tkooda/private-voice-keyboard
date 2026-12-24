@@ -899,10 +899,13 @@ public class MainActivity extends AppCompatActivity {
         line.setText(reason);
     }
 
-    /** "Testing model...", the seconds left and the progress; null: the test waits to start. */
+    /**
+     * "Testing model...", the seconds left and the progress; null: the test
+     * waits to start, "Queued for testing...".
+     */
     private void showTesting(View row, ModelTest.Run run) {
         long left = run != null ? run.secondsLeft(SystemClock.elapsedRealtime()) : -1;
-        setStatus(row, getString(R.string.model_testing),
+        setStatus(row, getString(run != null ? R.string.model_testing : R.string.model_test_queued),
                 left < 0 ? "" : getString(R.string.auto_stop_seconds, left),
                 run != null ? run.percent() : -1, false);
     }

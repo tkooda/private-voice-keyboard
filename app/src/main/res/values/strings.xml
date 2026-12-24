@@ -242,6 +242,7 @@
     <string name="model_retest">Re-test</string>
     <string name="model_stop_tests">Stop tests</string>
     <string name="model_testing">Testing speed + accuracy...</string>
+    <string name="model_test_queued">Queued for testing...</string>
     <string name="model_test_no_memory">Not enough memory to test</string>
     <string name="model_cant_load">Can\'t load this model</string>
     <string name="model_reason_type">Unsupported model type: %1$s</string>

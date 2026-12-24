@@ -231,6 +231,7 @@
     <string name="model_retest">Retester</string>
     <string name="model_stop_tests">Arrêter les tests</string>
     <string name="model_testing">Test du modèle...</string>
+    <string name="model_test_queued">En attente de test...</string>
     <string name="model_test_no_memory">Mémoire insuffisante pour tester</string>
     <string name="model_cant_load">Impossible de charger ce modèle</string>
     <string name="model_reason_type">Type de modèle non pris en charge : %1$s</string>
