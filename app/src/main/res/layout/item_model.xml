@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The card of a model under Your models: the name with Active or Use at
      its end, then the Type, Accuracy, Speed and RAM lines and Details. A tap
-     shows the details read from the file and Delete and Re-test. The cards
+     shows the details read from the file and Delete. The cards
      have the style of the other cards of the screen, 8dp apart.
      MainActivity fills it. -->
 <com.google.android.material.card.MaterialCardView
@@ -136,9 +136,9 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Under the slot: Test, for a model without a test result whose
-                 test neither runs nor waits; invisible on the other rows of
-                 models, so the column has the same width on every row. -->
+            <!-- Under the slot: Test, or Re-test for a model with a test
+                 result, while its test neither runs nor waits; invisible
+                 then, so the column keeps its width. -->
             <LinearLayout
                 android:id="@+id/model_use_slot"
                 android:layout_width="wrap_content"
@@ -348,8 +348,7 @@
                     android:textAppearance="?attr/textAppearanceBodyMedium"/>
             </LinearLayout>
 
-            <!-- Delete and Re-test at the bottom, centered as a pair, 70dp
-                 apart so Delete does not read as part of the test. -->
+            <!-- Delete at the bottom, centered. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -366,19 +365,6 @@
                     android:paddingRight="12dp"
                     android:text="@string/models_delete_ok"
                     android:textColor="?attr/colorError"/>
-
-                <Space
-                    android:layout_width="70dp"
-                    android:layout_height="0dp"/>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_model_retest"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:paddingLeft="12dp"
-                    android:paddingRight="12dp"
-                    android:text="@string/model_retest"/>
             </LinearLayout>
         </LinearLayout>
 

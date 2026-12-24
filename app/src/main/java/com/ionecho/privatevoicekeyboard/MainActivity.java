@@ -691,9 +691,10 @@ public class MainActivity extends AppCompatActivity {
         View use = row.findViewById(R.id.btn_model_use);
         use.setVisibility(active ? View.INVISIBLE : View.VISIBLE);
         use.setOnClickListener(v -> selectModel(fileName));
-        // Test: no result and no test that runs or waits, e.g. after the app was killed.
-        View test = row.findViewById(R.id.btn_model_test);
-        test.setVisibility(info == null && ModelJobs.run(file.getPath()) == null
+        // Test, or Re-test with a result: hidden while a test of the model runs or waits.
+        Button test = row.findViewById(R.id.btn_model_test);
+        test.setText(info == null ? R.string.model_test : R.string.model_retest);
+        test.setVisibility(ModelJobs.run(file.getPath()) == null
                 && !ModelJobs.waits(file.getPath()) ? View.VISIBLE : View.INVISIBLE);
         test.setOnClickListener(v -> ModelJobs.retest(file));
         row.findViewById(R.id.btn_model_delete).setOnClickListener(v ->
@@ -758,13 +759,11 @@ public class MainActivity extends AppCompatActivity {
         if (!open) return;
         if (details.getTag() != null) {
             // Read before: only the parts of the test result can change.
-            showRetest(row, file);
             showLanguages(row, file.getName(), result);
             showTranslation(row, file.getName(), result);
             return;
         }
         details.setTag(file);
-        showRetest(row, file);
 
         long added = file.lastModified();
         setLine(row, R.id.line_model_file, R.string.model_file, file.getName());
@@ -833,14 +832,6 @@ public class MainActivity extends AppCompatActivity {
                 com.google.android.material.R.attr.colorOnSurfaceVariant)),
                 0, name.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         line.setText(hanging(line, name, value));
-    }
-
-    /** Re-test of the details: hidden while its model is tested or its test waits. */
-    private void showRetest(View row, File file) {
-        View retest = row.findViewById(R.id.btn_model_retest);
-        retest.setVisibility(ModelJobs.run(file.getPath()) != null
-                || ModelJobs.waits(file.getPath()) ? View.GONE : View.VISIBLE);
-        retest.setOnClickListener(v -> ModelJobs.retest(file));
     }
 
     /**
