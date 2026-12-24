@@ -533,7 +533,8 @@ pub(crate) fn end_model_test() {
 
 fn notify_status(env: &mut JNIEnv, obj: &JObject, msg: &str) {
     if let Ok(jmsg) = env.new_string(msg) {
-        let _ = env.call_method(
+        crate::call_back(
+            env,
             obj,
             "onStatusUpdate",
             "(Ljava/lang/String;)V",

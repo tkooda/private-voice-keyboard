@@ -68,25 +68,26 @@ static SERVICE: LazyLock<Mutex<Option<GlobalRef>>> = LazyLock::new(|| Mutex::new
 // --- JNI callbacks into VoiceRecognitionService -------------------------------
 
 fn call_void(env: &mut JNIEnv, obj: &JObject, method: &str) {
-    let _ = env.call_method(obj, method, "()V", &[]);
+    crate::call_back(env, obj, method, "()V", &[]);
 }
 
 fn call_rms(env: &mut JNIEnv, obj: &JObject, rms_db: f32) {
-    let _ = env.call_method(obj, "onRmsChanged", "(F)V", &[rms_db.into()]);
+    crate::call_back(env, obj, "onRmsChanged", "(F)V", &[rms_db.into()]);
 }
 
 fn call_error(env: &mut JNIEnv, obj: &JObject, code: i32) {
-    let _ = env.call_method(obj, "onError", "(I)V", &[code.into()]);
+    crate::call_back(env, obj, "onError", "(I)V", &[code.into()]);
 }
 
 /// Why the session gave no text, for the status line or toast (`onNoText(int)`).
 fn call_no_text(env: &mut JNIEnv, obj: &JObject, why: engine::NoText) {
-    let _ = env.call_method(obj, "onNoText", "(I)V", &[(why as i32).into()]);
+    crate::call_back(env, obj, "onNoText", "(I)V", &[(why as i32).into()]);
 }
 
 fn call_results(env: &mut JNIEnv, obj: &JObject, text: &str) {
     if let Ok(jtxt) = env.new_string(text) {
-        let _ = env.call_method(
+        crate::call_back(
+            env,
             obj,
             "onResults",
             "(Ljava/lang/String;)V",

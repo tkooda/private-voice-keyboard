@@ -72,7 +72,8 @@ impl Drop for VoiceSessionState {
 
 fn notify_status(env: &mut JNIEnv, obj: &JObject, msg: &str) {
     if let Ok(jmsg) = env.new_string(msg) {
-        let _ = env.call_method(
+        crate::call_back(
+            env,
             obj,
             "onStatusUpdate",
             "(Ljava/lang/String;)V",
@@ -82,12 +83,13 @@ fn notify_status(env: &mut JNIEnv, obj: &JObject, msg: &str) {
 }
 
 fn notify_level(env: &mut JNIEnv, obj: &JObject, level: f32) {
-    let _ = env.call_method(obj, "onAudioLevel", "(F)V", &[level.into()]);
+    crate::call_back(env, obj, "onAudioLevel", "(F)V", &[level.into()]);
 }
 
 fn notify_partial(env: &mut JNIEnv, obj: &JObject, text: &str) {
     if let Ok(jtxt) = env.new_string(text) {
-        let _ = env.call_method(
+        crate::call_back(
+            env,
             obj,
             "onPartialText",
             "(Ljava/lang/String;)V",
@@ -106,7 +108,8 @@ fn notify_segment(env: &mut JNIEnv, obj: &JObject, text: Option<&str>) {
         },
         None => JObject::null(),
     };
-    let _ = env.call_method(
+    crate::call_back(
+        env,
         obj,
         "onSegmentTranscribed",
         "(Ljava/lang/String;)V",
@@ -118,7 +121,8 @@ fn notify_segment(env: &mut JNIEnv, obj: &JObject, text: Option<&str>) {
 
 fn notify_text(env: &mut JNIEnv, obj: &JObject, text: &str) {
     if let Ok(jtxt) = env.new_string(text) {
-        let _ = env.call_method(
+        crate::call_back(
+            env,
             obj,
             "onTextTranscribed",
             "(Ljava/lang/String;)V",
@@ -129,7 +133,7 @@ fn notify_text(env: &mut JNIEnv, obj: &JObject, text: &str) {
 
 /// Reports why a recording gave no text, for the status line or toast (`onNoText(int)`).
 fn notify_no_text(env: &mut JNIEnv, obj: &JObject, why: engine::NoText) {
-    let _ = env.call_method(obj, "onNoText", "(I)V", &[(why as i32).into()]);
+    crate::call_back(env, obj, "onNoText", "(I)V", &[(why as i32).into()]);
 }
 
 /// Reports the final result of a recording. `heard`: segments of it gave
@@ -331,7 +335,13 @@ pub fn start_recording(
                     };
                     if cut {
                         if let Ok(mut env) = jvm.attach_current_thread() {
-                            let _ = env.call_method(target_ref.as_obj(), "onPauseCut", "()V", &[]);
+                            crate::call_back(
+                                &mut env,
+                                target_ref.as_obj(),
+                                "onPauseCut",
+                                "()V",
+                                &[],
+                            );
                         }
                     }
                     if auto_stop_ms == 0 {
@@ -344,7 +354,8 @@ pub fn start_recording(
                         // this monitor can't both fire.
                         if session_active.swap(false, Ordering::SeqCst) {
                             if let Ok(mut env) = jvm.attach_current_thread() {
-                                let _ = env.call_method(
+                                crate::call_back(
+                                    &mut env,
                                     target_ref.as_obj(),
                                     "onAutoStop",
                                     "()V",
