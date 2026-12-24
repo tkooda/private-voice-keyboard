@@ -609,6 +609,23 @@ test('Languages value: one language only, else a count; Expand lists two or more
   assert.deepEqual(await pill([]), ['', '']);
 });
 
+test('Search: short non-language tags are not languages; family tags are searchable; real codes stay', async () => {
+  const repo = (id, arch, tags) => ({ id, tags, gguf: { architecture: arch, total: 3e8 }, siblings: [{ rfilename: 'x-Q4_K_M.gguf' }], downloads: 1 });
+  const app = await load(['a-Q4_K_M.gguf'], [], '', [], [], [
+    repo('acme/sravaani', 'fastconformer', ['en', 'tdt', 'parakeet']),
+    repo('acme/tiny', 'zapformer', ['en', 'whisper']),
+    repo('acme/cantonese', 'whisper', ['en', 'yue'])
+  ]);
+  const by = (id) => app.all.find((m) => m.id === id);
+  assert.equal(by('acme/sravaani').langs.join(), 'en');
+  assert.equal(by('acme/cantonese').langs.join(), 'en,yue');
+  const ids = (q) => { app.q = q; return app.filtered.map((m) => m.id).sort().join(); };
+  assert.equal(ids('parakeet tdt'), '');
+  assert.equal(ids('parakeet'), 'acme/sravaani');
+  assert.equal(ids('whisper'), 'acme/cantonese,acme/tiny');
+  assert.equal(ids('yue'), 'acme/cantonese');
+});
+
 test('A tap on a Languages value with a list shows and hides the languages; a single language gives plain text', async () => {
   const app = await load(['a-Q4_K_M.gguf'], [], '', [], [], [{ id: 'acme/x', tags: ['en', 'de'], gguf: { architecture: 'whisper', total: 3e8 }, siblings: [{ rfilename: 'x-Q4_K_M.gguf' }], downloads: 1 },
     { id: 'acme/y', tags: ['en'], gguf: { architecture: 'whisper', total: 4e8 }, siblings: [{ rfilename: 'y-Q4_K_M.gguf' }], downloads: 1 }]);

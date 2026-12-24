@@ -12,6 +12,10 @@
   // Archs that do not turn speech into text (VAD, diarization, language ID, turn detection).
   var NON_ASR = /vad|diariz|lang.?id|sortformer|ecapa|silero|smart.?turn/i;
   var STREAMING_ARCHS = ['moonshine_streaming', 'voxtral_realtime'];
+  // Short tags that are not language codes.
+  var NON_LANG_TAGS = ['asr', 'cpu', 'ctc', 'hex', 'mlx', 'nar', 'tdt'];
+  // Model family tags, added to the search text.
+  var FAMILY_TAGS = ['parakeet', 'whisper', 'moonshine', 'canary', 'qwen3-asr', 'gigaam', 'granite', 'voxtral', 'sensevoice', 'nemotron', 'cohere'];
   // The engine of the current app (the newest file in site/compat/), for a visit without an app link.
   var DEFAULT_ENGINE = 'transcribe-cpp-0.4.0';
 
@@ -94,7 +98,7 @@
       if (t.indexOf('license:') === 0) license = t.slice(8);
       // A repository of several models (two or more such tags) gives none.
       else if (t.indexOf('base_model:quantized:') === 0) qbase = qbase === null ? t.slice(21).toLowerCase() : '';
-      else if (/^[a-z]{2,3}$/.test(t)) langs.push(t);
+      else if (/^[a-z]{2,3}$/.test(t) && NON_LANG_TAGS.indexOf(t) < 0) langs.push(t);
     });
     var arch = (m.gguf && m.gguf.architecture) || '';
     var ggufs = (m.siblings || []).map(function (s) { return s && s.rfilename; }).filter(function (n) {
@@ -406,6 +410,7 @@
 
   function decorate(m) {
     var names = m.langs.map(langName).filter(Boolean);
+    var families = m.tags.map(function (t) { return t.toLowerCase(); }).filter(function (t) { return FAMILY_TAGS.indexOf(t) >= 0; });
     var file = pickFile(m.ggufs);
     var extras = m.extras || [];
     var versions = m.ggufs.length > 1 || extras.length > 0;
@@ -427,7 +432,7 @@
       // The Languages value when it gives no list to open, else ''.
       langOne: langText(m.langs) ? '' : langValue(m.langs),
       langsOpen: false,
-      search: (name + ' ' + m.id + ' ' + m.arch + ' ' + m.license + ' ' + m.langs.join(' ') + ' ' + names.join(' ')).toLowerCase(),
+      search: (name + ' ' + m.id + ' ' + m.arch + ' ' + m.license + ' ' + m.langs.join(' ') + ' ' + names.join(' ') + ' ' + families.join(' ')).toLowerCase(),
       versions: versions,
       unsupported: false,
       loading: false,
