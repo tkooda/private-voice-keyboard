@@ -12,7 +12,11 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -24,10 +28,12 @@ import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
 import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.format.DateUtils;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.ImageSpan;
 import android.text.style.LeadingMarginSpan;
 import android.util.Log;
 import android.util.TypedValue;
@@ -626,6 +632,40 @@ public class MainActivity extends AppCompatActivity {
      * accuracy in percent (-1: none), the word count of its test audio, and
      * whether that audio is not the test audio {@code audio} of the scoring.
      */
+    /** An image centered on the text of its line, which it makes taller when needed. */
+    private static final class CenteredImageSpan extends ImageSpan {
+        CenteredImageSpan(Drawable drawable) {
+            super(drawable);
+        }
+
+        @Override
+        public int getSize(Paint paint, CharSequence text, int start, int end,
+                Paint.FontMetricsInt fm) {
+            Rect bounds = getDrawable().getBounds();
+            if (fm != null) {
+                Paint.FontMetricsInt font = paint.getFontMetricsInt();
+                int center = (font.ascent + font.descent) / 2;
+                fm.ascent = Math.min(font.ascent, center - bounds.height() / 2);
+                fm.descent = Math.max(font.descent, center + bounds.height() / 2);
+                fm.top = Math.min(font.top, fm.ascent);
+                fm.bottom = Math.max(font.bottom, fm.descent);
+            }
+            return bounds.right;
+        }
+
+        @Override
+        public void draw(Canvas canvas, CharSequence text, int start, int end, float x,
+                int top, int y, int bottom, Paint paint) {
+            Drawable drawable = getDrawable();
+            Paint.FontMetricsInt font = paint.getFontMetricsInt();
+            canvas.save();
+            canvas.translate(x, y + (font.ascent + font.descent) / 2
+                    - drawable.getBounds().height() / 2);
+            drawable.draw(canvas);
+            canvas.restore();
+        }
+    }
+
     private static final class Result {
         final long modified;
         final long length;
@@ -1070,13 +1110,25 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * The (?) after the Accuracy value, which opens the errors of test
-     * result {@code info}; hidden when {@code info} is null.
+     * The (?) at the end of the Accuracy text, which opens the errors of
+     * test result {@code info}; none when {@code info} is null. It wraps with
+     * the last word, so it always shows in full.
      */
     private void showErrorsIcon(View row, ModelInfo info) {
         View line = row.findViewById(R.id.line_model_accuracy);
-        row.findViewById(R.id.img_model_accuracy_help).setVisibility(
-                info != null ? View.VISIBLE : View.GONE);
+        if (info != null) {
+            TextView accuracy = row.findViewById(R.id.txt_model_accuracy);
+            Drawable icon = ContextCompat.getDrawable(this, R.drawable.ic_help).mutate();
+            icon.setTint(MaterialColors.getColor(accuracy,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant));
+            int size = Math.round(accuracy.getTextSize() * 1.4f); // 20dp at 14sp text
+            icon.setBounds(0, 0, size, size);
+            SpannableStringBuilder text = new SpannableStringBuilder(accuracy.getText());
+            text.append("\u00a0?");
+            text.setSpan(new CenteredImageSpan(icon), text.length() - 1, text.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            accuracy.setText(text);
+        }
         line.setOnClickListener(info != null ? v -> showErrors(info) : null);
         line.setClickable(info != null);
     }

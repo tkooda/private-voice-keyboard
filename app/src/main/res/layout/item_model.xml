@@ -111,16 +111,6 @@
                             android:layout_height="wrap_content"
                             android:textAppearance="?attr/textAppearanceBodyMedium"
                             android:visibility="gone"/>
-
-                        <ImageView
-                            android:id="@+id/img_model_accuracy_help"
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_marginStart="6dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_help"
-                            android:visibility="gone"
-                            app:tint="?attr/colorOnSurfaceVariant"/>
                     </LinearLayout>
 
                     <TextView
