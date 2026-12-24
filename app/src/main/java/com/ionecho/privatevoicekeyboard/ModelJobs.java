@@ -28,12 +28,12 @@ import java.util.Map;
  * The model import and the model tests, process-wide, so they survive a
  * restart of MainActivity. One import at a time: the checks and the copy to
  * models/<name>.part, then the test of the copy, which then becomes the
- * model. One test at a time: Re-tests and import tests wait in one queue,
- * which Stop tests clears. The state lives on the main thread: the copy
- * runs on its own thread, and the native test (ModelTester) of the app
- * process reports here. A test starts whatever screen shows, or none; the
- * screen attaches in onStart and detaches in onStop, the Settings screen
- * too, to follow the changes.
+ * model; the other picked files wait in order. One test at a time:
+ * Re-tests and import tests wait in one queue, which Stop tests clears. The
+ * state lives on the main thread: the copy runs on its own thread, and the
+ * native test (ModelTester) of the app process reports here. A test starts
+ * whatever screen shows, or none; the screen attaches in onStart and
+ * detaches in onStop, the Settings screen too, to follow the changes.
  */
 final class ModelJobs {
     private static final String TAG = "ModelJobs";
@@ -80,6 +80,11 @@ final class ModelJobs {
     private static GgufInfo header;
     /** The file name of the model with the same bytes as the picked file, found by its checks. */
     private static String duplicate;
+    /** The picked files whose import waits, in order. */
+    private static final List<Pick> picks = new ArrayList<>();
+    /** The picked files skipped as imported already since the imports began, and the last one. */
+    private static int skipped;
+    private static String skippedModel;
     /** The percent of the copy; -1 when the size is not known. */
     private static int percent = -1;
     /** The error string of a failed import, and the size it names (0 = none). */
@@ -179,7 +184,7 @@ final class ModelJobs {
         return phase;
     }
 
-    /** Whether an import runs: the Import button is disabled meanwhile. */
+    /** Whether an import runs; more picked files wait meanwhile. */
     static boolean importing() {
         return phase == COPYING || phase == COPIED || phase == TESTING;
     }
@@ -210,18 +215,47 @@ final class ModelJobs {
     }
 
     /**
-     * Imports a picked document: its row shows at once; the checks and the
-     * copy run on their own thread. Ignored while an import runs.
+     * Imports picked documents one after another, after the ones that
+     * wait: the row of one shows when its import starts.
      */
-    static void startImport(MainActivity activity, Uri uri, String displayName, long size) {
+    static void startImports(List<Pick> list) {
+        picks.addAll(list);
+        nextImport();
+    }
+
+    /**
+     * Starts the import of the next picked file when none runs. When none
+     * waits either, a toast tells the files skipped as imported already;
+     * for one, the screen shows its model.
+     */
+    private static void nextImport() {
         if (importing()) return;
+        if (!picks.isEmpty()) {
+            Pick pick = picks.remove(0);
+            startImport(pick.uri, pick.displayName, pick.size);
+            return;
+        }
+        if (skipped == 1) {
+            Toast.makeText(app, R.string.models_import_duplicate, Toast.LENGTH_SHORT).show();
+            if (screen != null) screen.showModel(skippedModel);
+        } else if (skipped > 1) {
+            Toast.makeText(app, app.getResources().getQuantityString(
+                    R.plurals.models_import_skipped, skipped, skipped), Toast.LENGTH_SHORT).show();
+        }
+        skipped = 0;
+    }
+
+    /**
+     * Imports a picked document: its row shows at once; the checks and the
+     * copy run on their own thread.
+     */
+    private static void startImport(Uri uri, String displayName, long size) {
         String fileName = ModelImport.fileName(displayName);
         name = fileName != null ? fileName : displayName != null ? displayName : "";
         if (fileName == null) {
             fail(R.string.models_import_bad, 0);
             return;
         }
-        Context app = activity.getApplicationContext();
         File copy = new File(ModelStore.modelsDir(app), fileName + ModelImport.PART);
         part = copy;
         picked = uri;
@@ -369,16 +403,17 @@ final class ModelJobs {
     /**
      * The end of the copy: a failure shows in the row, a copy goes to its
      * test. A model imported already is not copied: the row goes and the
-     * screen shows that model.
+     * next import starts.
      */
     private static void copied(File copy, int err, long size, boolean deletable) {
         if (phase != COPYING || copy != part) return;
         if (err == R.string.models_import_duplicate) {
             part = null;
             phase = NONE;
+            skipped++;
+            skippedModel = duplicate;
             changed();
-            Toast.makeText(app, err, Toast.LENGTH_SHORT).show();
-            if (screen != null) screen.showModel(duplicate);
+            nextImport();
             return;
         }
         if (err != 0) {
@@ -453,13 +488,23 @@ final class ModelJobs {
         original = new Original(name, picked, model.length(), pickedDeletable);
         phase = NONE;
         if (screen != null) screen.onModelImported(name);
+        nextImport();
     }
 
+    /**
+     * A failed import: its row shows the error until it is dismissed; when
+     * more picked files wait, a toast shows it and the next import starts.
+     */
     private static void fail(int err, long bytes) {
         phase = FAILED;
         error = err;
         errorBytes = bytes;
+        if (!picks.isEmpty()) {
+            Toast.makeText(app, name + ": " + importError(app), Toast.LENGTH_LONG).show();
+            phase = NONE;
+        }
         changed();
+        nextImport();
     }
 
     /** Deletes the copies no import writes, left by an app that was killed. */
@@ -492,9 +537,11 @@ final class ModelJobs {
 
     /**
      * Stop tests: the running test stops at its next safe point and its
-     * result goes; no test waits any more. A copied import stays, untested.
+     * result goes; no test waits any more. A copied import stays, untested;
+     * the picked files that wait are not imported.
      */
     static void stopTests() {
+        picks.clear();
         queue.stop();
         if (test != null) stop();
         startNext();
@@ -658,6 +705,20 @@ final class ModelJobs {
 
     private static void progress() {
         if (screen != null) screen.onModelJobProgress();
+    }
+
+    /** A picked document to import. */
+    static final class Pick {
+        final Uri uri;
+        final String displayName;
+        /** Its size in bytes; -1 when not known. */
+        final long size;
+
+        Pick(Uri uri, String displayName, long size) {
+            this.uri = uri;
+            this.displayName = displayName;
+            this.size = size;
+        }
     }
 
     /** The picked document of an import that became a model. */

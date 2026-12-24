@@ -157,6 +157,11 @@
     <string name="models_import_no_space">Espace insuffisant (%1$s requis)</string>
     <string name="models_import_bad">Ce n\'est pas un fichier de modèle (.gguf)</string>
     <string name="models_import_duplicate">Modèle déjà importé</string>
+    <plurals name="models_import_skipped">
+        <item quantity="one">%1$d modèle déjà importé, ignoré</item>
+        <item quantity="many">%1$d de modèles déjà importés, ignorés</item>
+        <item quantity="other">%1$d modèles déjà importés, ignorés</item>
+    </plurals>
     <string name="models_no_browser">Aucun navigateur trouvé pour ouvrir le lien.</string>
     <string name="models_delete">Supprimer le modèle</string>
     <string name="models_yours">Vos modèles</string>

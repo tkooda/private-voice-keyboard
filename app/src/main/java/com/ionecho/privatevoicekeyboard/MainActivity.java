@@ -3,6 +3,7 @@ package com.ionecho.privatevoicekeyboard;
 import android.animation.ObjectAnimator;
 import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -440,7 +441,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_PICK_MODEL && resultCode == RESULT_OK && data != null) {
-            onModelPicked(data.getData());
+            onModelsPicked(data);
         }
         VoiceInputHelp.showTestResult(this, requestCode, resultCode, data);
         // onResume() also refreshes, but do it here too for an immediate update.
@@ -510,9 +511,6 @@ public class MainActivity extends AppCompatActivity {
                     names.get(i).equals(active));
         }
         if (importRow) addImportRow();
-        // One import at a time, also across a restart of this screen.
-        importButton.setEnabled(!ModelJobs.importing());
-        findViewById(R.id.btn_setup_import).setEnabled(!ModelJobs.importing());
     }
 
     /**
@@ -1069,6 +1067,7 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         // Start in Downloads; a provider that does not know the URI ignores it.
         intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildRootUri(
                 "com.android.providers.downloads.documents", "downloads"));
@@ -1080,10 +1079,20 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** The picked file: imported in its own row (ModelJobs). */
-    private void onModelPicked(Uri uri) {
-        if (uri == null) return;
-        ModelJobs.startImport(this, uri, queryDisplayName(uri), querySize(uri));
+    /** The picked files: imported one after another, each in its own row (ModelJobs). */
+    private void onModelsPicked(Intent data) {
+        List<Uri> uris = new ArrayList<>();
+        ClipData clip = data.getClipData();
+        if (clip != null) {
+            for (int i = 0; i < clip.getItemCount(); i++) uris.add(clip.getItemAt(i).getUri());
+        } else {
+            uris.add(data.getData());
+        }
+        List<ModelJobs.Pick> picks = new ArrayList<>();
+        for (Uri uri : uris) {
+            if (uri != null) picks.add(new ModelJobs.Pick(uri, queryDisplayName(uri), querySize(uri)));
+        }
+        ModelJobs.startImports(picks);
     }
 
     /** The display name the provider reports for a document, or null. */

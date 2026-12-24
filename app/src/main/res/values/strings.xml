@@ -164,6 +164,10 @@
     <string name="models_import_no_space">Not enough space (needs %1$s)</string>
     <string name="models_import_bad">Not a model file (.gguf)</string>
     <string name="models_import_duplicate">Model already imported</string>
+    <plurals name="models_import_skipped">
+        <item quantity="one">%1$d model already imported, skipped</item>
+        <item quantity="other">%1$d models already imported, skipped</item>
+    </plurals>
     <string name="models_no_browser">No browser found to open the link.</string>
     <string name="models_delete">Delete model</string>
     <!-- Your models card of the main screen -->

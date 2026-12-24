@@ -155,6 +155,10 @@
     <string name="models_import_no_space">Nicht genug Speicherplatz (benötigt %1$s)</string>
     <string name="models_import_bad">Keine Modelldatei (.gguf)</string>
     <string name="models_import_duplicate">Modell schon importiert</string>
+    <plurals name="models_import_skipped">
+        <item quantity="one">%1$d Modell schon importiert, übersprungen</item>
+        <item quantity="other">%1$d Modelle schon importiert, übersprungen</item>
+    </plurals>
     <string name="models_no_browser">Kein Browser gefunden, um den Link zu öffnen.</string>
     <string name="models_delete">Modell löschen</string>
     <string name="models_yours">Deine Modelle</string>
