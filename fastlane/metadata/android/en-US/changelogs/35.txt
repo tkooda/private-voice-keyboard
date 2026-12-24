@@ -1,0 +1,2 @@
+- All picked model files are imported before any test starts; each model is usable as soon as it is copied.
+- The list order now weighs accuracy more: 75% accuracy, 20% speed, 5% RAM.
