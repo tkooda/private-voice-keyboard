@@ -223,11 +223,18 @@ final class ModelJobs {
 
     /**
      * Imports picked documents one after another, after the ones that
-     * wait: the row of one shows when its import starts.
+     * wait: the row of each shows at once, "Queued for import..." until its
+     * import starts.
      */
     static void startImports(List<Pick> list) {
         picks.addAll(list);
         nextImport();
+        if (!picks.isEmpty()) changed(); // their rows show at once
+    }
+
+    /** The picked files whose import waits, in order. */
+    static List<Pick> waitingImports() {
+        return new ArrayList<>(picks);
     }
 
     /**

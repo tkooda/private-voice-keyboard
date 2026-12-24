@@ -233,6 +233,7 @@
     <string name="model_stop_tests">Ferma i test</string>
     <string name="model_testing">Test del modello...</string>
     <string name="model_test_queued">In coda per il test...</string>
+    <string name="models_import_queued">In coda per l\'importazione...</string>
     <string name="model_test_no_memory">Memoria insufficiente per il test</string>
     <string name="model_cant_load">Impossibile caricare questo modello</string>
     <string name="model_reason_type">Tipo di modello non supportato: %1$s</string>

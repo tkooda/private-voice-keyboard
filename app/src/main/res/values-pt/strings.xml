@@ -233,6 +233,7 @@
     <string name="model_stop_tests">Parar testes</string>
     <string name="model_testing">Testando modelo...</string>
     <string name="model_test_queued">Na fila para teste...</string>
+    <string name="models_import_queued">Na fila para importar...</string>
     <string name="model_test_no_memory">Memória insuficiente para testar</string>
     <string name="model_cant_load">Não foi possível carregar este modelo</string>
     <string name="model_reason_type">Tipo de modelo não suportado: %1$s</string>

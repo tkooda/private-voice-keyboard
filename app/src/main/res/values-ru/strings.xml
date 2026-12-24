@@ -237,6 +237,7 @@
     <string name="model_stop_tests">Остановить тесты</string>
     <string name="model_testing">Тестирование модели...</string>
     <string name="model_test_queued">В очереди на тест...</string>
+    <string name="models_import_queued">В очереди на импорт...</string>
     <string name="model_test_no_memory">Недостаточно памяти для теста</string>
     <string name="model_cant_load">Не удалось загрузить эту модель</string>
     <string name="model_reason_type">Неподдерживаемый тип модели: %1$s</string>

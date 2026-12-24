@@ -512,6 +512,7 @@ public class MainActivity extends AppCompatActivity {
                     names.get(i).equals(active));
         }
         if (importRow) addImportRow();
+        for (ModelJobs.Pick pick : ModelJobs.waitingImports()) addQueuedImportRow(pick);
     }
 
     /**
@@ -566,6 +567,26 @@ public class MainActivity extends AppCompatActivity {
         View trash = row.findViewById(R.id.btn_model_import_dismiss);
         trash.setVisibility(View.VISIBLE);
         trash.setOnClickListener(v -> ModelJobs.dismissImport());
+        row.findViewById(R.id.model_header).setClickable(false);
+        showStatus(row);
+        modelList.addView(row);
+    }
+
+    /** The row of a picked file whose import waits: its name, its size when known. */
+    private void addQueuedImportRow(ModelJobs.Pick pick) {
+        View row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
+        row.setTag(pick);
+        String fileName = ModelImport.fileName(pick.displayName);
+        ((TextView) row.findViewById(R.id.txt_model_name)).setText(ModelName.base(
+                fileName != null ? fileName : pick.displayName != null ? pick.displayName : ""));
+        for (int id : new int[] {R.id.model_info, R.id.model_use_slot}) {
+            row.findViewById(id).setVisibility(View.GONE);
+        }
+        if (pick.size > 0) {
+            row.findViewById(R.id.model_actions).setVisibility(View.VISIBLE);
+            ((TextView) row.findViewById(R.id.txt_model_size)).setText(
+                    ModelImport.sizeText(pick.size));
+        }
         row.findViewById(R.id.model_header).setClickable(false);
         showStatus(row);
         modelList.addView(row);
@@ -928,7 +949,7 @@ public class MainActivity extends AppCompatActivity {
     /**
      * The status of a row: "Testing model...", the seconds left and the
      * progress while its model is tested or its test waits, or its red note; for the import
-     * row its copy, its test or its error.
+     * row its copy, its test or its error; for a picked file that waits "Queued for import...".
      */
     private void showStatus(View row) {
         if (row.getTag() == IMPORT_ROW) {
@@ -947,6 +968,11 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 setStatus(row, null, "", -1, false);
             }
+            setReason(row, null);
+            return;
+        }
+        if (row.getTag() instanceof ModelJobs.Pick) {
+            setStatus(row, getString(R.string.models_import_queued), "", -1, false);
             setReason(row, null);
             return;
         }
