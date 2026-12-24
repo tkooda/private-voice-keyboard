@@ -461,6 +461,11 @@ var Fit = (function () {
     return kx && ky ? y - x : kx ? -1 : ky ? 1 : 0;
   }
 
+  // 1 for a pure estimate of the WER (not anchored to a published one), else 0.
+  function pure(c) {
+    return c.accEst && !c.accPub ? 1 : 0;
+  }
+
   // A speed class of -1 (unknown) sorts last.
   function speedAsc(a, b) {
     return asc(a.speedLevel + 1, b.speedLevel + 1);
@@ -468,14 +473,15 @@ var Fit = (function () {
 
   // The comparator of a sort order: 'fastest' (speed class, then the higher
   // x speech), 'ram' (estimated memory), else best first (more
-  // parameters, then lower WER, then faster class, then smaller download). Ties go to the
+  // parameters, then lower WER, then a WER that is not a pure estimate,
+  // then faster class, then smaller download). Ties go to the
   // more downloaded model.
   function comparator(order) {
     return function (a, b) {
       var d = 0;
       if (order === 'fastest') d = speedAsc(a, b) || desc(a.xSpeech, b.xSpeech);
       else if (order === 'ram') d = asc(a.memBytes, b.memBytes);
-      else d = (a.params > 0 && b.params > 0 ? b.params - a.params : asc(a.params, b.params)) || asc(a.accWer, b.accWer) || speedAsc(a, b) || asc(a.dlSize, b.dlSize);
+      else d = (a.params > 0 && b.params > 0 ? b.params - a.params : asc(a.params, b.params)) || asc(a.accWer, b.accWer) || pure(a) - pure(b) || speedAsc(a, b) || asc(a.dlSize, b.dlSize);
       return d || b.downloads - a.downloads;
     };
   }

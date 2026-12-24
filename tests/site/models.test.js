@@ -173,6 +173,32 @@ test('A card without a FLEURS WER of its own takes the one another repository of
   assert.match(card('yan/other').accText, / \(est\.\)$/);
 });
 
+test('A pure estimate takes a fine-tune penalty and never beats a model of the same arch with as many parameters or more', async () => {
+  const q = (id, file, base, total, wer) => ({
+    id, tags: ['en', 'base_model:quantized:' + base], gguf: { architecture: 'parakeet', total }, downloads: 1,
+    siblings: [{ rfilename: file }], cardData: wer ? { transcribe_cpp: { wer_fleurs_en: wer } } : {}
+  });
+  // big publishes a high WER for Q8_0 only; the small models would get a far lower estimate from it.
+  const app = await load(['model.gguf'], [], '#e=0.4.0', { archs: ['parakeet'] }, [], [
+    q('yan/tune', 't-Q4_K_M.gguf', 'org/tune', 2e9),
+    q('zed/big', 'b-Q4_K_M.gguf', 'org/big', 2e9, { q8_0: 5 }),
+    q('zed/ref', 'r-Q4_K_M.gguf', 'org/ref', 1e8, { q4_k_m: 2 }),
+    q('yan/tiny', 'y-Q4_K_M.gguf', 'org/tiny', 1e8)
+  ]);
+  const card = (id) => app.all.find((x) => x.id === id);
+  const big = card('zed/big');
+  const tune = card('yan/tune');
+  // Anchored to the Q4_K_M file of the estimate, as anchorWer does.
+  assert.equal(tune.accWer, Fit.anchorWer({ q8_0: 5 }, 'Q4_K_M').wer);
+  assert.ok(tune.accWer >= big.accWer);
+  // The estimate times 1.07, at least the lowest WER of the models as large or larger (ref).
+  const refs = [{ params: 2e9, wer: 5 }, { params: 1e8, wer: 2 }];
+  assert.equal(card('yan/tiny').accWer, Math.max(Fit.estimateWer(1e8, 'Q4_K_M', refs) * 1.07, 2));
+  // At equal parameters and WER the published card comes first.
+  const order = app.filtered.map((x) => x.id);
+  assert.ok(order.indexOf('zed/big') < order.indexOf('yan/tune'));
+});
+
 test('Other sizes picks from its own tree when the tree lacks the file that Download gives', async () => {
   const app = await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [entry('b-Q8_0.gguf', 700), entry('c.gguf', 300)]);
   const m = app.all[0];
@@ -482,7 +508,7 @@ test('A card shows the published accuracy, else an estimate from the measured mo
   assert.equal(m.accCls, 'vsmall');
   const est = app.all.find((x) => x.id === 'acme/model');
   assert.equal(est.wer, 0);
-  assert.equal(est.accWer, Fit.estimateWer(6e8, 'Q4_K_M', [{ params: 3e8, wer: 4.5 }, { params: 6e7, wer: 9 }]));
+  assert.equal(est.accWer, Fit.estimateWer(6e8, 'Q4_K_M', [{ params: 3e8, wer: 4.5 }, { params: 6e7, wer: 9 }]) * 1.07);
   assert.match(est.accText, / \(est\.\)$/);
   const n = (v) => { app.setAccuracy({ target: { value: v } }); return app.filtered.length; };
   assert.equal(n(''), 3);
@@ -505,7 +531,7 @@ test('The accuracy of a card is that of the chosen language: published, else an 
   assert.equal(both.accText, 'Medium (89%)');
   assert.equal(both.accWer, 11);
   // No German WER: an estimate from the models with one, marked (est.).
-  assert.equal(en.accWer, Fit.estimateWer(3e8, 'Q4_K_M', [{ params: 3e8, wer: 11 }]));
+  assert.equal(en.accWer, Fit.estimateWer(3e8, 'Q4_K_M', [{ params: 3e8, wer: 11 }]) * 1.07);
   assert.match(en.accText, / \(est\.\)$/);
   app.setLang({ target: { value: 'en' } });
   assert.equal(en.accText, 'Very high (96%)');

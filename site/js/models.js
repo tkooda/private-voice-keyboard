@@ -202,17 +202,17 @@
     return byQ;
   }
 
-  // The WER of a version of m (path; the file of the card when undefined)
-  // in language l ('' = any): Fit.anchorWer of the published WER of each
+  // A pure estimate (no published WER of its own or of its base model) is
+  // most often a fine-tune: its WER times FINE_TUNE.
+  var FINE_TUNE = 1.07;
+
+  // Fit.anchorWer, for a file with quant q, of the published WER of each
   // quant of m in l (quantWers). A card without any takes those of the
   // other repositories of raw with the same arch that quantize the same base
   // model (qbase, else base), or are that base: the lowest of each quant.
-  // Without any published WER, an estimate from the models of raw that
-  // publish one for l (else from all measured models). { wer, est, pub (the WER is published, or anchored to a
-  // published quant of the same model) }.
-  function werIn(m, l, raw, path) {
-    var q = Fit.quantOf(path === undefined ? m.file : path);
-    var byQ = quantWers(m, l, m.file);
+  // null without any.
+  function knownWer(m, l, raw, q) {
+    var byQ = quantWers(m, l, m.file || pickFile(m.ggufs));
     var base = (m.qbase || m.base).toLowerCase();
     if (!Object.keys(byQ).length && base) {
       raw.forEach(function (x) {
@@ -221,12 +221,34 @@
         Object.keys(b).forEach(function (k) { if (!(byQ[k] <= b[k])) byQ[k] = b[k]; });
       });
     }
-    var a = Fit.anchorWer(byQ, q);
+    return Fit.anchorWer(byQ, q);
+  }
+
+  // The WER of a version of m (path; the file of the card when undefined)
+  // in language l ('' = any): knownWer. Without one, an estimate from the
+  // models of raw that publish one for l (else from all measured models),
+  // times FINE_TUNE, and never lower than the lowest knownWer (for the same
+  // quant) of the models of raw with the same arch and as many parameters or
+  // more.
+  // { wer, est, pub (the WER is published, or anchored to a published quant
+  // of the same model) }.
+  function werIn(m, l, raw, path) {
+    var q = Fit.quantOf(path === undefined ? m.file : path);
+    var a = knownWer(m, l, raw, q);
     if (a) return { wer: a.wer, est: a.est, pub: true };
     var refs = !l ? [] : raw.filter(function (x) { return x.werByLang[l] > 0 && x.params > 0; }).map(function (x) {
       return { arch: x.arch, params: x.params, wer: x.werByLang[l] };
     });
-    return { wer: Fit.estimateWer(m.params, q, werRefs(refs.length ? refs : raw, m.arch)), est: true };
+    var wer = Fit.estimateWer(m.params, q, werRefs(refs.length ? refs : raw, m.arch)) * FINE_TUNE;
+    var best = 0;
+    if (wer > 0) {
+      raw.forEach(function (x) {
+        if (x.id === m.id || x.arch !== m.arch || !(x.params >= m.params)) return;
+        var k = knownWer(x, l, raw, q);
+        if (k && (!best || k.wer < best)) best = k.wer;
+      });
+    }
+    return { wer: Math.max(wer, best), est: true };
   }
 
   // The line under the name of a version of m (path, size in bytes; 0 when
