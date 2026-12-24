@@ -459,36 +459,16 @@ var Fit = (function () {
     return speedOk && ramOk;
   }
 
-  // The score of a live recommended model, 0 to 1: SCORE_W_ACC * the
-  // accuracy (100 - wer) from SCORE_ACC_MIN (0) to 100 (1), plus
-  // SCORE_W_SPEED * the speed (xSpeech) on a log scale from the Slow limit
-  // (0) to the Very fast limit (1) of its type, plus SCORE_W_RAM * the
-  // memory from SCORE_RAM_MB MB (0) to none (1). Each part is clamped to 0..1;
-  // an unknown value gives 0.
-  var SCORE_W_ACC = 0.75;
-  var SCORE_W_SPEED = 0.2;
-  var SCORE_W_RAM = 0.05;
+  // The lowest accuracy (100 - wer) of a streaming model in the first slot
+  // of pickLive.
   var SCORE_ACC_MIN = 90;
-  var SCORE_RAM_MB = 1500;
-
-  function clamp01(v) { return Math.min(1, Math.max(0, v)); }
-
-  function liveScore(c) {
-    var acc = num(c.wer) ? clamp01((100 - c.wer - SCORE_ACC_MIN) / (100 - SCORE_ACC_MIN)) : 0;
-    var slow = c.streaming ? STREAMING_SLOW : BATCH_SLOW;
-    var top = 3 * (c.streaming ? STREAMING_MEDIUM : BATCH_MEDIUM);
-    var speed = num(c.xSpeech) ? clamp01(Math.log(c.xSpeech / slow) / Math.log(top / slow)) : 0;
-    var ram = num(c.memBytes) ? clamp01(1 - c.memBytes / MIB / SCORE_RAM_MB) : 0;
-    return SCORE_W_ACC * acc + SCORE_W_SPEED * speed + SCORE_W_RAM * ram;
-  }
 
   // The recommended models chosen live from cands, the models that cover the
   // language: { streaming, speedLevel, xSpeech, ramCls, memBytes, accLevel,
   // wer (the WER of the language), est (wer is an estimate), published (a
   // published WER, or one anchored to a published quant, and a published
-  // speed) }, up to three. Best first: the higher score
-  // (liveScore), then the less memory, then the lower WER, then the faster
-  // model. The order: the models with a published accuracy and speed
+  // speed) }, up to three. Best first: the higher accuracy (the lower WER),
+  // then the faster model, then the less memory. The order: the models with a published accuracy and speed
   // (published) that meet the bar (meetsBar), then the others that meet it,
   // then the published ones that miss it, then the rest. The first slot
   // goes to the best streaming model of the first non-empty group that meets
@@ -498,7 +478,7 @@ var Fit = (function () {
   // fewer than three may come back.
   function pickLive(cands, ram, bench) {
     var l = (Array.isArray(cands) ? cands : []).filter(function (c) { return num(c.memBytes) && c.accLevel !== ACCURACY_LABELS.length - 1; }).sort(function (a, b) {
-      return liveScore(b) - liveScore(a) || asc(a.memBytes, b.memBytes) || asc(a.wer, b.wer) || desc(a.xSpeech, b.xSpeech);
+      return asc(a.wer, b.wer) || desc(a.xSpeech, b.xSpeech) || asc(a.memBytes, b.memBytes);
     });
     var bar = function (c) { return meetsBar(c, ram, bench); };
     var pub = function (c) { return !!c.published; };
@@ -566,7 +546,6 @@ var Fit = (function () {
     parseHash: parseHash,
     userLang: userLang,
     meetsBar: meetsBar,
-    liveScore: liveScore,
     pickLive: pickLive,
     engineName: engineName,
     quantOf: quantOf,

@@ -74,27 +74,13 @@ const live = (name, acc, x, mb, o = {}) => {
   return { name, streaming, wer: 100 - acc, xSpeech: x, memBytes: mb * MIB, speedLevel: Fit.speedLevel(x, streaming), ramCls: 'small', published: true, est: false, ...o };
 };
 
-test('liveScore: 0.75 accuracy from 90%, 0.2 log speed from Slow to Very fast, 0.05 RAM under 1500 MB', () => {
-  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ~ ' + b);
-  near(Fit.liveScore(live('a', 99, 30, 0.001)), 0.75 * 0.9 + 0.2 + 0.05 * (1 - 0.001 / 1500));
-  near(Fit.liveScore(live('a', 95, 4, 750)), 0.75 * 0.5 + 0 + 0.05 * 0.5);
-  // The speed is on a log scale between the band ends of its type.
-  near(Fit.liveScore(live('a', 90, Math.sqrt(4 * 30), 1500)), 0.2 * 0.5);
-  near(Fit.liveScore(live('s', 90, Math.sqrt(1.3 * 6), 1500, { streaming: true })), 0.2 * 0.5);
-  // Clamped to 0..1; unknown values give 0.
-  near(Fit.liveScore(live('a', 80, 100, 3000)), 0.2);
-  near(Fit.liveScore({ wer: 0, xSpeech: 0, memBytes: 0 }), 0);
-});
-
-test('pickLive ranks by score, then less RAM, then the lower WER, then the faster model', () => {
+test('pickLive ranks by accuracy, then the faster model, then less RAM', () => {
   assert.deepEqual(picked([live('a', 93, 12, 500), live('b', 97, 12, 500), live('c', 95, 12, 500)], 0, 0), ['b', 'c', 'a']);
-  // Accuracy weighs more than speed: 3 points of accuracy beat 12x vs 30x.
-  assert.deepEqual(picked([live('fast', 94, 30, 500), live('acc', 97, 12, 500)], 0, 0), ['acc', 'fast']);
-  // Ties: less RAM, then lower WER, then faster.
-  // Clamped parts give equal scores (0.3): less RAM, then lower WER, then faster.
-  assert.deepEqual(picked([live('big', 85, 40, 2000), live('small', 80, 40, 1600)], 0, 0), ['small', 'big']);
-  assert.deepEqual(picked([live('a', 80, 40, 1600), live('b', 85, 40, 1600)], 0, 0), ['b', 'a']);
-  assert.deepEqual(picked([live('a', 85, 40, 1600), live('b', 85, 50, 1600)], 0, 0), ['b', 'a']);
+  // The exact accuracy wins over any speed or RAM.
+  assert.deepEqual(picked([live('fast', 96.9, 30, 100), live('acc', 97, 12, 900)], 0, 0), ['acc', 'fast']);
+  // Same accuracy: the faster model, then less RAM.
+  assert.deepEqual(picked([live('slow', 95, 12, 100), live('fast', 95, 20, 900)], 0, 0), ['fast', 'slow']);
+  assert.deepEqual(picked([live('big', 95, 12, 900), live('small', 95, 12, 600)], 0, 0), ['small', 'big']);
   assert.deepEqual(picked([], 0, 0), []);
   assert.deepEqual(picked(null, 0, 0), []);
 });
@@ -102,12 +88,12 @@ test('pickLive ranks by score, then less RAM, then the lower WER, then the faste
 test('pickLive: slot 1 is the best streaming model only at 90% or more and over the bar; else the best model', () => {
   const b1 = live('b1', 97, 30, 500);
   const b2 = live('b2', 96, 30, 500);
-  // The best streaming model is first even with a lower score.
+  // The best streaming model is first even with a lower accuracy.
   assert.deepEqual(picked([b1, b2, live('s', 92, 6, 500, { streaming: true })], 16, 31), ['s', 'b1', 'b2']);
-  // Under 90%: no streaming slot, the order is by score.
+  // Under 90%: no streaming slot, the order is by accuracy.
   assert.deepEqual(picked([b1, b2, live('s', 85, 6, 500, { streaming: true })], 16, 31), ['b1', 'b2', 's']);
-  // Only the best streaming model counts: a worse one at 90% or more does not take the slot.
-  assert.deepEqual(picked([b1, b2, live('s1', 89, 20, 500, { streaming: true }), live('s2', 91, 2, 500, { streaming: true })], 16, 31), ['b1', 'b2', 's1']);
+  // The most accurate streaming model takes the slot, not the faster one.
+  assert.deepEqual(picked([b1, b2, live('s1', 89, 20, 500, { streaming: true }), live('s2', 91, 2, 500, { streaming: true })], 16, 31), ['s2', 'b1', 'b2']);
   // A streaming model under the bar (Slow) does not take the slot.
   assert.deepEqual(picked([b1, b2, live('s', 99, 1.5, 500, { streaming: true })], 16, 31), ['b1', 'b2', 's']);
 });
