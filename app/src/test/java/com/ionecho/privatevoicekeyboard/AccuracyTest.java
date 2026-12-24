@@ -132,6 +132,28 @@ public class AccuracyTest {
     }
 
     @Test
+    public void spokenReferenceExpectsTheWrittenForm() {
+        assertEquals(50.0, Accuracy.percent("20 percent", "20 percent"), EPS);
+        assertEquals(50.0, Accuracy.percent("Twentieth", "twentieth"), EPS);
+        assertEquals(100.0, Accuracy.percent("Twentieth", "20th"), EPS);
+        assertEquals(50.0, Accuracy.percent("seventy-two degrees", "72 degrees"), EPS);
+        assertEquals(50.0, Accuracy.percent("12 dollars and 50 cents", "twelve dollars fifty"),
+                EPS);
+        assertEquals(50.0, Accuracy.percent("twenty first", "twenty-first"), EPS);
+        assertEquals(0.25, Accuracy.cost("at 9 a m", "at 9 a m"), EPS);
+        assertEquals(0.0, Accuracy.cost("at 9 a m", "at 9 AM"), EPS);
+        // Plain cardinals stay as they are.
+        assertEquals(0.0, Accuracy.cost("two cords", "two cords"), EPS);
+        assertEquals(0.0, Accuracy.cost("two cords", "2 cords"), EPS);
+        assertEquals(0.0, Accuracy.cost("a m", "a m"), EPS);
+        List<Accuracy.Op> ops = Accuracy.ops("about 20 percent under", "about 20 percent under");
+        assertEquals("20%", ops.get(1).ref);
+        assertEquals("20 percent", ops.get(1).hyp);
+        assertEquals(1, ops.get(1).words);
+        assertEquals(0.5, ops.get(1).cost, EPS);
+    }
+
+    @Test
     public void amAndPmWithOrWithoutDotsAreFullCredit() {
         for (String ref : new String[] {"a.m.", "p.m."}) {
             String bare = ref.replace(".", "");
@@ -163,7 +185,8 @@ public class AccuracyTest {
     @Test
     public void recordingScript() throws IOException {
         String script = String.join(" ", script());
-        assertEquals(100.0, Accuracy.percent(script, script), EPS);
+        // "20 percent" and "72 degrees" as said, not written: half of a word each.
+        assertEquals(1.0, Accuracy.cost(script, script), EPS);
         String spoken = "Hi Siobhan, it's Mike. Confirming Tuesday, March fourteenth, twenty"
                 + " twenty seven, at nine thirty a m on the second floor, three point seven miles"
                 + " past exit twelve. Can you bring the projector, two cords, the sign-in sheet,"

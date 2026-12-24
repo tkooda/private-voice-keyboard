@@ -1,6 +1,7 @@
 package com.ionecho.privatevoicekeyboard;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Collections;
 import java.util.HashMap;
@@ -28,7 +29,10 @@ import java.util.regex.Pattern;
  * character edit distance of the two over the longer length (0 to 1).
  * Several hypothesis words can so stand for one reference token, and one
  * hypothesis token for several reference words (at that cost per reference
- * word). An insertion or deletion costs 1.
+ * word). An insertion or deletion costs 1. A keyboard is to write the
+ * written form, so reference words for a percent, degrees, money, an
+ * ordinal, or a spaced "a m" or "p m" after a number are first taken as
+ * their written form ("20 percent" as "20%", "Twentieth" as "20th").
  */
 final class Accuracy {
 
@@ -84,6 +88,8 @@ final class Accuracy {
     private static final Pattern GROUPED = Pattern.compile("\\d{1,3}(,\\d{3})+");
     private static final Pattern DASHED = Pattern.compile("\\d+(-\\d+)+");
     private static final Pattern DIGITS = Pattern.compile("\\d+");
+    private static final Pattern NUMERAL = Pattern.compile("\\d+([.,]\\d+)*");
+    private static final Pattern WHOLE = Pattern.compile("\\d{1,3}(,?\\d{3})*");
 
     /** A token: as written, its letters and digits, and its spoken forms. */
     private static final class Token {
@@ -188,7 +194,7 @@ final class Accuracy {
 
     /** The alignment cost of a transcript against its reference. */
     static double cost(String reference, String hypothesis) {
-        List<Token> ref = tokens(reference);
+        List<Token> ref = reference(reference);
         List<Token> hyp = tokens(hypothesis);
         return table(ref, hyp, null, null)[ref.size()][hyp.size()];
     }
@@ -199,7 +205,7 @@ final class Accuracy {
      * words to {@link #words} of the reference.
      */
     static List<Op> ops(String reference, String hypothesis) {
-        List<Token> ref = tokens(reference);
+        List<Token> ref = reference(reference);
         List<Token> hyp = tokens(hypothesis);
         int[][] step = new int[ref.size() + 1][hyp.size() + 1];
         double[][] stepCost = new double[ref.size() + 1][hyp.size() + 1];
@@ -229,9 +235,9 @@ final class Accuracy {
         return out.toString();
     }
 
-    /** The number of words in a text, counted as {@link #percent} counts them. */
+    /** The number of words in a reference text, counted as {@link #percent} counts them. */
     static int words(String text) {
-        return tokens(text).size();
+        return reference(text).size();
     }
 
     /** The tokens of a text as written (lowercased, without end punctuation). */
@@ -425,6 +431,146 @@ final class Accuracy {
             }
         }
         return out;
+    }
+
+    /**
+     * The tokens of a reference text, with the words of a percent, degrees,
+     * money and an ordinal, and a spaced "a m" or "p m" after a number, as
+     * one token of their written form.
+     */
+    private static List<Token> reference(String text) {
+        List<Token> in = tokens(text);
+        List<Token> out = new ArrayList<>();
+        int[] end = new int[1];
+        for (int i = 0; i < in.size(); ) {
+            String w = written(in, i, end);
+            if (w == null) {
+                out.add(in.get(i++));
+            } else {
+                out.add(new Token(w));
+                i = end[0];
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The written form of the words from {@code i} of {@code t} (end in
+     * {@code end[0]}): "20%", "72" and a degree sign, "$12.50", "20th", "a.m.";
+     * null for none.
+     */
+    private static String written(List<Token> t, int i, int[] end) {
+        String first = t.get(i).exact;
+        if ((first.equals("a") || first.equals("p")) && i > 0 && i + 1 < t.size()
+                && t.get(i + 1).exact.equals("m")
+                && (HAS_DIGIT.matcher(t.get(i - 1).exact).matches()
+                        || number(t, i - 1, i) != null)) {
+            end[0] = i + 2;
+            return first + ".m.";
+        }
+        for (int n = Math.min(SPAN, t.size() - i); n >= 1; n--) {
+            int k = i + n;
+            String next = k < t.size() ? t.get(k).exact : "";
+            String num = number(t, i, k);
+            if (num != null && next.equals("percent")) {
+                end[0] = k + 1;
+                return num + "%";
+            }
+            if (num != null && (next.equals("degrees") || next.equals("degree"))) {
+                end[0] = k + 1;
+                return num + "\u00b0";
+            }
+            if (num != null && (next.equals("dollars") || next.equals("dollar"))
+                    && WHOLE.matcher(num).matches()) {
+                end[0] = k + 1;
+                int c = k + 1 < t.size() && t.get(k + 1).exact.equals("and") ? k + 2 : k + 1;
+                for (int m = Math.min(2, t.size() - c - 1); m >= 1; m--) {
+                    String cents = number(t, c, c + m);
+                    String unit = t.get(c + m).exact;
+                    if (cents != null && DIGITS.matcher(cents).matches() && cents.length() <= 2
+                            && (unit.equals("cents") || unit.equals("cent"))) {
+                        end[0] = c + m + 1;
+                        return "$" + num + "." + (cents.length() == 1 ? "0" : "") + cents;
+                    }
+                }
+                return "$" + num;
+            }
+            String ordinal = ordinal(t, i, k);
+            if (ordinal != null) {
+                end[0] = k;
+                return ordinal;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The numeral of the tokens {@code from} to {@code to} (exclusive) of
+     * {@code t}: one written numeral, or cardinal words; null for none.
+     */
+    private static String number(List<Token> t, int from, int to) {
+        if (to - from == 1 && NUMERAL.matcher(t.get(from).exact).matches()) {
+            return t.get(from).exact;
+        }
+        List<String> words = new ArrayList<>();
+        for (int k = from; k < to; k++) words.add(t.get(k).exact);
+        int n = value(words);
+        return n < 0 ? null : Integer.toString(n);
+    }
+
+    /** The written ordinal ("20th") of the words {@code from} to {@code to} of {@code t}; else null. */
+    private static String ordinal(List<Token> t, int from, int to) {
+        List<String> words = new ArrayList<>();
+        for (int k = from; k < to; k++) words.add(t.get(k).exact);
+        String last = words.get(words.size() - 1);
+        String cardinal = null;
+        for (Map.Entry<String, String> e : ORDINALS.entrySet()) {
+            if (e.getValue().equals(last)) cardinal = e.getKey();
+        }
+        if (cardinal == null && last.endsWith("ieth")) {
+            cardinal = last.substring(0, last.length() - 4) + "y";
+        } else if (cardinal == null && last.endsWith("th")) {
+            cardinal = last.substring(0, last.length() - 2);
+        }
+        if (cardinal == null) return null;
+        words.set(words.size() - 1, cardinal);
+        int n = value(words);
+        if (n < 0) return null;
+        int tens = n % 100;
+        int units = n % 10;
+        String suffix = tens >= 11 && tens <= 13 ? "th"
+                : units == 1 ? "st" : units == 2 ? "nd" : units == 3 ? "rd" : "th";
+        return n + suffix;
+    }
+
+    /** The value of cardinal words ("one hundred and twenty"); -1 for no number. */
+    private static int value(List<String> words) {
+        if (words.isEmpty() || words.get(0).equals("and")
+                || words.get(words.size() - 1).equals("and")) {
+            return -1;
+        }
+        String c = canonical(String.join(" ", words), words.size() > 1);
+        long total = 0;
+        long current = 0;
+        for (String s : c.split(" ")) {
+            int u = Arrays.asList(UNITS).indexOf(s);
+            int d = Arrays.asList(TENS).indexOf(s);
+            if (u >= 0) {
+                current += u;
+            } else if (d >= 2) {
+                current += 10 * d;
+            } else if (s.equals("hundred")) {
+                current *= 100;
+            } else if (s.equals("thousand")) {
+                total += 1000 * current;
+                current = 0;
+            } else {
+                return -1;
+            }
+            if (total + current > 999999) return -1;
+        }
+        int n = (int) (total + current);
+        return cardinal(n).equals(c) ? n : -1;
     }
 
     /** Whether a word is an email or a URL. */
