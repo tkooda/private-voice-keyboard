@@ -871,9 +871,9 @@ public class MainActivity extends AppCompatActivity {
     /**
      * The info lines of a row: Type (Streaming in green, Batch in blue), then
      * Speed, Accuracy and RAM of the test result {@code info} of model
-     * {@code file} with their rating words. Before the first test, Speed and
-     * RAM show estimates ("~") and Accuracy "Not tested yet". A line without
-     * a value is hidden.
+     * {@code file} with their rating words. Before the first test, Type
+     * comes from the file header, Speed and RAM show estimates ("~") and
+     * Accuracy "Not tested yet". A line without a value is hidden.
      */
     private void showInfo(View row, File file, ModelInfo info) {
         TextView kind = row.findViewById(R.id.txt_model_kind);
@@ -891,12 +891,7 @@ public class MainActivity extends AppCompatActivity {
             showRamEstimate(ram, file, totalMem);
             return;
         }
-        SpannableString type = new SpannableString(getString(info.streaming
-                ? R.string.models_streaming : R.string.models_batch));
-        type.setSpan(new ForegroundColorSpan(ContextCompat.getColor(this,
-                info.streaming ? R.color.status_ok : R.color.type_batch)),
-                0, type.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        setInfo(kind, R.string.model_kind_label, type);
+        setKind(kind, info.streaming);
 
         List<String> references = clipReferences(this);
         double percent = accuracyPercent(info, references);
@@ -922,6 +917,16 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** The Type line: Streaming in green, or Batch in blue. */
+    private void setKind(TextView kind, boolean streaming) {
+        SpannableString type = new SpannableString(getString(streaming
+                ? R.string.models_streaming : R.string.models_batch));
+        type.setSpan(new ForegroundColorSpan(ContextCompat.getColor(this,
+                streaming ? R.color.status_ok : R.color.type_batch)),
+                0, type.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        setInfo(kind, R.string.model_kind_label, type);
+    }
+
     /**
      * The accuracy in percent of test result {@code info}, -1 when none. A
      * test of other audio than the test clip stored its accuracy. A result of
@@ -943,8 +948,8 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * The speed estimates of untested models by file path and size: the
-     * speed in x speech (0: none) and 1 for a streaming model; null while
-     * the header is read.
+     * speed in x speech (0: none) and 1 for a streaming model, 0 for a
+     * batch one, -1 without a header; null while the header is read.
      */
     private final Map<String, double[]> speedEstimates = new HashMap<>();
 
@@ -963,7 +968,7 @@ public class MainActivity extends AppCompatActivity {
         Context app = getApplicationContext();
         new Thread(() -> {
             GgufInfo header = GgufInfo.read(file);
-            double[] estimate = {0, 0};
+            double[] estimate = {0, -1};
             if (header != null) {
                 String name = header.name + " " + header.variant + " " + file.getName();
                 boolean streaming = ModelTest.estimatedStreaming(header.architecture, name);
@@ -988,8 +993,14 @@ public class MainActivity extends AppCompatActivity {
         return estimate != null ? estimate[0] : 0;
     }
 
-    /** Shows a speed estimate of {@link #speedEstimates}; none (null or 0) leaves the line. */
+    /**
+     * Shows a speed estimate of {@link #speedEstimates} and its Type; none
+     * (null or 0) leaves the Speed line, no header the Type line.
+     */
     private void setSpeedEstimate(View row, double[] estimate) {
+        if (estimate != null && estimate[1] >= 0) {
+            setKind(row.findViewById(R.id.txt_model_kind), estimate[1] > 0);
+        }
         if (estimate == null || estimate[0] <= 0) return;
         boolean streaming = estimate[1] > 0;
         int level = ModelTest.speedLevel(estimate[0], streaming);
