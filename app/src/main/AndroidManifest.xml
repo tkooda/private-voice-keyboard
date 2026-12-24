@@ -68,6 +68,12 @@
             android:label="@string/setting_extra_keys"
             android:exported="false" />
 
+        <!-- My recording, the test audio recorder -->
+        <activity
+            android:name=".RecordActivity"
+            android:label="@string/test_audio_mine"
+            android:exported="false" />
+
         <!-- RecognizerIntent entry point (for SwiftKey chooser) -->
         <activity
             android:name=".RecognizeActivity"

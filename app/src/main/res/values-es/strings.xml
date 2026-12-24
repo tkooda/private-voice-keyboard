@@ -61,6 +61,15 @@
     <string name="setting_auto_stop_other_desc">Entrada de voz en otras apps</string>
     <string name="auto_stop_seconds">%ds</string>
     <string name="auto_stop_never">Nunca</string>
+
+    <string name="settings_model_test">Prueba de modelos</string>
+    <string name="setting_test_audio">Audio de prueba</string>
+    <string name="setting_test_audio_desc">Para probar modelos</string>
+    <string name="test_audio_fleurs">Muestras de audio FLEURS</string>
+    <string name="test_audio_mine">Mi grabación</string>
+    <string name="recording_status">%1$d de %2$d frases grabadas</string>
+    <string name="recording_none">Aún sin grabar</string>
+    <string name="recording_edit">Editar...</string>
     <string name="setting_first_letter">Mayúscula de la primera letra</string>
     <string name="setting_first_letter_desc">En cada dictado</string>
     <string name="first_letter_unchanged">Sin cambios</string>

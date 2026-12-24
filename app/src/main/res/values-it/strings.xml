@@ -61,6 +61,15 @@
     <string name="setting_auto_stop_other_desc">Immissione vocale in altre app</string>
     <string name="auto_stop_seconds">%ds</string>
     <string name="auto_stop_never">Mai</string>
+
+    <string name="settings_model_test">Test dei modelli</string>
+    <string name="setting_test_audio">Audio di test</string>
+    <string name="setting_test_audio_desc">Per il test dei modelli</string>
+    <string name="test_audio_fleurs">Campioni audio FLEURS</string>
+    <string name="test_audio_mine">La mia registrazione</string>
+    <string name="recording_status">Frasi registrate: %1$d su %2$d</string>
+    <string name="recording_none">Non ancora registrata</string>
+    <string name="recording_edit">Modifica...</string>
     <string name="setting_first_letter">Maiuscola della prima lettera</string>
     <string name="setting_first_letter_desc">Per ogni dettatura</string>
     <string name="first_letter_unchanged">Invariato</string>

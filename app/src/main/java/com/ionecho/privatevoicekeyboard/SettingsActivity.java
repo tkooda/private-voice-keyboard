@@ -120,6 +120,17 @@ public class SettingsActivity extends AppCompatActivity {
                 getString(R.string.btn_voice_help), null);
         addAutoStopRow(R.string.setting_auto_stop_other_desc, AutoStop.OTHER,
                 AutoStop.OTHER_DEFAULT);
+
+        addHeader(R.string.settings_model_test);
+        int[] audioNames = {R.string.test_audio_fleurs, R.string.test_audio_mine};
+        addRow(R.string.setting_test_audio, R.string.setting_test_audio_desc,
+                () -> getString(audioNames[Recording.selected(this) ? 1 : 0]),
+                v -> showChoice(R.string.setting_test_audio,
+                        new CharSequence[] {getString(audioNames[0]), getString(audioNames[1])},
+                        Recording.selected(this) ? 1 : 0,
+                        which -> ModelStore.writeConfig(this, Recording.SOURCE_FILE,
+                                which == 1 ? Recording.MINE : "")));
+        addRecordingRow();
     }
 
     @Override
@@ -211,6 +222,26 @@ public class SettingsActivity extends AppCompatActivity {
                     refresh();
                 })
                 .show();
+    }
+
+    /**
+     * The My recording row, shown while it is the test audio: how many
+     * sentences are recorded, and Edit, which opens the recorder.
+     */
+    private void addRecordingRow() {
+        View row = getLayoutInflater().inflate(R.layout.item_setting_button, list, false);
+        ((TextView) row.findViewById(R.id.txt_setting_title)).setText(R.string.test_audio_mine);
+        TextView status = row.findViewById(R.id.txt_setting_desc);
+        TextView edit = row.findViewById(R.id.btn_setting);
+        edit.setText(R.string.recording_edit);
+        edit.setOnClickListener(v -> open(RecordActivity.class));
+        refreshers.add(() -> {
+            row.setVisibility(Recording.selected(this) ? View.VISIBLE : View.GONE);
+            int n = Recording.recordedCount(this);
+            status.setText(n == 0 ? getString(R.string.recording_none)
+                    : getString(R.string.recording_status, n, Recording.sentences(this).length));
+        });
+        list.addView(row);
     }
 
     private void open(Class<?> activity) {

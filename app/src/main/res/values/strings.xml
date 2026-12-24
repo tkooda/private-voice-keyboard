@@ -70,6 +70,15 @@
     <string name="auto_stop_seconds">%ds</string>
     <string name="auto_stop_never">Never</string>
 
+    <string name="settings_model_test">Model test</string>
+    <string name="setting_test_audio">Test audio</string>
+    <string name="setting_test_audio_desc">For model Test and Re-test</string>
+    <string name="test_audio_fleurs">FLEURS audio samples</string>
+    <string name="test_audio_mine">My recording</string>
+    <string name="recording_status">Recorded %1$d of %2$d sentences</string>
+    <string name="recording_none">Not recorded yet</string>
+    <string name="recording_edit">Edit...</string>
+
     <string name="setting_first_letter">First letter capitalization</string>
     <string name="setting_first_letter_desc">Of each dictation</string>
     <string name="first_letter_unchanged">Unchanged</string>

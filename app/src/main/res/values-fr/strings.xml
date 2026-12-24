@@ -61,6 +61,15 @@
     <string name="setting_auto_stop_other_desc">Saisie vocale dans d\'autres applications</string>
     <string name="auto_stop_seconds">%ds</string>
     <string name="auto_stop_never">Jamais</string>
+
+    <string name="settings_model_test">Test des modèles</string>
+    <string name="setting_test_audio">Audio de test</string>
+    <string name="setting_test_audio_desc">Pour tester les modèles</string>
+    <string name="test_audio_fleurs">Extraits audio FLEURS</string>
+    <string name="test_audio_mine">Mon enregistrement</string>
+    <string name="recording_status">%1$d sur %2$d phrases enregistrées</string>
+    <string name="recording_none">Pas encore enregistré</string>
+    <string name="recording_edit">Modifier...</string>
     <string name="setting_first_letter">Majuscule de la première lettre</string>
     <string name="setting_first_letter_desc">À chaque dictée</string>
     <string name="first_letter_unchanged">Inchangé</string>

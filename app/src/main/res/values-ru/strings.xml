@@ -61,6 +61,15 @@
     <string name="setting_auto_stop_other_desc">Голосовой ввод в других приложениях</string>
     <string name="auto_stop_seconds">%d с</string>
     <string name="auto_stop_never">Никогда</string>
+
+    <string name="settings_model_test">Тест моделей</string>
+    <string name="setting_test_audio">Аудио для теста</string>
+    <string name="setting_test_audio_desc">Для теста моделей</string>
+    <string name="test_audio_fleurs">Аудиообразцы FLEURS</string>
+    <string name="test_audio_mine">Моя запись</string>
+    <string name="recording_status">Записано предложений: %1$d из %2$d</string>
+    <string name="recording_none">Ещё не записано</string>
+    <string name="recording_edit">Изменить...</string>
     <string name="setting_first_letter">Регистр первой буквы</string>
     <string name="setting_first_letter_desc">В каждой диктовке</string>
     <string name="first_letter_unchanged">Без изменений</string>
