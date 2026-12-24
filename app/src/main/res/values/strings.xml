@@ -101,6 +101,7 @@
     <string name="recording_play_all">Play all</string>
     <string name="recording_pause">Pause</string>
     <string name="recording_saved">Recording saved</string>
+    <string name="recording_need_mic">No microphone permission.\nTap the mic to allow it.</string>
 
     <string name="setting_first_letter">First letter capitalization</string>
     <string name="setting_first_letter_desc">Of each dictation</string>

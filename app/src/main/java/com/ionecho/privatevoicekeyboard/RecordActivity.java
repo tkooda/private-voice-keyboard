@@ -1,6 +1,8 @@
 package com.ionecho.privatevoicekeyboard;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
@@ -9,7 +11,9 @@ import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaPlayer;
 import android.media.MediaRecorder;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.View;
 import android.view.WindowManager;
@@ -82,6 +86,10 @@ public class RecordActivity extends AppCompatActivity {
     private boolean playingAll;
     /** The mic request was denied: the mic shows blocked. */
     private boolean micDenied;
+    /** Android will not ask for the mic again: a tap on the mic opens the app's permissions. */
+    private boolean micBlocked;
+    /** Android showed a mic rationale before the last request. */
+    private boolean rationaleBefore;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -150,6 +158,18 @@ public class RecordActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        // The mic may have been allowed in the app's permissions meanwhile.
+        if (micDenied && checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED) {
+            micDenied = false;
+            micBlocked = false;
+            if (!review) showRecorderState();
+        }
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
         // A take cut short is dropped; the sentence keeps its old audio.
@@ -191,8 +211,8 @@ public class RecordActivity extends AppCompatActivity {
         position.setText(getString(R.string.recording_sentence, index + 1, script.length));
         progress.setProgress(index + 1);
         sentence.setText(script[index]);
-        // A recorded sentence shows its take; Re-record brings the mic back.
-        boolean recorded = has[index] && !rec;
+        // A recorded sentence shows its take; Re-record, or a denied mic, brings the mic back.
+        boolean recorded = has[index] && !rec && !micDenied;
         take.setVisibility(recorded ? View.VISIBLE : View.GONE);
         mic.setVisibility(recorded ? View.INVISIBLE : View.VISIBLE);
         hint.setVisibility(recorded ? View.INVISIBLE : View.VISIBLE);
@@ -202,7 +222,7 @@ public class RecordActivity extends AppCompatActivity {
         if (micDenied && !rec) {
             Dictation.tintMic(micCircle, micIcon, null, micLevel, Dictation.MIC_BLOCKED);
             micLevel.setLevel(0f);
-            hint.setText(R.string.voice_need_mic);
+            hint.setText(R.string.recording_need_mic);
             return;
         }
         int red = getColor(R.color.record_red);
@@ -228,6 +248,11 @@ public class RecordActivity extends AppCompatActivity {
         stopPlayback();
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
+            if (micBlocked) {
+                openAppSettings();
+                return;
+            }
+            rationaleBefore = shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO);
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, PERM_REQ_CODE);
             return;
         }
@@ -262,8 +287,24 @@ public class RecordActivity extends AppCompatActivity {
         if (grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             startRecording();
         } else {
+            // Blocked as in Setup (SetupState.micBlockedAfterDenial), or after a
+            // second denial in a row without any dialog.
+            boolean rationaleAfter =
+                    shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO);
+            micBlocked = SetupState.micBlockedAfterDenial(rationaleBefore, rationaleAfter)
+                    || (micDenied && !rationaleBefore && !rationaleAfter);
             micDenied = true;
             if (review) showRecorder(index); else showRecorderState();
+        }
+    }
+
+    /** The app's Android permission page, the only place to allow a blocked mic. */
+    private void openAppSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", getPackageName(), null)));
+        } catch (ActivityNotFoundException e) {
+            Log.w(TAG, "Cannot open the app settings", e);
         }
     }
 

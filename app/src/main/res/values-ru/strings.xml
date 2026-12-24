@@ -93,6 +93,7 @@
     <string name="recording_play_all">Воспроизвести все</string>
     <string name="recording_pause">Пауза</string>
     <string name="recording_saved">Запись сохранена</string>
+    <string name="recording_need_mic">Нет разрешения на микрофон.\nНажмите на микрофон, чтобы разрешить.</string>
     <string name="setting_first_letter">Регистр первой буквы</string>
     <string name="setting_first_letter_desc">В каждой диктовке</string>
     <string name="first_letter_unchanged">Без изменений</string>

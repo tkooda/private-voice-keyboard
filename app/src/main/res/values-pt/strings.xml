@@ -93,6 +93,7 @@
     <string name="recording_play_all">Reproduzir tudo</string>
     <string name="recording_pause">Pausar</string>
     <string name="recording_saved">Gravação salva</string>
+    <string name="recording_need_mic">Sem permissão de microfone.\nToque no microfone para permitir.</string>
     <string name="setting_first_letter">Maiúscula da primeira letra</string>
     <string name="setting_first_letter_desc">Em cada ditado</string>
     <string name="first_letter_unchanged">Sem alteração</string>

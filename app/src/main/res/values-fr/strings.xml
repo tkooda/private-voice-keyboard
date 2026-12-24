@@ -93,6 +93,7 @@
     <string name="recording_play_all">Tout lire</string>
     <string name="recording_pause">Pause</string>
     <string name="recording_saved">Enregistrement sauvegardé</string>
+    <string name="recording_need_mic">Pas d\'autorisation du micro.\nTouchez le micro pour l\'autoriser.</string>
     <string name="setting_first_letter">Majuscule de la première lettre</string>
     <string name="setting_first_letter_desc">À chaque dictée</string>
     <string name="first_letter_unchanged">Inchangé</string>

@@ -93,6 +93,7 @@
     <string name="recording_play_all">Alle abspielen</string>
     <string name="recording_pause">Pause</string>
     <string name="recording_saved">Aufnahme gespeichert</string>
+    <string name="recording_need_mic">Keine Mikrofonberechtigung.\nTippe auf das Mikrofon, um sie zu erteilen.</string>
     <string name="setting_first_letter">Großschreibung des ersten Buchstabens</string>
     <string name="setting_first_letter_desc">Bei jedem Diktat</string>
     <string name="first_letter_unchanged">Unverändert</string>
