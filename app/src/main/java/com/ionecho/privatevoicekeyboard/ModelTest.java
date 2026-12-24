@@ -570,10 +570,11 @@ final class ModelTest {
         /**
          * The countdown at {@code nowMs}: the seconds left
          * ({@link #remainingSeconds}; a model that reports its percent
-         * streams) in {@code left} ("%ds"), then the seconds since it
-         * reached 0 in {@code over} ("+%ds"); "" before the timed run.
+         * streams) in {@code left} ("-%ds"), then the seconds since it
+         * reached 0 in {@code zero} ("%ds") for 0 and else in {@code over}
+         * ("+%ds"); "" before the timed run.
          */
-        String countdown(long nowMs, String left, String over) {
+        String countdown(long nowMs, String left, String zero, String over) {
             if (firstMs < 0) return "";
             long s = remainingSeconds(percent >= 0, percent, nowMs - firstMs, estimateMs);
             if (s > 0) {
@@ -581,7 +582,8 @@ final class ModelTest {
                 return String.format(left, s);
             }
             if (overMs < 0) overMs = nowMs;
-            return String.format(over, (nowMs - overMs) / 1000);
+            long since = (nowMs - overMs) / 1000;
+            return String.format(since > 0 ? over : zero, since);
         }
     }
 

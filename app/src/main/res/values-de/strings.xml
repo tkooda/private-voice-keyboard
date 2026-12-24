@@ -62,6 +62,7 @@
     <string name="setting_auto_stop_keyboard_desc">In der Tastatur</string>
     <string name="setting_auto_stop_other_desc">Spracheingabe in anderen Apps</string>
     <string name="auto_stop_seconds">%ds</string>
+    <string name="test_left_seconds">-%ds</string>
     <string name="test_overrun_seconds">+%ds</string>
     <string name="auto_stop_never">Nie</string>
 

@@ -1391,7 +1391,8 @@ public class MainActivity extends AppCompatActivity {
     private void showTesting(View row, ModelTest.Run run) {
         setStatus(row, getString(run != null ? R.string.model_testing : R.string.model_test_queued),
                 run != null ? run.countdown(SystemClock.elapsedRealtime(),
-                        getString(R.string.auto_stop_seconds), getString(R.string.test_overrun_seconds))
+                        getString(R.string.test_left_seconds), getString(R.string.auto_stop_seconds),
+                        getString(R.string.test_overrun_seconds))
                         : "",
                 run != null ? run.percent() : -1, false);
     }

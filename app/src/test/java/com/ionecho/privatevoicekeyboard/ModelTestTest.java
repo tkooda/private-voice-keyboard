@@ -353,11 +353,11 @@ public class ModelTestTest {
         assertEquals(-1, run.percent());
         // A streaming run reports 0% first.
         run.progress(0, 61000);
-        assertEquals("10s", countdown(run, 61000));
+        assertEquals("-10s", countdown(run, 61000));
         // Half done after 3 s: 3 s left.
         run.progress(50, 64000);
         assertEquals(50, run.percent());
-        assertEquals("3s", countdown(run, 64000));
+        assertEquals("-3s", countdown(run, 64000));
     }
 
     @Test
@@ -366,7 +366,7 @@ public class ModelTestTest {
         run.progress(0, 1000);
         // 10% in 20 s: 180 s left, far past the estimate.
         run.progress(10, 21000);
-        assertEquals("180s", countdown(run, 21000));
+        assertEquals("-180s", countdown(run, 21000));
         assertFalse(run.timedOut(21000));
     }
 
@@ -375,11 +375,12 @@ public class ModelTestTest {
         ModelTest.Run run = new ModelTest.Run("/m.gguf", 0);
         run.progress(-1, 2000);
         assertEquals(-1, run.percent());
-        assertEquals("10s", countdown(run, 2000));
-        assertEquals("1s", countdown(run, 11000));
-        // Spent: the overrun counts up from 0.
-        assertEquals("+0s", countdown(run, 12000));
-        assertEquals("+0s", countdown(run, 12999));
+        assertEquals("-10s", countdown(run, 2000));
+        assertEquals("-1s", countdown(run, 11000));
+        // Spent: 0, then the overrun counts up.
+        assertEquals("0s", countdown(run, 12000));
+        assertEquals("0s", countdown(run, 12999));
+        assertEquals("+1s", countdown(run, 13000));
         assertEquals("+12s", countdown(run, 24000));
         assertFalse(run.timedOut(24000));
     }
@@ -396,15 +397,15 @@ public class ModelTestTest {
         // Whisper Large v3 at 0.5x: 103 s, then the overrun.
         ModelTest.Run run = new ModelTest.Run("/m.gguf", 0, ModelTest.TEST_CLIP_MS, 0.5);
         run.progress(-1, 1000);
-        assertEquals("103s", countdown(run, 1000));
-        assertEquals("1s", countdown(run, 103999));
-        assertEquals("+0s", countdown(run, 104000));
+        assertEquals("-103s", countdown(run, 1000));
+        assertEquals("-1s", countdown(run, 103999));
+        assertEquals("0s", countdown(run, 104000));
         assertEquals("+5s", countdown(run, 109000));
     }
 
     /** The countdown of {@code run} at {@code nowMs} in the English formats. */
     private static String countdown(ModelTest.Run run, long nowMs) {
-        return run.countdown(nowMs, "%ds", "+%ds");
+        return run.countdown(nowMs, "-%ds", "%ds", "+%ds");
     }
 
     @Test
