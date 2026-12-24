@@ -201,7 +201,7 @@ public class AccuracyTest {
         String script = String.join(" ", script());
         // The script is in written form, so it matches itself exactly.
         assertEquals(0.0, Accuracy.cost("en", script, script), EPS);
-        String spoken = "Hi Siobhan, it's Mike. Confirming Tuesday, March fourteenth, twenty"
+        String spoken = "Hi Siobhan, it's Mike. Confirming Sunday, March fourteenth, twenty"
                 + " twenty seven, at nine thirty a m on the second floor, three point seven miles"
                 + " past exit twelve. Can you bring the projector, two cords, the sign-in sheet,"
                 + " and markers? Doctor Lopez's team says they're coming too, so expect one"
