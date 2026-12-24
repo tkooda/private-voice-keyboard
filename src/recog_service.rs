@@ -397,10 +397,12 @@ fn finalize(shared: Arc<Endpoint>, stream: Arc<Mutex<Option<SendStream>>>) {
     deliver(&shared, &mut env, buffer, false);
 }
 
-/// Whether the engine is loaded and current, loading it if needed.
-fn ensure_engine(shared: &Endpoint) -> bool {
+/// The loaded, current engine, loading it if needed; None when it does not load.
+fn current_engine(shared: &Endpoint) -> Option<Arc<Mutex<engine::Engine>>> {
     if engine::is_current() {
-        return true;
+        if let Some(eng) = engine::get_engine() {
+            return Some(eng);
+        }
     }
     // Loaded through the service (a Context); the session still gets the error.
     // Cloned in its own statement: the lock must not be held during the load,
@@ -409,7 +411,7 @@ fn ensure_engine(shared: &Endpoint) -> bool {
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
         .clone();
-    service.is_some_and(|s| engine::ensure_loaded_from_thread(&shared.jvm, &s).is_ok())
+    engine::loaded_engine(&shared.jvm, &service?).ok()
 }
 
 /// Transcribes the rest of the recording and delivers the results or error.
@@ -432,13 +434,7 @@ fn deliver(shared: &Arc<Endpoint>, env: &mut JNIEnv, buffer: Vec<f32>, heard: bo
         return;
     }
 
-    if !ensure_engine(shared) {
-        fail(env, ERROR_SERVER);
-        clear_session(shared);
-        return;
-    }
-
-    match engine::get_engine() {
+    match current_engine(shared) {
         Some(eng_arc) => {
             let res = engine::transcribe_speech(&eng_arc, buffer);
             // The client may have cancelled (and started a new session)
@@ -512,11 +508,7 @@ fn spawn_piece_worker(shared: &Arc<Endpoint>) -> std::sync::mpsc::Sender<Piece> 
                     return;
                 }
             };
-            let res = if ensure_engine(&shared) {
-                engine::get_engine().map(|eng| engine::transcribe_speech(&eng, samples))
-            } else {
-                None
-            };
+            let res = current_engine(&shared).map(|eng| engine::transcribe_speech(&eng, samples));
             if shared.cancelled.load(Ordering::SeqCst) {
                 return;
             }

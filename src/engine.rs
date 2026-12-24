@@ -543,6 +543,29 @@ fn notify_status(env: &mut JNIEnv, obj: &JObject, msg: &str) {
     }
 }
 
+/// The loaded, current engine for a transcription, loading it as
+/// [`ensure_loaded_from_thread`] does. A model test may unload it between
+/// that load and [`get_engine`]: then it loads again after the test. An
+/// error has been reported to the target.
+pub fn loaded_engine(
+    jvm: &Arc<jni::JavaVM>,
+    target_ref: &GlobalRef,
+) -> Result<Arc<Mutex<Engine>>, String> {
+    for _ in 0..3 {
+        if !is_current() {
+            ensure_loaded_from_thread(jvm, target_ref)?;
+        }
+        if let Some(engine) = get_engine() {
+            return Ok(engine);
+        }
+    }
+    let msg = "model not loaded".to_string();
+    if let Ok(mut env) = jvm.attach_current_thread() {
+        notify_status(&mut env, target_ref.as_obj(), &format!("Error: {}", msg));
+    }
+    Err(msg)
+}
+
 /// Ensures the engine is loaded. Safe to call from multiple threads concurrently.
 ///
 /// - If already loaded, returns immediately.

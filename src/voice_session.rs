@@ -423,18 +423,10 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
         let obj = target_ref.as_obj();
 
         // Wait for the engine if it is still loading, or reload it if the
-        // model settings changed since it was loaded.
-        if !engine::is_current() {
-            if let Err(_) = engine::ensure_loaded_from_thread(&jvm, &target_ref) {
-                return;
-            }
-        }
-
-        if let Some(eng_arc) = engine::get_engine() {
+        // model settings changed since it was loaded; an error is reported.
+        if let Ok(eng_arc) = engine::loaded_engine(&jvm, &target_ref) {
             let res = engine::transcribe_speech(&eng_arc, buffer);
             notify_result(&mut env, obj, res, false);
-        } else {
-            notify_status(&mut env, obj, "Error: model not loaded");
         }
     });
 }
@@ -600,18 +592,11 @@ fn spawn_segment_worker(state: &VoiceSessionState) -> Segments {
             };
             // Wait for the engine as a recording without segments does; a
             // failed load has reported its error.
-            let loaded = engine::is_current()
-                || engine::ensure_loaded_from_thread(&jvm, &target_ref).is_ok();
-            if !loaded && last {
+            let loaded = engine::loaded_engine(&jvm, &target_ref);
+            if loaded.is_err() && last {
                 return;
             }
-            let res = if !loaded {
-                Err("model not loaded".to_string())
-            } else if let Some(eng_arc) = engine::get_engine() {
-                engine::transcribe_speech(&eng_arc, samples)
-            } else {
-                Err("model not loaded".to_string())
-            };
+            let res = loaded.and_then(|eng_arc| engine::transcribe_speech(&eng_arc, samples));
             if worker_canceled.load(Ordering::SeqCst) {
                 return;
             }
