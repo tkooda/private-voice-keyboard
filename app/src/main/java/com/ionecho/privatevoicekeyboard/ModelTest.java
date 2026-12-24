@@ -105,7 +105,7 @@ final class ModelTest {
      * bytes with {@code availMem} bytes free: 1.2 times its size + 150 MB.
      */
     static boolean enoughMemory(long availMem, long fileSize) {
-        return availMem >= fileSize + fileSize / 5 + 150 * ModelImport.MB;
+        return availMem >= estimatedMem(fileSize);
     }
 
     /**
@@ -263,7 +263,12 @@ final class ModelTest {
 
     /** The estimated RAM in kB to run a model file of {@code fileSize} bytes. */
     static long estimatedMemKb(long fileSize) {
-        return (fileSize + fileSize / 5 + 150 * ModelImport.MB) / 1024;
+        return estimatedMem(fileSize) / 1024;
+    }
+
+    /** The estimated RAM in bytes to run a model file of {@code fileSize} bytes. */
+    private static long estimatedMem(long fileSize) {
+        return fileSize + fileSize / 5 + 150 * ModelImport.MB;
     }
 
     /**
