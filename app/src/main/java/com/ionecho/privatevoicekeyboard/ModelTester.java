@@ -29,8 +29,10 @@ final class ModelTester {
     /**
      * Tests a model file with the clips of the test clip, or with the WAV files
      * {@code clips} when not null. The audio is read on its own thread.
+     * {@code id} names the test for {@link #cancelModelTestNative}; each
+     * test has a higher one.
      */
-    void start(Context app, String path, List<File> clips) {
+    void start(Context app, long id, String path, List<File> clips) {
         new Thread(() -> {
             List<float[]> parts = new ArrayList<>();
             try {
@@ -58,12 +60,12 @@ final class ModelTester {
                 System.arraycopy(part, 0, samples, at, part.length);
                 at += part.length;
             }
-            testModelNative(path, samples, lengths);
+            testModelNative(id, path, samples, lengths);
         }, "model-test-start").start();
     }
 
     // Called from Rust with the engine status while it loads the active model
-    // again after a test.
+    // again after the tests (loadActiveModelNative).
     public void onStatusUpdate(String status) {
         Log.d(TAG, "engine: " + status);
     }
@@ -84,7 +86,12 @@ final class ModelTester {
         ModelJobs.onTestResult(modelPath, info, error);
     }
 
-    private native void testModelNative(String modelPath, float[] samples, int[] clipLengths);
+    private native void testModelNative(long id, String modelPath, float[] samples,
+            int[] clipLengths);
 
-    native void cancelModelTestNative();
+    /** Stops test {@code id}, also one whose native test has not started yet. */
+    native void cancelModelTestNative(long id);
+
+    /** Loads the active model again, unless it is loaded, on its own thread. */
+    native void loadActiveModelNative();
 }

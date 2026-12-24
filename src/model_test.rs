@@ -2,12 +2,12 @@
 //! audio once with it and reports the model's details and the measured run
 //! to `ModelTester` (`onModelTestProgress`, then one `onModelTestResult`).
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use jni::objects::{GlobalRef, JFloatArray, JIntArray, JObject, JString};
-use jni::sys::jint;
+use jni::sys::{jint, jlong};
 use jni::{JNIEnv, JavaVM};
 use std::sync::LazyLock;
 use transcribe_cpp::CancelToken;
@@ -25,21 +25,29 @@ const MODEL_IN_USE: &str = "the active model is in use";
 
 /// True from an accepted test until its result is reported.
 static RUNNING: AtomicBool = AtomicBool::new(false);
-/// Held by a test until the active model is loaded again, so a test started
-/// meanwhile waits for that load instead of loading its model next to it.
+/// Held by a test until its thread ends, so a test started meanwhile waits
+/// for it instead of loading its model next to it.
 static TEST_LOCK: Mutex<()> = Mutex::new(());
-/// Set by `cancelModelTestNative`: checked between the chunks of a streaming
-/// run and installed on the session of a batch run.
+/// Set by `cancelModelTestNative` for the running test: checked after the
+/// model loads, between the chunks of a streaming run and installed on the
+/// session of a batch run.
 static CANCEL: LazyLock<CancelToken> = LazyLock::new(CancelToken::new);
+/// The id that ModelJobs gave the running test; 0 before the first.
+static TEST_ID: AtomicI64 = AtomicI64::new(0);
+/// The highest test id that `cancelModelTestNative` was called for: a test
+/// stopped before its native call starts stops at once.
+static CANCELLED_ID: AtomicI64 = AtomicI64::new(0);
 
 /// Tests the model file `model_path` with the clips in `samples` (16 kHz
 /// mono, one after another; `clip_lengths` holds the number of samples of
 /// each) on its own thread. One test at a time: a call while a test runs gets
-/// an error result at once.
+/// an error result at once. `id` is the id of the test for
+/// `cancelModelTestNative`, higher than the ids of the tests before.
 #[no_mangle]
 pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_ModelTester_testModelNative(
     mut env: JNIEnv,
     activity: JObject,
+    id: jlong,
     model_path: JString,
     samples: JFloatArray,
     clip_lengths: JIntArray,
@@ -62,6 +70,12 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_ModelTester_
         return;
     }
     CANCEL.reset();
+    // A stop of this test may come before this call: cancelModelTestNative
+    // marks CANCELLED_ID before it reads TEST_ID.
+    TEST_ID.store(id, Ordering::SeqCst);
+    if CANCELLED_ID.load(Ordering::SeqCst) >= id {
+        CANCEL.cancel();
+    }
 
     let len = env.get_array_length(&samples).unwrap_or(0).max(0) as usize;
     let mut clip = vec![0.0f32; len];
@@ -95,17 +109,39 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_ModelTester_
     report_result(&mut env, &activity, &path, "", error);
 }
 
-/// Asks the running model test to stop; it then reports what it measured so
-/// far, with stopped=1.
+/// Asks the model test `id` to stop, also when its native call has not
+/// started yet; it then reports what it measured so far, with stopped=1.
 #[no_mangle]
 pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_ModelTester_cancelModelTestNative(
     _env: JNIEnv,
     _activity: JObject,
+    id: jlong,
 ) {
-    CANCEL.cancel();
+    CANCELLED_ID.fetch_max(id, Ordering::SeqCst);
+    if TEST_ID.load(Ordering::SeqCst) == id {
+        CANCEL.cancel();
+    }
 }
 
-/// Runs the test, reports its result, then loads the active model again.
+/// Loads the active model on its own thread, unless it is loaded; one that
+/// a test holds loads after the test. ModelJobs calls it when no test runs
+/// or waits any more, so the tests of a queue do not load it between them.
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_ModelTester_loadActiveModelNative(
+    env: JNIEnv,
+    tester: JObject,
+) {
+    let (Ok(vm), Ok(tester_ref)) = (env.get_java_vm(), env.new_global_ref(&tester)) else {
+        return;
+    };
+    let _ = std::thread::Builder::new()
+        .name("model-reload".to_string())
+        .spawn(move || {
+            let _ = engine::ensure_loaded_from_thread(&Arc::new(vm), &tester_ref);
+        });
+}
+
+/// Runs the test and reports its result.
 fn test_thread(
     vm: Arc<JavaVM>,
     activity_ref: GlobalRef,
@@ -130,8 +166,7 @@ fn test_thread(
     };
     let activity = activity_ref.as_obj();
     // Nice +2 (THREAD_PRIORITY_LESS_FAVORABLE) for the test and the compute
-    // threads it starts, which inherit it; set back before the active model
-    // loads again.
+    // threads it starts, which inherit it; set back after the test.
     let nice = unsafe { libc::getpriority(libc::PRIO_PROCESS, 0) };
     unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, nice + 2) };
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -152,8 +187,6 @@ fn test_thread(
             report_result(&mut env, activity, &path, "", e);
         }
     }
-    // As after a model change (models.rs); end_model_test did the reset.
-    let _ = engine::ensure_loaded_from_thread(&vm, &activity_ref);
 }
 
 /// The (start, end) sample ranges of the clips of `lengths` within `total`
@@ -186,6 +219,10 @@ fn run_test(
     mut progress: impl FnMut(i32),
 ) -> Result<String, String> {
     engine::check_cpu_features()?;
+    // Stopped before it began: nothing measured, the active model stays.
+    if CANCEL.is_cancelled() {
+        return Ok("stopped=1\n".to_string());
+    }
     // Model weights are read into memory, not mapped, and the keyboard
     // shares this process: the active model must go before another loads,
     // and loads again only after the test (end_model_test).
@@ -201,88 +238,94 @@ fn run_test(
 
     let model = transcribe_cpp::Model::load(path).map_err(|e| e.to_string())?;
     let caps = model.capabilities().map_err(|e| e.to_string())?;
-    let options = transcribe_cpp::SessionOptions {
-        n_threads: engine::performance_core_count(),
-        ..Default::default()
-    };
-    let mut session = model.session_with(&options).map_err(|e| e.to_string())?;
-    // The decode options of dictation. Only Whisper takes a run extension,
-    // and Whisper does not stream, so a stream runs as in stream_shared.
-    let run = transcribe_cpp::RunOptions {
-        family: engine::run_extension(&model),
-        ..Default::default()
-    };
     let total: usize = clips.iter().map(|(start, end)| end - start).sum();
     let audio_ms = total as i64 * 1000 / 16_000;
     let mut texts = Vec::new();
 
-    let (done_ms, stopped, run_ms) = if caps.supports_streaming {
-        progress(0);
-        let started = Instant::now();
-        let mut fed: i64 = 0;
-        let mut done_ms = 0;
-        let mut percent = 0;
-        let mut stopped = false;
-        for &(start, end) in clips {
-            let mut stream = session
-                .stream(&run, &Default::default())
-                .map_err(|e| e.to_string())?;
-            for chunk in clip[start..end].chunks(CHUNK) {
+    let (done_ms, stopped, run_ms) = 'run: {
+        // Stopped while the model loaded: no run.
+        if CANCEL.is_cancelled() {
+            break 'run (0, true, 0);
+        }
+        let options = transcribe_cpp::SessionOptions {
+            n_threads: engine::performance_core_count(),
+            ..Default::default()
+        };
+        let mut session = model.session_with(&options).map_err(|e| e.to_string())?;
+        // The decode options of dictation. Only Whisper takes a run extension,
+        // and Whisper does not stream, so a stream runs as in stream_shared.
+        let run = transcribe_cpp::RunOptions {
+            family: engine::run_extension(&model),
+            ..Default::default()
+        };
+        if caps.supports_streaming {
+            progress(0);
+            let started = Instant::now();
+            let mut fed: i64 = 0;
+            let mut done_ms = 0;
+            let mut percent = 0;
+            let mut stopped = false;
+            for &(start, end) in clips {
+                let mut stream = session
+                    .stream(&run, &Default::default())
+                    .map_err(|e| e.to_string())?;
+                for chunk in clip[start..end].chunks(CHUNK) {
+                    if CANCEL.is_cancelled() {
+                        stopped = true;
+                        break;
+                    }
+                    let update = stream.feed(chunk).map_err(|e| e.to_string())?;
+                    fed += chunk.len() as i64;
+                    // Audio the model still buffers is not processed yet.
+                    done_ms = (fed * 1000 / 16_000 - update.buffered_ms).clamp(0, audio_ms);
+                    let p = (done_ms * 100 / audio_ms.max(1)) as i32;
+                    if p != percent {
+                        percent = p;
+                        progress(p);
+                    }
+                }
+                if !stopped {
+                    stream.finalize().map_err(|e| e.to_string())?;
+                }
+                texts.push(stream.text().display());
+                if stopped {
+                    break;
+                }
+            }
+            if !stopped {
+                done_ms = audio_ms;
+            }
+            (done_ms, stopped, started.elapsed().as_millis())
+        } else {
+            session.set_cancel_token(&CANCEL);
+            progress(-1);
+            let started = Instant::now();
+            let mut stopped = false;
+            for &(start, end) in clips {
+                // A stop between two clips: the next run would only start to abort.
                 if CANCEL.is_cancelled() {
                     stopped = true;
                     break;
                 }
-                let update = stream.feed(chunk).map_err(|e| e.to_string())?;
-                fed += chunk.len() as i64;
-                // Audio the model still buffers is not processed yet.
-                done_ms = (fed * 1000 / 16_000 - update.buffered_ms).clamp(0, audio_ms);
-                let p = (done_ms * 100 / audio_ms.max(1)) as i32;
-                if p != percent {
-                    percent = p;
-                    progress(p);
+                match session.run(&clip[start..end], &run) {
+                    Ok(t) => texts.push(t.text),
+                    // As in Engine::run: a decode stopped at its length budget or for
+                    // repeating itself still gives the text up to that point.
+                    Err(transcribe_cpp::Error::OutputTruncated { partial, .. })
+                    | Err(transcribe_cpp::Error::OutputRepetition { partial, .. }) => {
+                        texts.push(partial.map(|t| t.text).unwrap_or_default())
+                    }
+                    Err(transcribe_cpp::Error::Aborted { partial, .. }) => {
+                        texts.push(partial.map(|t| t.text).unwrap_or_default());
+                        stopped = true;
+                        break;
+                    }
+                    Err(e) => return Err(e.to_string()),
                 }
             }
-            if !stopped {
-                stream.finalize().map_err(|e| e.to_string())?;
-            }
-            texts.push(stream.text().display());
-            if stopped {
-                break;
-            }
+            let run_ms = started.elapsed().as_millis();
+            (if stopped { 0 } else { audio_ms }, stopped, run_ms)
         }
-        if !stopped {
-            done_ms = audio_ms;
-        }
-        (done_ms, stopped, started.elapsed().as_millis())
-    } else {
-        session.set_cancel_token(&CANCEL);
-        progress(-1);
-        let started = Instant::now();
-        let mut stopped = false;
-        for &(start, end) in clips {
-            // A stop between two clips: the next run would only start to abort.
-            if CANCEL.is_cancelled() {
-                stopped = true;
-                break;
-            }
-            match session.run(&clip[start..end], &run) {
-                Ok(t) => texts.push(t.text),
-                // As in Engine::run: a decode stopped at its length budget or for
-                // repeating itself still gives the text up to that point.
-                Err(transcribe_cpp::Error::OutputTruncated { partial, .. })
-                | Err(transcribe_cpp::Error::OutputRepetition { partial, .. }) => {
-                    texts.push(partial.map(|t| t.text).unwrap_or_default())
-                }
-                Err(transcribe_cpp::Error::Aborted { partial, .. }) => {
-                    texts.push(partial.map(|t| t.text).unwrap_or_default());
-                    stopped = true;
-                    break;
-                }
-                Err(e) => return Err(e.to_string()),
-            }
-        }
-        let run_ms = started.elapsed().as_millis();
-        (if stopped { 0 } else { audio_ms }, stopped, run_ms)
     };
     let text = texts
         .iter()

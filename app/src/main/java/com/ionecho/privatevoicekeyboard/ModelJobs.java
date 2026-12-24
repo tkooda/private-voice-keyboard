@@ -63,6 +63,10 @@ final class ModelJobs {
     private static SettingsActivity settings;
     /** The tests that wait and the one that runs. */
     private static final TestQueue queue = new TestQueue();
+    /** The id of the last test started, for ModelTester. */
+    private static long testId;
+    /** True from the start of a test until the active model is loaded again. */
+    private static boolean unloaded;
     /** The running test, or null. */
     private static ModelTest.Run test;
     /** The native test, made at the first test. */
@@ -537,7 +541,8 @@ final class ModelJobs {
     /**
      * Starts the next test of the queue when none runs and no copy runs or
      * waits. Without the memory for its test a model gets the note "Not
-     * enough memory to test".
+     * enough memory to test". When no test runs any more after one, the
+     * active model loads again.
      */
     private static void startNext() {
         String path;
@@ -554,6 +559,11 @@ final class ModelJobs {
             } else {
                 startTest(model);
             }
+        }
+        // After the last test only: the tests of a queue load their own models.
+        if (test == null && unloaded) {
+            unloaded = false;
+            tester.loadActiveModelNative();
         }
         changed();
     }
@@ -699,8 +709,9 @@ final class ModelJobs {
         if (!(times > 0) && screen != null) times = screen.speedEstimate(model);
         test = new ModelTest.Run(model.getPath(), SystemClock.elapsedRealtime(), audioMs, times);
         if (tester == null) tester = new ModelTester();
+        unloaded = true;
         MAIN.postDelayed(TICK, TICK_MS);
-        tester.start(app, model.getPath(), files);
+        tester.start(app, ++testId, model.getPath(), files);
     }
 
     /** onModelTestProgress of the native test, on its thread. */
@@ -709,9 +720,7 @@ final class ModelJobs {
         MAIN.post(() -> {
             // A test given up, or none.
             if (running(path) == null) return;
-            // A Stop tests before the native test began was reset by its start.
             test.progress(percent, now);
-            if (run(path) == null) stop();
             progress();
         });
     }
@@ -812,7 +821,7 @@ final class ModelJobs {
 
     /** Asks the running test to stop; it then reports what it measured. */
     private static void stop() {
-        if (tester != null) tester.cancelModelTestNative();
+        if (tester != null) tester.cancelModelTestNative(testId);
     }
 
     /** The countdown and the watchdog. */
