@@ -1,5 +1,7 @@
 package com.ionecho.privatevoicekeyboard;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -104,22 +106,40 @@ final class ModelTest {
     }
 
     /**
-     * Whether to stop a running test: after STOP_MS, or from PROJECT_PERCENT
-     * on when the projected run time exceeds STOP_MS. {@code percent} is -1
-     * when the progress is not known (batch model).
+     * The longest run of a test of {@code audioMs} of audio: STOP_MS, or the
+     * audio length when longer.
      */
+    static long stopMs(long audioMs) {
+        return Math.max(STOP_MS, audioMs);
+    }
+
+    /** {@link #shouldStop(int, long, long)} at STOP_MS. */
     static boolean shouldStop(int percent, long elapsedMs) {
-        return elapsedMs > STOP_MS
-                || (percent >= PROJECT_PERCENT && elapsedMs * 100 / percent > STOP_MS);
+        return shouldStop(percent, elapsedMs, STOP_MS);
+    }
+
+    /**
+     * Whether to stop a running test: after {@code stopMs}, or from
+     * PROJECT_PERCENT on when the projected run time exceeds it.
+     * {@code percent} is -1 when the progress is not known (batch model).
+     */
+    static boolean shouldStop(int percent, long elapsedMs, long stopMs) {
+        return elapsedMs > stopMs
+                || (percent >= PROJECT_PERCENT && elapsedMs * 100 / percent > stopMs);
+    }
+
+    /** {@link #remainingSeconds(boolean, int, long, long)} at STOP_MS. */
+    static long remainingSeconds(boolean streaming, int percent, long elapsedMs) {
+        return remainingSeconds(streaming, percent, elapsedMs, STOP_MS);
     }
 
     /**
      * Seconds left in a running test, rounded up: the projected rest of a
-     * streaming run, at most the time left to STOP_MS; for a batch model, or
-     * before any progress, the time left to STOP_MS.
+     * streaming run, at most the time left to {@code stopMs}; for a batch
+     * model, or before any progress, the time left to {@code stopMs}.
      */
-    static long remainingSeconds(boolean streaming, int percent, long elapsedMs) {
-        long ms = Math.max(0, STOP_MS - elapsedMs);
+    static long remainingSeconds(boolean streaming, int percent, long elapsedMs, long stopMs) {
+        long ms = Math.max(0, stopMs - elapsedMs);
         if (streaming && percent > 0) {
             ms = Math.min(ms, Math.max(0, elapsedMs * (100 - percent) / percent));
         }
@@ -216,22 +236,44 @@ final class ModelTest {
     }
 
     /**
+     * The accuracy in percent ({@link Accuracy#percent(List)}) of a test of
+     * several clips: {@code text} holds their transcripts separated by tabs,
+     * in the order of {@code references}; a missing one is empty.
+     */
+    static double clipsPercent(List<String> references, String text) {
+        String[] texts = text.split("\t", -1);
+        List<String[]> clips = new ArrayList<>();
+        for (int i = 0; i < references.size(); i++) {
+            clips.add(new String[] {references.get(i), i < texts.length ? texts[i] : ""});
+        }
+        return Accuracy.percent(clips);
+    }
+
+    /**
      * A running test as its row follows it: timed from its first progress
-     * report, stopped once when {@link #shouldStop} says so, and given up
-     * WATCHDOG_MS after its start when no result came.
+     * report, stopped once when {@link #shouldStop} says so (after its stop
+     * time), and given up WATCHDOG_MS after its start, plus the stop time
+     * beyond STOP_MS, when no result came.
      */
     static final class Run {
         /** The model file under test. */
         final String path;
         private final long startMs;
+        /** The longest run: {@link #stopMs}. */
+        private final long stopMs;
         /** When the first progress came, or -1: the timed run starts then. */
         private long firstMs = -1;
         private int percent = -1;
         private boolean stopping;
 
         Run(String path, long nowMs) {
+            this(path, nowMs, STOP_MS);
+        }
+
+        Run(String path, long nowMs, long stopMs) {
             this.path = path;
             startMs = nowMs;
+            this.stopMs = stopMs;
         }
 
         /** A progress report at {@code nowMs}; true when the test must stop now. */
@@ -243,14 +285,16 @@ final class ModelTest {
 
         /** True once, when the timed run reaches the stop decision. */
         boolean stopNow(long nowMs) {
-            if (stopping || firstMs < 0 || !shouldStop(percent, nowMs - firstMs)) return false;
+            if (stopping || firstMs < 0 || !shouldStop(percent, nowMs - firstMs, stopMs)) {
+                return false;
+            }
             stopping = true;
             return true;
         }
 
-        /** Whether WATCHDOG_MS passed since the start. */
+        /** Whether WATCHDOG_MS, plus the stop time beyond STOP_MS, passed since the start. */
         boolean timedOut(long nowMs) {
-            return nowMs - startMs > WATCHDOG_MS;
+            return nowMs - startMs > WATCHDOG_MS + stopMs - STOP_MS;
         }
 
         /** The percent of the clip done; -1 before the run and for a batch model. */
@@ -265,7 +309,7 @@ final class ModelTest {
          */
         long secondsLeft(long nowMs) {
             if (firstMs < 0 || stopping) return -1;
-            long s = remainingSeconds(percent >= 0, percent, nowMs - firstMs);
+            long s = remainingSeconds(percent >= 0, percent, nowMs - firstMs, stopMs);
             return s <= 0 ? -1 : s;
         }
     }

@@ -1,12 +1,12 @@
-//! The model test: loads one model file, transcribes the test clip once with
-//! it and reports the model's details and the measured run to `MainActivity`
-//! (`onModelTestProgress`, then one `onModelTestResult`).
+//! The model test: loads one model file, transcribes each clip of the test
+//! audio once with it and reports the model's details and the measured run
+//! to `MainActivity` (`onModelTestProgress`, then one `onModelTestResult`).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use jni::objects::{GlobalRef, JFloatArray, JObject, JString};
+use jni::objects::{GlobalRef, JFloatArray, JIntArray, JObject, JString};
 use jni::sys::jint;
 use jni::{JNIEnv, JavaVM};
 use std::sync::LazyLock;
@@ -32,16 +32,17 @@ static TEST_LOCK: Mutex<()> = Mutex::new(());
 /// run and installed on the session of a batch run.
 static CANCEL: LazyLock<CancelToken> = LazyLock::new(CancelToken::new);
 
-/// Tests the model file `model_path` with the first `length` values of
-/// `samples` (16 kHz mono) on its own thread. One test at a time: a call
-/// while a test runs gets an error result at once.
+/// Tests the model file `model_path` with the clips in `samples` (16 kHz
+/// mono, one after another; `clip_lengths` holds the number of samples of
+/// each) on its own thread. One test at a time: a call while a test runs gets
+/// an error result at once.
 #[no_mangle]
 pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_MainActivity_testModelNative(
     mut env: JNIEnv,
     activity: JObject,
     model_path: JString,
     samples: JFloatArray,
-    length: jint,
+    clip_lengths: JIntArray,
 ) {
     android_logger::init_once(
         android_logger::Config::default().with_max_level(log::LevelFilter::Info),
@@ -62,13 +63,16 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_MainActivity
     }
     CANCEL.reset();
 
-    let len = env
-        .get_array_length(&samples)
-        .unwrap_or(0)
-        .min(length)
-        .max(0) as usize;
+    let len = env.get_array_length(&samples).unwrap_or(0).max(0) as usize;
     let mut clip = vec![0.0f32; len];
-    let error = if len == 0 || env.get_float_array_region(&samples, 0, &mut clip).is_err() {
+    let mut lengths =
+        vec![0 as jint; env.get_array_length(&clip_lengths).unwrap_or(0).max(0) as usize];
+    let read = env.get_float_array_region(&samples, 0, &mut clip).is_ok()
+        && env
+            .get_int_array_region(&clip_lengths, 0, &mut lengths)
+            .is_ok();
+    let clips = split_clips(len, &lengths);
+    let error = if !read || clips.is_empty() {
         "no test audio"
     } else {
         let spawned = match (env.get_java_vm(), env.new_global_ref(&activity)) {
@@ -76,7 +80,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_MainActivity
                 let path = path.clone();
                 std::thread::Builder::new()
                     .name("model-test".to_string())
-                    .spawn(move || test_thread(Arc::new(vm), activity_ref, path, clip))
+                    .spawn(move || test_thread(Arc::new(vm), activity_ref, path, clip, clips))
                     .is_ok()
             }
             _ => false,
@@ -102,7 +106,13 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_MainActivity
 }
 
 /// Runs the test, reports its result, then loads the active model again.
-fn test_thread(vm: Arc<JavaVM>, activity_ref: GlobalRef, path: String, clip: Vec<f32>) {
+fn test_thread(
+    vm: Arc<JavaVM>,
+    activity_ref: GlobalRef,
+    path: String,
+    clip: Vec<f32>,
+    clips: Vec<(usize, usize)>,
+) {
     let _one_test = TEST_LOCK
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -120,7 +130,7 @@ fn test_thread(vm: Arc<JavaVM>, activity_ref: GlobalRef, path: String, clip: Vec
     };
     let activity = activity_ref.as_obj();
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        run_test(&path, &clip, |percent| {
+        run_test(&path, &clip, &clips, |percent| {
             report_progress(&mut env, activity, &path, percent)
         })
     }))
@@ -140,13 +150,35 @@ fn test_thread(vm: Arc<JavaVM>, activity_ref: GlobalRef, path: String, clip: Vec
     let _ = engine::ensure_loaded_from_thread(&vm, &activity_ref);
 }
 
-/// Unloads the active model, loads the model at `path`, transcribes `clip`
-/// once (no language hint, task transcribe) and returns the info lines that
-/// ModelInfo.java parses. `progress` gets the percent of the clip done, -1
-/// when not known (batch model); its first call marks the start of the run.
+/// The (start, end) sample ranges of the clips of `lengths` within `total`
+/// samples; clips past the end are cut, empty ones left out.
+fn split_clips(total: usize, lengths: &[jint]) -> Vec<(usize, usize)> {
+    let mut clips = Vec::new();
+    let mut start = 0;
+    for &n in lengths {
+        let end = (start + n.max(0) as usize).min(total);
+        if end > start {
+            clips.push((start, end));
+        }
+        start = end;
+    }
+    clips
+}
+
+/// Unloads the active model, loads the model at `path`, transcribes each
+/// `clips` range of `clip` once (no language hint, task transcribe) and
+/// returns the info lines that ModelInfo.java parses; the text holds the
+/// transcripts of the clips separated by tabs. `progress` gets the percent
+/// of the audio done, -1 when not known (batch model); its first call marks
+/// the start of the run.
 /// Fails with [`MODEL_IN_USE`], and changes nothing, while a transcription
 /// holds the active model.
-fn run_test(path: &str, clip: &[f32], mut progress: impl FnMut(i32)) -> Result<String, String> {
+fn run_test(
+    path: &str,
+    clip: &[f32],
+    clips: &[(usize, usize)],
+    mut progress: impl FnMut(i32),
+) -> Result<String, String> {
     engine::check_cpu_features()?;
     // Model weights are read into memory, not mapped, and the keyboard
     // shares this process: the active model must go before another loads,
@@ -174,62 +206,83 @@ fn run_test(path: &str, clip: &[f32], mut progress: impl FnMut(i32)) -> Result<S
         family: engine::run_extension(&model),
         ..Default::default()
     };
-    let audio_ms = clip.len() as i64 * 1000 / 16_000;
+    let total: usize = clips.iter().map(|(start, end)| end - start).sum();
+    let audio_ms = total as i64 * 1000 / 16_000;
+    let mut texts = Vec::new();
 
-    let (text, done_ms, stopped, run_ms) = if caps.supports_streaming {
+    let (done_ms, stopped, run_ms) = if caps.supports_streaming {
         progress(0);
         let started = Instant::now();
-        let mut stream = session
-            .stream(&run, &Default::default())
-            .map_err(|e| e.to_string())?;
         let mut fed: i64 = 0;
         let mut done_ms = 0;
         let mut percent = 0;
         let mut stopped = false;
-        for chunk in clip.chunks(CHUNK) {
-            if CANCEL.is_cancelled() {
-                stopped = true;
-                break;
+        for &(start, end) in clips {
+            let mut stream = session
+                .stream(&run, &Default::default())
+                .map_err(|e| e.to_string())?;
+            for chunk in clip[start..end].chunks(CHUNK) {
+                if CANCEL.is_cancelled() {
+                    stopped = true;
+                    break;
+                }
+                let update = stream.feed(chunk).map_err(|e| e.to_string())?;
+                fed += chunk.len() as i64;
+                // Audio the model still buffers is not processed yet.
+                done_ms = (fed * 1000 / 16_000 - update.buffered_ms).clamp(0, audio_ms);
+                let p = (done_ms * 100 / audio_ms.max(1)) as i32;
+                if p != percent {
+                    percent = p;
+                    progress(p);
+                }
             }
-            let update = stream.feed(chunk).map_err(|e| e.to_string())?;
-            fed += chunk.len() as i64;
-            // Audio the model still buffers is not processed yet.
-            done_ms = (fed * 1000 / 16_000 - update.buffered_ms).clamp(0, audio_ms);
-            let p = (done_ms * 100 / audio_ms.max(1)) as i32;
-            if p != percent {
-                percent = p;
-                progress(p);
+            if !stopped {
+                stream.finalize().map_err(|e| e.to_string())?;
+            }
+            texts.push(stream.text().display());
+            if stopped {
+                break;
             }
         }
         if !stopped {
-            stream.finalize().map_err(|e| e.to_string())?;
             done_ms = audio_ms;
         }
-        let run_ms = started.elapsed().as_millis();
-        (stream.text().display(), done_ms, stopped, run_ms)
+        (done_ms, stopped, started.elapsed().as_millis())
     } else {
         session.set_cancel_token(&CANCEL);
         progress(-1);
         let started = Instant::now();
-        let result = session.run(clip, &run);
-        let run_ms = started.elapsed().as_millis();
-        match result {
-            Ok(t) => (t.text, audio_ms, false, run_ms),
-            // As in Engine::run: a decode stopped at its length budget or for
-            // repeating itself still gives the text up to that point.
-            Err(transcribe_cpp::Error::OutputTruncated { partial, .. })
-            | Err(transcribe_cpp::Error::OutputRepetition { partial, .. }) => (
-                partial.map(|t| t.text).unwrap_or_default(),
-                audio_ms,
-                false,
-                run_ms,
-            ),
-            Err(transcribe_cpp::Error::Aborted { partial, .. }) => {
-                (partial.map(|t| t.text).unwrap_or_default(), 0, true, run_ms)
+        let mut stopped = false;
+        for &(start, end) in clips {
+            // A stop between two clips: the next run would only start to abort.
+            if CANCEL.is_cancelled() {
+                stopped = true;
+                break;
             }
-            Err(e) => return Err(e.to_string()),
+            match session.run(&clip[start..end], &run) {
+                Ok(t) => texts.push(t.text),
+                // As in Engine::run: a decode stopped at its length budget or for
+                // repeating itself still gives the text up to that point.
+                Err(transcribe_cpp::Error::OutputTruncated { partial, .. })
+                | Err(transcribe_cpp::Error::OutputRepetition { partial, .. }) => {
+                    texts.push(partial.map(|t| t.text).unwrap_or_default())
+                }
+                Err(transcribe_cpp::Error::Aborted { partial, .. }) => {
+                    texts.push(partial.map(|t| t.text).unwrap_or_default());
+                    stopped = true;
+                    break;
+                }
+                Err(e) => return Err(e.to_string()),
+            }
         }
+        let run_ms = started.elapsed().as_millis();
+        (if stopped { 0 } else { audio_ms }, stopped, run_ms)
     };
+    let text = texts
+        .iter()
+        .map(|t| one_line(t))
+        .collect::<Vec<_>>()
+        .join("\t");
 
     drop(stop_sampler);
     let peak = sampler
@@ -253,7 +306,7 @@ fn run_test(path: &str, clip: &[f32], mut progress: impl FnMut(i32)) -> Result<S
         run_ms.max(1),
         peak.saturating_sub(baseline),
         u8::from(stopped),
-        one_line(&text),
+        text,
     ))
 }
 

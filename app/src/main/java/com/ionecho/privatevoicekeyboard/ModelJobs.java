@@ -18,7 +18,9 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -54,6 +56,8 @@ final class ModelJobs {
     private static ModelTest.Run test;
     /** The activity the running test reports to; it can also stop the test. */
     private static MainActivity tester;
+    /** The reference texts of the clips of the running test; null: the test clip. */
+    private static List<String> references;
     /** The red note of a model row by model file name: a test that could not run or failed. */
     private static final Map<String, Integer> notes = new HashMap<>();
     /** The reason under the note "Can't load this model" by model file name. */
@@ -434,11 +438,29 @@ final class ModelJobs {
         return info == null || ModelTest.enoughMemory(info.availMem, model.length());
     }
 
+    /**
+     * Starts the test of a model with the test audio: the recorded sentences
+     * when "My recording" is selected and has any, else the test clip.
+     */
     private static void startTest(MainActivity activity, File model) {
-        test = new ModelTest.Run(model.getPath(), SystemClock.elapsedRealtime());
+        List<Recording.Clip> clips = Recording.selected(activity)
+                ? Recording.clips(activity) : new ArrayList<>();
+        List<File> files = null;
+        long stopMs = ModelTest.STOP_MS;
+        references = null;
+        if (!clips.isEmpty()) {
+            files = new ArrayList<>();
+            references = new ArrayList<>();
+            for (Recording.Clip clip : clips) {
+                files.add(clip.file);
+                references.add(clip.reference);
+            }
+            stopMs = ModelTest.stopMs(Recording.audioMs(clips));
+        }
+        test = new ModelTest.Run(model.getPath(), SystemClock.elapsedRealtime(), stopMs);
         tester = activity;
         MAIN.postDelayed(TICK, TICK_MS);
-        activity.startModelTest(model.getPath());
+        activity.startModelTest(model.getPath(), files);
     }
 
     /** onModelTestProgress of the native test, on its thread. */
@@ -476,10 +498,14 @@ final class ModelJobs {
     private static void testDone(String path, String info, String error, int reason, String type) {
         if (run(path) == null) return;
         String why = reason != 0 ? tester.getString(reason, type) : null;
+        List<String> refs = references;
         endTest();
         boolean noError = error == null || error.isEmpty();
         boolean failed = !noError && !ModelTest.isBusy(error);
         ModelInfo result = noError ? ModelInfo.parse(info) : null;
+        if (result != null && refs != null) {
+            result = result.scored(Recording.SCRIPT_ID, ModelTest.clipsPercent(refs, result.text));
+        }
         File model = new File(path);
         if (phase == TESTING && model.equals(part)) {
             if (failed) {
@@ -516,6 +542,7 @@ final class ModelJobs {
     private static void endTest() {
         test = null;
         tester = null;
+        references = null;
         MAIN.removeCallbacks(TICK);
     }
 

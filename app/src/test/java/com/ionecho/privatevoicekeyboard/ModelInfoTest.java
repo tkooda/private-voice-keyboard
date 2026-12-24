@@ -200,4 +200,33 @@ public class ModelInfoTest {
         assertEquals(0, run(true, 10000, 0, true, 1, "").times(), 1e-9);
         assertEquals(0, run(false, 10000, 10850, true, 1, "").times(), 1e-9);
     }
+
+    @Test
+    public void scoredAudioRoundTrips() {
+        ModelInfo info = run(true, 2800, -1, false, 1, "\tb c\t").scored("en-1", 93.5);
+        assertEquals("en-1", info.audio);
+        assertEquals(93.5, info.accuracy, 1e-9);
+        ModelInfo back = ModelInfo.parse(info.format());
+        assertEquals("en-1", back.audio);
+        assertEquals(93.5, back.accuracy, 1e-9);
+        // The tabs of empty transcripts at the ends stay.
+        assertEquals("\tb c\t", back.text);
+        // The test clip writes neither key.
+        assertFalse(ModelInfo.parse(FULL).format().contains("audio="));
+        assertEquals("", ModelInfo.parse(FULL).audio);
+        assertEquals(-1, ModelInfo.parse(FULL).accuracy, 1e-9);
+    }
+
+    @Test
+    public void otherAudioReplacesWhole() {
+        ModelInfo clip = run(true, 1000, -1, false, 900, "a");
+        ModelInfo mine = run(true, 5000, -1, false, 100, "b").scored("en-1", 80);
+        assertSame(mine, ModelInfo.merge(clip, mine));
+        assertSame(clip, ModelInfo.merge(mine, clip));
+        // The same audio merges, with the accuracy of the kept run.
+        ModelInfo faster = run(true, 4000, -1, false, 50, "c").scored("en-1", 70);
+        ModelInfo merged = ModelInfo.merge(mine, faster);
+        assertEquals(70, merged.accuracy, 1e-9);
+        assertEquals(100, merged.memKb);
+    }
 }

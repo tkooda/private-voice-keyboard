@@ -12,8 +12,8 @@ import java.util.Map;
  *
  * <p>The native test reports it (the info of onModelTestResult) and the file
  * stores it in the same format: "key=value" lines separated by "\n", in any
- * order. A value runs to the end of its line; values are trimmed. Unknown keys
- * and lines without "=" are ignored.
+ * order. A value runs to the end of its line; values are trimmed (text of
+ * spaces only). Unknown keys and lines without "=" are ignored.
  * <pre>
  * arch               model architecture, as the engine names it
  * variant            model variant, as the engine names it
@@ -27,8 +27,13 @@ import java.util.Map;
  * run_ms             time of the run in ms, without loading the model
  * mem_kb             peak VmRSS during the test minus VmRSS before the load, in kB
  * stopped            1 when the test was stopped early, else 0
- * text               the transcript, on one line
+ * text               the transcript, on one line; the transcripts of several
+ *                    clips separated by tabs
+ * audio              the test audio when not the test clip: Recording.SCRIPT_ID
+ * accuracy           the accuracy in percent on that audio (-1: none)
  * </pre>
+ * The test clip writes neither audio nor accuracy; its accuracy is scored
+ * from the text when shown.
  * Numbers are decimal integers; a missing or bad number is 0. Info without
  * audio_ms and run_ms above 0 is no info.
  */
@@ -52,6 +57,10 @@ final class ModelInfo {
     final long memKb;
     final boolean stopped;
     final String text;
+    /** The test audio; empty for the test clip. */
+    final String audio;
+    /** The accuracy in percent on {@link #audio}; -1 when not stored. */
+    final double accuracy;
 
     private ModelInfo(Map<String, String> m) {
         arch = m.getOrDefault("arch", "");
@@ -67,10 +76,17 @@ final class ModelInfo {
         memKb = number(m.get("mem_kb"));
         stopped = "1".equals(m.get("stopped"));
         text = m.getOrDefault("text", "");
+        audio = m.getOrDefault("audio", "");
+        accuracy = decimal(m.get("accuracy"));
     }
 
     /** The model details of {@code model}, the run of {@code run} and {@code memKb}. */
     private ModelInfo(ModelInfo model, ModelInfo run, long memKb) {
+        this(model, run, memKb, run.audio, run.accuracy);
+    }
+
+    private ModelInfo(ModelInfo model, ModelInfo run, long memKb, String audio,
+            double accuracy) {
         arch = model.arch;
         variant = model.variant;
         streaming = model.streaming;
@@ -84,6 +100,13 @@ final class ModelInfo {
         stopped = run.stopped;
         text = run.text;
         this.memKb = memKb;
+        this.audio = audio;
+        this.accuracy = accuracy;
+    }
+
+    /** This info measured on test audio {@code audio} with {@code accuracy}. */
+    ModelInfo scored(String audio, double accuracy) {
+        return new ModelInfo(this, this, memKb, audio, accuracy);
     }
 
     /** The info in {@code s}, or null when there is none. */
@@ -92,7 +115,11 @@ final class ModelInfo {
         Map<String, String> m = new HashMap<>();
         for (String line : s.split("\n")) {
             int eq = line.indexOf('=');
-            if (eq > 0) m.put(line.substring(0, eq).trim(), line.substring(eq + 1).trim());
+            if (eq <= 0) continue;
+            String key = line.substring(0, eq).trim();
+            String value = line.substring(eq + 1);
+            // The tabs between the transcripts of several clips stay, also at the ends.
+            m.put(key, key.equals("text") ? value.replaceAll("^ +| +$", "") : value.trim());
         }
         ModelInfo info = new ModelInfo(m);
         return info.audioMs > 0 && info.runMs > 0 ? info : null;
@@ -113,6 +140,7 @@ final class ModelInfo {
                 + "\nmem_kb=" + memKb
                 + "\nstopped=" + flag(stopped)
                 + "\ntext=" + text
+                + (audio.isEmpty() ? "" : "\naudio=" + audio + "\naccuracy=" + accuracy)
                 + "\n";
     }
 
@@ -134,11 +162,13 @@ final class ModelInfo {
     /**
      * The info to keep after a new test: the model details of {@code latest},
      * the faster of the two runs and the higher memory. A complete run beats a
-     * stopped one, so a stopped test never replaces a complete result.
+     * stopped one, so a stopped test never replaces a complete result. A test
+     * of other audio replaces the old result whole.
      */
     static ModelInfo merge(ModelInfo old, ModelInfo latest) {
         if (old == null) return latest;
         if (latest == null) return old;
+        if (!old.audio.equals(latest.audio)) return latest;
         ModelInfo run = old.fasterThan(latest) ? old : latest;
         return new ModelInfo(latest, run, Math.max(old.memKb, latest.memKb));
     }
@@ -179,6 +209,14 @@ final class ModelInfo {
             return Math.max(0, Long.parseLong(s));
         } catch (NumberFormatException e) {
             return 0;
+        }
+    }
+
+    private static double decimal(String s) {
+        try {
+            return s != null ? Double.parseDouble(s) : -1;
+        } catch (NumberFormatException e) {
+            return -1;
         }
     }
 

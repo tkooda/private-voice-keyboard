@@ -356,4 +356,30 @@ public class ModelTestTest {
         assertArrayEquals(new int[] {4, -1, -1},
                 ModelTest.lineLevels(run(true, 9000, 5000, true), 28, 50, 8 * gb));
     }
+
+    @Test
+    public void stopTimeFollowsLongAudio() {
+        assertEquals(ModelTest.STOP_MS, ModelTest.stopMs(5000));
+        assertEquals(45000, ModelTest.stopMs(45000));
+        assertFalse(ModelTest.shouldStop(-1, 40000, 45000));
+        assertTrue(ModelTest.shouldStop(-1, 45001, 45000));
+        assertTrue(ModelTest.shouldStop(10, 4501, 45000));
+        assertEquals(35, ModelTest.remainingSeconds(false, -1, 10000, 45000));
+        ModelTest.Run run = new ModelTest.Run("m", 0, 45000);
+        assertFalse(run.progress(0, 1000));
+        assertFalse(run.stopNow(40000));
+        assertTrue(run.stopNow(46001));
+        // The watchdog waits the extra stop time too.
+        assertFalse(run.timedOut(ModelTest.WATCHDOG_MS + 35000));
+        assertTrue(run.timedOut(ModelTest.WATCHDOG_MS + 35001));
+    }
+
+    @Test
+    public void clipsScoredTogether() {
+        java.util.List<String> refs = java.util.Arrays.asList("one two", "three four");
+        assertEquals(100, ModelTest.clipsPercent(refs, "one two\tthree four"), 1e-9);
+        // A missing transcript counts as empty: half the words missed.
+        assertEquals(50, ModelTest.clipsPercent(refs, "one two"), 1e-9);
+        assertEquals(50, ModelTest.clipsPercent(refs, "\tthree four"), 1e-9);
+    }
 }

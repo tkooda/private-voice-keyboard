@@ -769,7 +769,9 @@ public class MainActivity extends AppCompatActivity {
         setInfo(kind, R.string.model_kind_label, type);
 
         String reference = clipReference();
-        double percent = Accuracy.percent(reference, info.text);
+        // A test of other audio than the test clip stored its accuracy.
+        double percent = info.audio.isEmpty() ? Accuracy.percent(reference, info.text)
+                : info.accuracy;
         ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(this);
         int[] levels = ModelTest.lineLevels(info, Accuracy.words(reference), percent,
                 memory != null ? memory.totalMem : 0);
@@ -1097,19 +1099,38 @@ public class MainActivity extends AppCompatActivity {
         Log.d(TAG, "engine: " + status);
     }
 
-    /** Tests a model file with the test clip; the native test reports to this activity. */
-    void startModelTest(String path) {
+    /**
+     * Tests a model file with the test clip, or with the WAV files
+     * {@code clips} when not null; the native test reports to this activity.
+     */
+    void startModelTest(String path, List<File> clips) {
         new Thread(() -> {
-            float[] samples;
+            List<float[]> parts = new ArrayList<>();
             try {
-                samples = readWavAsset(TEST_CLIP);
+                if (clips == null) {
+                    parts.add(readWavAsset(TEST_CLIP));
+                } else {
+                    for (File clip : clips) parts.add(Recording.read(clip));
+                }
             } catch (IOException | RuntimeException e) {
-                Log.e(TAG, "Failed to read the test clip", e);
+                Log.e(TAG, "Failed to read the test audio", e);
                 // No result: the row leaves the testing state.
                 ModelJobs.onTestResult(path, "", "");
                 return;
             }
-            testModelNative(path, samples, samples.length);
+            int[] lengths = new int[parts.size()];
+            int total = 0;
+            for (int i = 0; i < lengths.length; i++) {
+                lengths[i] = parts.get(i).length;
+                total += lengths[i];
+            }
+            float[] samples = new float[total];
+            int at = 0;
+            for (float[] part : parts) {
+                System.arraycopy(part, 0, samples, at, part.length);
+                at += part.length;
+            }
+            testModelNative(path, samples, lengths);
         }, "model-test-start").start();
     }
 
@@ -1133,7 +1154,7 @@ public class MainActivity extends AppCompatActivity {
 
     private native void reloadModelNative(MainActivity activity);
 
-    private native void testModelNative(String modelPath, float[] samples, int length);
+    private native void testModelNative(String modelPath, float[] samples, int[] clipLengths);
 
     native void cancelModelTestNative();
 
