@@ -119,16 +119,17 @@ public class ModelInfoTest {
     }
 
     @Test
-    public void mergeKeepsTheFastestRunAndTheHighestMemory() {
+    public void mergeTakesTheLatestRunAndItsMemory() {
         ModelInfo slow = run(true, 4000, -1, false, 700000, "slow");
         ModelInfo fast = run(true, 2000, -1, false, 600000, "fast");
         ModelInfo merged = ModelInfo.merge(slow, fast);
         assertEquals(2000, merged.runMs);
         assertEquals("fast", merged.text);
-        assertEquals(700000, merged.memKb);
+        assertEquals(600000, merged.memKb);
+        // A slower clean run replaces a faster one.
         merged = ModelInfo.merge(fast, slow);
-        assertEquals(2000, merged.runMs);
-        assertEquals("fast", merged.text);
+        assertEquals(4000, merged.runMs);
+        assertEquals("slow", merged.text);
         assertEquals(700000, merged.memKb);
     }
 
@@ -139,7 +140,7 @@ public class ModelInfoTest {
         ModelInfo merged = ModelInfo.merge(old, latest);
         assertEquals("new", merged.arch);
         assertEquals(Collections.singletonList("en"), merged.languages);
-        assertEquals(1000, merged.runMs);
+        assertEquals(3000, merged.runMs);
     }
 
     @Test
@@ -150,7 +151,7 @@ public class ModelInfoTest {
         assertFalse(merged.stopped);
         assertEquals(9000, merged.runMs);
         assertEquals("done", merged.text);
-        assertEquals(800000, merged.memKb);
+        assertEquals(500000, merged.memKb);
         // A complete result replaces a stopped one.
         merged = ModelInfo.merge(stopped, complete);
         assertFalse(merged.stopped);
@@ -158,12 +159,11 @@ public class ModelInfoTest {
     }
 
     @Test
-    public void betweenStoppedTestsTheBetterSpeedSoFarStays() {
+    public void betweenStoppedTestsTheLatestStays() {
         ModelInfo better = run(true, 10000, 3000, true, 1, "a");
         ModelInfo worse = run(true, 10000, 2000, true, 1, "b");
-        assertEquals("a", ModelInfo.merge(better, worse).text);
+        assertEquals("b", ModelInfo.merge(better, worse).text);
         assertEquals("a", ModelInfo.merge(worse, better).text);
-        // Batch runs measure no speed; the latest stays.
         ModelInfo batch1 = run(false, 10000, 0, true, 1, "1");
         ModelInfo batch2 = run(false, 10500, 0, true, 1, "2");
         assertEquals("2", ModelInfo.merge(batch1, batch2).text);
@@ -235,7 +235,7 @@ public class ModelInfoTest {
         ModelInfo faster = run(true, 4000, -1, false, 50, "c").scored("en-1", 70);
         ModelInfo merged = ModelInfo.merge(mine, faster);
         assertEquals(70, merged.accuracy, 1e-9);
-        assertEquals(100, merged.memKb);
+        assertEquals(50, merged.memKb);
     }
 
     @Test
@@ -264,7 +264,7 @@ public class ModelInfoTest {
         assertEquals(1766500000000L, ModelInfo.parse(tested.format()).tested);
         assertEquals(1766500000000L, tested.scored("a", 90).disturbed().tested);
         assertEquals(0, ModelInfo.parse(FULL + "tested=bad\n").tested);
-        // A Re-test takes its own time, also when the old run stays as the faster.
+        // A Re-test takes its own time, also when it is slower.
         ModelInfo later = run(true, 3000, -1, false, 1, "y").testedAt(1766600000000L);
         assertEquals(1766600000000L, ModelInfo.merge(tested, later).tested);
     }
@@ -362,15 +362,37 @@ public class ModelInfoTest {
     }
 
     @Test
-    public void keepsTheBetterRunOfASentence() {
+    public void aNewRunOfASentenceReplacesItsResult() {
         java.util.List<String> audios = Collections.singletonList("en-1/a");
         ModelInfo old = ModelInfo.combine(null,
-                partsRun("100", 500, "one").split(audios, lengths(1)), audios, "x", "x");
+                partsRun("100", 500, "one").testedAt(10).split(audios, lengths(1)),
+                audios, "x", "x");
+        // A slower clean run replaces a faster one.
         ModelInfo slower = ModelInfo.combine(old,
-                partsRun("300", 700, "uno").split(audios, lengths(1)), audios, "x", "x");
-        assertEquals(100, slower.runMs);
-        assertEquals("one", slower.text);
-        assertEquals(700, slower.memKb);
+                partsRun("300", 400, "uno").testedAt(20).split(audios, lengths(1)),
+                audios, "x", "x");
+        assertEquals(300, slower.runMs);
+        assertEquals("uno", slower.text);
+        assertEquals(400, slower.memKb);
+        assertEquals(20, slower.tested);
+        // A disturbed run does not replace a clean one.
+        ModelInfo slowed = ModelInfo.combine(slower,
+                partsRun("50", 900, "eins").testedAt(30).disturbed().split(audios, lengths(1)),
+                audios, "x", "x");
+        assertEquals(300, slowed.runMs);
+        assertEquals("uno", slowed.text);
+        assertEquals(400, slowed.memKb);
+        assertEquals(20, slowed.tested);
+        assertFalse(slowed.disturbed);
+        // A clean run replaces a disturbed one.
+        ModelInfo disturbed = ModelInfo.combine(null,
+                partsRun("50", 900, "eins").disturbed().split(audios, lengths(1)),
+                audios, "x", "x");
+        ModelInfo clean = ModelInfo.combine(disturbed,
+                partsRun("300", 400, "uno").split(audios, lengths(1)), audios, "x", "x");
+        assertEquals(300, clean.runMs);
+        assertEquals("uno", clean.text);
+        assertFalse(clean.disturbed);
     }
 
     @Test

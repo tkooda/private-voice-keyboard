@@ -224,11 +224,11 @@ final class ModelInfo {
      * The info to keep after a test of recorded sentences: the parts of
      * {@code old} and of the run {@code latest} (null: none) of the
      * sentences of fingerprints {@code audios}, in that order; a part of a
-     * sentence in both is the better run ({@link Part#beats}) with the
-     * higher RAM. With a part for each sentence: the sum of the parts on the
-     * recording {@code audio} (model details of latest, else of old). Else
-     * latest on {@code ranAudio}, the audio of its run, or null without
-     * latest. Parts of other sentences go.
+     * sentence in both is the run of latest, unless it is disturbed and the
+     * old one is not ({@link Part#worseThan}). With a part for each
+     * sentence: the sum of the parts on the recording {@code audio} (model
+     * details of latest, else of old). Else latest on {@code ranAudio}, the
+     * audio of its run, or null without latest. Parts of other sentences go.
      */
     static ModelInfo combine(ModelInfo old, ModelInfo latest, List<String> audios, String audio,
             String ranAudio) {
@@ -239,8 +239,7 @@ final class ModelInfo {
         if (latest != null) {
             for (Part p : latest.parts) {
                 Part q = have.get(p.audio);
-                have.put(p.audio, q == null ? p : (p.beats(q) ? p : q).withMemKb(
-                        Math.max(p.memKb, q.memKb)));
+                have.put(p.audio, q != null && p.worseThan(q) ? q : p);
             }
         }
         List<Part> parts = new ArrayList<>();
@@ -341,10 +340,10 @@ final class ModelInfo {
     }
 
     /**
-     * The info to keep after a new test: the model details and test time of {@code latest},
-     * the faster of the two runs and the higher memory. A complete run beats a
-     * stopped one, so a stopped test never replaces a complete result; then
-     * a run that nothing slowed beats a disturbed one. A test
+     * The info to keep after a new test: the model details of {@code latest}
+     * and the run of latest, with its RAM and test time. Only a worse run
+     * keeps the old one: a stopped test never replaces a complete result, and
+     * a disturbed one never replaces one that nothing slowed. A test
      * of other audio, or of audio of another length, replaces the old result
      * whole. The parts of latest stay, else those of old.
      */
@@ -357,15 +356,14 @@ final class ModelInfo {
             return parts == latest.parts ? latest : new ModelInfo(latest, latest, latest.memKb,
                     latest.audio, latest.accuracy, latest.disturbed, latest.tested, parts);
         }
-        ModelInfo run = old.fasterThan(latest) ? old : latest;
-        return new ModelInfo(latest, run, Math.max(old.memKb, latest.memKb), run.audio,
-                run.accuracy, run.disturbed, latest.tested, parts);
+        ModelInfo run = latest.worseThan(old) ? old : latest;
+        return new ModelInfo(latest, run, run.memKb, run.audio,
+                run.accuracy, run.disturbed, run.tested, parts);
     }
 
-    private boolean fasterThan(ModelInfo other) {
-        if (stopped != other.stopped) return other.stopped;
-        if (disturbed != other.disturbed) return other.disturbed;
-        return stopped ? speedSoFar() > other.speedSoFar() : runMs < other.runMs;
+    private boolean worseThan(ModelInfo other) {
+        if (stopped != other.stopped) return stopped;
+        return disturbed && !other.disturbed;
     }
 
     /** Audio processed per ms of run time in a stopped run; 0 when not measured (batch model). */
@@ -436,14 +434,9 @@ final class ModelInfo {
             this.text = text;
         }
 
-        Part withMemKb(long kb) {
-            return new Part(audio, audioMs, runMs, kb, disturbed, tested, text);
-        }
-
-        /** Whether this run beats {@code other}: one that nothing slowed, then the faster. */
-        boolean beats(Part other) {
-            if (disturbed != other.disturbed) return other.disturbed;
-            return runMs < other.runMs;
+        /** Whether something slowed this run and nothing slowed {@code other}. */
+        boolean worseThan(Part other) {
+            return disturbed && !other.disturbed;
         }
 
         String format() {
