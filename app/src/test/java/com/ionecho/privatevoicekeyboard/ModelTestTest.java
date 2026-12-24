@@ -471,4 +471,32 @@ public class ModelTestTest {
         ModelInfo clip = run(true, 1000, 10850, false);
         assertEquals(testClip, ModelTest.references(clip, testClip, script));
     }
+
+    @Test
+    public void scoreWeighsAccuracySpeedAndRam() {
+        assertEquals(0.9, ModelTest.score(100, 30, false, 0), 1e-9);
+        assertEquals(1.0, ModelTest.score(100, 6, true, 1), 1e-6);
+        // 95%: half; batch 4x: Slow, 0; 750 MB: half.
+        assertEquals(0.6 * 0.5 + 0.1 * 0.5, ModelTest.score(95, 4, false, 750 * 1024), 1e-9);
+        // sqrt of the range: half the log scale.
+        assertEquals(0.3 * 0.5, ModelTest.score(80, Math.sqrt(4 * 30), false, 2000 * 1024), 1e-9);
+        assertEquals(0.0, ModelTest.score(-1, 0, false, 0), 1e-9);
+    }
+
+    @Test
+    public void cardOrderIsScoreThenUntestedByImport() {
+        List<ModelTest.Rank> ranks = new ArrayList<>(Arrays.asList(
+                new ModelTest.Rank("untested-new", Double.NaN, 300),
+                new ModelTest.Rank("low", 0.2, 100),
+                new ModelTest.Rank("untested-old", Double.NaN, 50),
+                new ModelTest.Rank("high", 0.8, 400),
+                new ModelTest.Rank("tie-b", 0.5, 20),
+                new ModelTest.Rank("tie-a", 0.5, 20),
+                new ModelTest.Rank("tie-old", 0.5, 10)));
+        ranks.sort(ModelTest.CARD_ORDER);
+        List<String> names = new ArrayList<>();
+        for (ModelTest.Rank r : ranks) names.add(r.name);
+        assertEquals(Arrays.asList("high", "tie-old", "tie-a", "tie-b", "low", "untested-old",
+                "untested-new"), names);
+    }
 }

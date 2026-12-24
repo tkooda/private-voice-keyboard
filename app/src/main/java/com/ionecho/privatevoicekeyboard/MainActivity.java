@@ -100,6 +100,8 @@ public class MainActivity extends AppCompatActivity {
     private final Set<String> expanded = new HashSet<>();
     /** Whether a thread reads the names of models imported before names were kept. */
     private boolean naming;
+    /** The model file names in card order; null: sorted at the next list. */
+    private List<String> order;
     /** The tag of the import row; a model row has its model file. */
     private static final Object IMPORT_ROW = new Object();
     /** The reference texts of the clips of the test clip, once read. */
@@ -136,6 +138,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        order = null; // the cards are sorted when the screen opens
         // The model tests outlive this activity: their changes come here while it shows.
         ModelJobs.attach(this);
     }
@@ -485,12 +488,17 @@ public class MainActivity extends AppCompatActivity {
     // --- Your models card ---------------------------------------------------
 
     /**
-     * Lists the imported models and the import; a deleted active model falls
-     * back to another one.
+     * Lists the imported models, sorted when the screen opens or a model is
+     * added or deleted, then the import; a deleted active model falls back to
+     * another one.
      */
     private void refreshList() {
         String active = ModelStore.ensureValidSelection(this);
-        List<String> names = ModelStore.importedModels(this);
+        List<String> imported = ModelStore.importedModels(this);
+        if (order == null || !new HashSet<>(order).equals(new HashSet<>(imported))) {
+            order = sorted(imported);
+        }
+        List<String> names = order;
         boolean importRow = ModelJobs.phase() != ModelJobs.NONE;
         findViewById(R.id.text_no_models).setVisibility(
                 names.isEmpty() && !importRow ? View.VISIBLE : View.GONE);
@@ -513,6 +521,27 @@ public class MainActivity extends AppCompatActivity {
         }
         if (importRow) addImportRow();
         for (ModelJobs.Pick pick : ModelJobs.waitingImports()) addQueuedImportRow(pick);
+    }
+
+    /** Model file names in card order ({@link ModelTest#CARD_ORDER}) by their test results. */
+    private List<String> sorted(List<String> fileNames) {
+        List<String> references = clipReferences();
+        List<ModelTest.Rank> ranks = new ArrayList<>();
+        for (String fileName : fileNames) {
+            File file = new File(ModelStore.modelsDir(this), fileName);
+            ModelInfo info = ModelInfo.read(ModelInfo.file(file));
+            double percent = info != null ? accuracyPercent(info, references) : -1;
+            double score = Double.NaN;
+            if (percent >= 0 && !info.stopped && info.hasEnglish()) {
+                score = ModelTest.score(percent, info.runMs > 0
+                        ? (double) info.audioMs / info.runMs : 0, info.streaming, info.memKb);
+            }
+            ranks.add(new ModelTest.Rank(fileName, score, file.lastModified()));
+        }
+        ranks.sort(ModelTest.CARD_ORDER);
+        List<String> out = new ArrayList<>();
+        for (ModelTest.Rank rank : ranks) out.add(rank.name);
+        return out;
     }
 
     /**
@@ -803,11 +832,7 @@ public class MainActivity extends AppCompatActivity {
         setInfo(kind, R.string.model_kind_label, type);
 
         List<String> references = clipReferences();
-        // A test of other audio than the test clip stored its accuracy. A result
-        // of an earlier test clip, of another length, is not rated.
-        double percent = !info.audio.isEmpty() ? info.accuracy
-                : info.audioMs == ModelTest.TEST_CLIP_MS
-                        ? ModelTest.clipsPercent(references, info.text) : -1;
+        double percent = accuracyPercent(info, references);
         int[] levels = ModelTest.lineLevels(info, ModelTest.words(ModelTest.references(info,
                 references, Arrays.asList(Recording.sentences(this)))), percent, totalMem);
         setInfo(speed, R.string.model_speed_label, levels[0] < 0 ? null
@@ -828,6 +853,17 @@ public class MainActivity extends AppCompatActivity {
             setInfo(ram, R.string.model_memory_label, colored(ModelTest.ramText(info.memKb,
                     rating(R.array.rating_memory, levels[2])), levels[2]));
         }
+    }
+
+    /**
+     * The accuracy in percent of test result {@code info}, -1 when none. A
+     * test of other audio than the test clip stored its accuracy. A result of
+     * an earlier test clip, of another length, is not rated.
+     */
+    private static double accuracyPercent(ModelInfo info, List<String> references) {
+        return !info.audio.isEmpty() ? info.accuracy
+                : info.audioMs == ModelTest.TEST_CLIP_MS
+                        ? ModelTest.clipsPercent(references, info.text) : -1;
     }
 
     /** The RAM line with the estimate from the size of model {@code file} ({@link ModelTest#estimatedMemKb}). */

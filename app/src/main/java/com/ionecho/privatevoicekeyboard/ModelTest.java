@@ -1,6 +1,7 @@
 package com.ionecho.privatevoicekeyboard;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -58,6 +59,19 @@ final class ModelTest {
      * SIZE_LIMITS); more is Too big.
      */
     static final int[] MEMORY_LIMITS = {5, 10, 15, 30};
+
+    /**
+     * The sort score of the model cards, as the score of fit.js (liveScore):
+     * SCORE_W_ACC * the accuracy from SCORE_ACC_MIN (0) to 100 percent (1),
+     * plus SCORE_W_SPEED * the speed on a log scale from the Slow limit (0)
+     * to the Very fast limit (1) of its type, plus SCORE_W_RAM * the memory
+     * from SCORE_RAM_MB MB (0) to none (1).
+     */
+    private static final double SCORE_W_ACC = 0.6;
+    private static final double SCORE_W_SPEED = 0.3;
+    private static final double SCORE_W_RAM = 0.1;
+    private static final double SCORE_ACC_MIN = 90;
+    private static final double SCORE_RAM_MB = 1500;
 
     private ModelTest() {}
 
@@ -311,6 +325,51 @@ final class ModelTest {
         return tenths >= 3 * medium ? 0 : 2 * tenths >= 3 * medium ? 1
                 : tenths >= medium ? 2 : tenths >= slow ? 3 : 4;
     }
+
+    /**
+     * The sort score of a model card, 0 to 1 (see SCORE_W_ACC): from the
+     * accuracy {@code percent}, the speed {@code times} (audio time / run
+     * time) and the memory {@code memKb}. Each part is clamped to 0..1; an
+     * unknown value (0 or below) gives 0.
+     */
+    static double score(double percent, double times, boolean streaming, long memKb) {
+        double acc = percent > 0 ? clamp01((percent - SCORE_ACC_MIN) / (100 - SCORE_ACC_MIN)) : 0;
+        double slow = (streaming ? STREAMING_SLOW : BATCH_SLOW) / 10.0;
+        double top = 3 * (streaming ? STREAMING_MEDIUM : BATCH_MEDIUM) / 10.0;
+        double speed = times > 0 ? clamp01(Math.log(times / slow) / Math.log(top / slow)) : 0;
+        double ram = memKb > 0 ? clamp01(1 - memKb / 1024.0 / SCORE_RAM_MB) : 0;
+        return SCORE_W_ACC * acc + SCORE_W_SPEED * speed + SCORE_W_RAM * ram;
+    }
+
+    private static double clamp01(double v) {
+        return Math.min(1, Math.max(0, v));
+    }
+
+    /** A model card to sort: its score, NaN without a measured accuracy, and its import time. */
+    static final class Rank {
+        final String name;
+        final double score;
+        final long added;
+
+        Rank(String name, double score, long added) {
+            this.name = name;
+            this.score = score;
+            this.added = added;
+        }
+    }
+
+    /**
+     * The order of the model cards: the higher score first; the ones without
+     * a score last; else the earlier import, then the name.
+     */
+    static final Comparator<Rank> CARD_ORDER = (a, b) -> {
+        boolean na = Double.isNaN(a.score);
+        boolean nb = Double.isNaN(b.score);
+        if (na != nb) return na ? 1 : -1;
+        if (!na && a.score != b.score) return Double.compare(b.score, a.score);
+        if (a.added != b.added) return Long.compare(a.added, b.added);
+        return a.name.compareTo(b.name);
+    };
 
     /**
      * The value of the Speed line of an estimated speed {@code times}, as
