@@ -698,6 +698,9 @@ public class MainActivity extends AppCompatActivity {
         // Test, or Re-test with a result: hidden while a test of the model runs or waits.
         Button test = row.findViewById(R.id.btn_model_test);
         test.setText(info == null ? R.string.model_test : R.string.model_retest);
+        // A new text of a laid out button of fixed height only redraws it; the
+        // column must measure it again to take the width of the new text.
+        test.requestLayout();
         test.setVisibility(ModelJobs.run(file.getPath()) == null
                 && !ModelJobs.waits(file.getPath()) ? View.VISIBLE : View.INVISIBLE);
         test.setOnClickListener(v -> ModelJobs.retest(file));
