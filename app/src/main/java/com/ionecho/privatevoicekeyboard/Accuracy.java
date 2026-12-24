@@ -37,7 +37,10 @@ import java.util.regex.Pattern;
  * Last, a run of steps of the alignment that pairs a reference text and a
  * hypothesis text of {@link CreditOverrides} as written gets its credit, and
  * else a time whose "am" or "pm" is written "aM", "a.M." or spaced "a m" (in
- * any case) gets none.
+ * any case) gets none. The spoken words, written forms, "am" and "pm",
+ * contractions and credits are English: for another language (the
+ * {@code language} of a call, a code such as "de") only the as-written and
+ * punctuation tiers and the character edit distance count.
  */
 final class Accuracy {
 
@@ -120,7 +123,7 @@ final class Accuracy {
         final int start;
         final int end;
 
-        Token(String written, int start, int end) {
+        Token(String written, int start, int end, boolean english) {
             this.written = written;
             this.start = start;
             this.end = end;
@@ -140,7 +143,7 @@ final class Accuracy {
                 type = t;
             }
             plain = p.toString();
-            spoken = spoken(written);
+            spoken = english ? spoken(written) : Collections.emptyList();
             letters = LETTERS.matcher(exact).matches();
         }
     }
@@ -187,9 +190,9 @@ final class Accuracy {
 
     private Accuracy() {}
 
-    /** The accuracy in percent of one transcript: {@link #percent(List)} of one clip. */
-    static double percent(String reference, String hypothesis) {
-        return percent(Collections.singletonList(new String[] {reference, hypothesis}));
+    /** The accuracy in percent of one transcript: {@link #percent(String, List)} of one clip. */
+    static double percent(String language, String reference, String hypothesis) {
+        return percent(language, Collections.singletonList(new String[] {reference, hypothesis}));
     }
 
     /**
@@ -198,11 +201,11 @@ final class Accuracy {
      * words)), with cost and words summed over all clips; -1 when the
      * references have no words.
      */
-    static double percent(List<String[]> clips) {
+    static double percent(String language, List<String[]> clips) {
         double cost = 0;
         int words = 0;
         for (String[] clip : clips) {
-            for (Op op : ops(clip[0], clip[1])) {
+            for (Op op : ops(language, clip[0], clip[1])) {
                 cost += op.cost;
                 words += op.words;
             }
@@ -212,9 +215,9 @@ final class Accuracy {
     }
 
     /** The alignment cost of a transcript against its reference. */
-    static double cost(String reference, String hypothesis) {
+    static double cost(String language, String reference, String hypothesis) {
         double cost = 0;
-        for (Op op : ops(reference, hypothesis)) cost += op.cost;
+        for (Op op : ops(language, reference, hypothesis)) cost += op.cost;
         return cost;
     }
 
@@ -223,12 +226,13 @@ final class Accuracy {
      * reference, in text order; their costs sum to {@link #cost}, and their
      * words to {@link #words} of the reference.
      */
-    static List<Op> ops(String reference, String hypothesis) {
-        List<Token> ref = reference(reference);
-        List<Token> hyp = tokens(hypothesis);
+    static List<Op> ops(String language, String reference, String hypothesis) {
+        boolean english = english(language);
+        List<Token> ref = reference(reference, english);
+        List<Token> hyp = tokens(hypothesis, english);
         int[][] step = new int[ref.size() + 1][hyp.size() + 1];
         double[][] stepCost = new double[ref.size() + 1][hyp.size() + 1];
-        table(ref, hyp, step, stepCost);
+        table(ref, hyp, step, stepCost, english);
         List<Op> steps = new ArrayList<>();
         List<int[]> at = new ArrayList<>(); // the first reference and hypothesis token of each
         int i = ref.size();
@@ -249,7 +253,7 @@ final class Accuracy {
         List<Op> out = new ArrayList<>();
         for (int a = 0; a < steps.size(); ) {
             int[] from = at.get(a);
-            int b = Math.min(steps.size(), a + 2 * SPAN);
+            int b = english ? Math.min(steps.size(), a + 2 * SPAN) : a;
             double credit = -1;
             for (; b > a; b--) {
                 int[] to = at.get(b);
@@ -264,7 +268,7 @@ final class Accuracy {
             }
             if (credit < 0) {
                 Op s = steps.get(a++);
-                if (miswrittenAmPm(ref, from[0], s) && !out.isEmpty()
+                if (english && miswrittenAmPm(ref, from[0], s) && !out.isEmpty()
                         && out.get(out.size() - 1).words > 0) {
                     // No credit for the whole time, its number too.
                     Op time = out.remove(out.size() - 1);
@@ -295,9 +299,14 @@ final class Accuracy {
                 && MISWRITTEN_AM_PM.matcher(s.hyp).matches();
     }
 
+    /** Whether {@code language} is English, the language of the spoken-word tier. */
+    private static boolean english(String language) {
+        return Languages.primary(language).equals(Languages.ENGLISH);
+    }
+
     /** A text as {@link CreditOverrides} matches it ({@link #text}). */
     static String span(String text) {
-        List<Token> t = tokens(text);
+        List<Token> t = tokens(text, true);
         return text(text, t, 0, t.size());
     }
 
@@ -327,14 +336,14 @@ final class Accuracy {
     }
 
     /** The number of words in a reference text, counted as {@link #percent} counts them. */
-    static int words(String text) {
-        return reference(text).size();
+    static int words(String language, String text) {
+        return reference(text, english(language)).size();
     }
 
     /** The tokens of a text as written (lowercased, without end punctuation). */
     static List<String> normalize(String text) {
         List<String> out = new ArrayList<>();
-        for (Token t : tokens(text)) out.add(t.exact);
+        for (Token t : tokens(text, true)) out.add(t.exact);
         return out;
     }
 
@@ -346,7 +355,7 @@ final class Accuracy {
      * reference tokens as one; and {@code stepCost} its cost.
      */
     private static double[][] table(List<Token> ref, List<Token> hyp, int[][] step,
-            double[][] stepCost) {
+            double[][] stepCost, boolean english) {
         Span[][] r = spans(ref);
         Span[][] h = spans(hyp);
         double[][] d = new double[ref.size() + 1][hyp.size() + 1];
@@ -367,7 +376,7 @@ final class Accuracy {
                 int last = delete ? DELETE : INSERT;
                 double lastCost = 1;
                 for (int n = 1; n <= Math.min(SPAN, j); n++) {
-                    double c = match(r[i - 1][0], h[j - n][n - 1], 1);
+                    double c = match(r[i - 1][0], h[j - n][n - 1], 1, english);
                     if (d[i - 1][j - n] + c < best) {
                         best = d[i - 1][j - n] + c;
                         last = n;
@@ -375,7 +384,7 @@ final class Accuracy {
                     }
                 }
                 for (int m = 2; m <= Math.min(SPAN, i); m++) {
-                    double c = match(h[j - 1][0], r[i - m][m - 1], m);
+                    double c = match(h[j - 1][0], r[i - m][m - 1], m, english);
                     if (d[i - m][j - 1] + c < best) {
                         best = d[i - m][j - 1] + c;
                         last = -m;
@@ -397,10 +406,11 @@ final class Accuracy {
      * hypothesis token with digits or symbols for reference words that say
      * it costs 0.
      */
-    private static double match(Span one, Span many, int words) {
+    private static double match(Span one, Span many, int words, boolean english) {
         if (many.exact != null) { // one token each: one is the reference
             if (one.exact.equals(many.exact)) return 0;
             if (one.plain.equals(many.plain)) {
+                if (!english) return 0.25;
                 if (CONTRACTION.matcher(one.exact).matches() && many.exact.indexOf('\'') < 0) {
                     return 1; // "dont" for "don't"
                 }
@@ -412,7 +422,7 @@ final class Accuracy {
         BitSet cuts = (BitSet) many.breaks.clone();
         cuts.andNot(one.breaks);
         // "p m" for "pm" too, so a time with it is found (miswrittenAmPm).
-        boolean amPm = one.plain.equals("am") || one.plain.equals("pm");
+        boolean amPm = english && (one.plain.equals("am") || one.plain.equals("pm"));
         if ((cuts.isEmpty() || amPm) && one.plain.equals(many.plain)) return 0.25 * words;
         if (meet(one.spoken, many.spoken)) return words > 1 && !one.letters ? 0 : 0.5 * words;
         return Double.POSITIVE_INFINITY;
@@ -505,7 +515,7 @@ final class Accuracy {
     }
 
     /** The tokens of a text; "9am" is "9" and "am". */
-    private static List<Token> tokens(String text) {
+    private static List<Token> tokens(String text, boolean english) {
         List<Token> out = new ArrayList<>();
         if (text == null) return out;
         Matcher words = WORD.matcher(text.replace('\u2019', '\''));
@@ -519,12 +529,12 @@ final class Accuracy {
                 // The trimmed start is all punctuation, so w is first found where it is.
                 int start = words.start() + parts.start() + part.indexOf(w);
                 Matcher m = AM_PM.matcher(w.toLowerCase(Locale.ROOT));
-                if (m.matches()) {
-                    out.add(new Token(m.group(1), start, start + m.end(1)));
-                    out.add(new Token(m.group(2), start + m.start(2), start + m.end(2)));
+                if (english && m.matches()) {
+                    out.add(new Token(m.group(1), start, start + m.end(1), true));
+                    out.add(new Token(m.group(2), start + m.start(2), start + m.end(2), true));
                     continue;
                 }
-                Token t = new Token(w, start, start + w.length());
+                Token t = new Token(w, start, start + w.length(), english);
                 if (!t.plain.isEmpty()) out.add(t);
             }
         }
@@ -536,8 +546,9 @@ final class Accuracy {
      * money and an ordinal, and a spaced "a m" or "p m" after a number, as
      * one token of their written form.
      */
-    private static List<Token> reference(String text) {
-        List<Token> in = tokens(text);
+    private static List<Token> reference(String text, boolean english) {
+        List<Token> in = tokens(text, english);
+        if (!english) return in;
         List<Token> out = new ArrayList<>();
         int[] end = new int[1];
         for (int i = 0; i < in.size(); ) {
@@ -545,7 +556,7 @@ final class Accuracy {
             if (w == null) {
                 out.add(in.get(i++));
             } else {
-                out.add(new Token(w, in.get(i).start, in.get(end[0] - 1).end));
+                out.add(new Token(w, in.get(i).start, in.get(end[0] - 1).end, true));
                 i = end[0];
             }
         }

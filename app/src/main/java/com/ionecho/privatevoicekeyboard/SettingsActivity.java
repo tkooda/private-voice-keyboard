@@ -310,7 +310,8 @@ public class SettingsActivity extends AppCompatActivity {
         View files = getLayoutInflater().inflate(R.layout.recording_file_buttons, line, false);
         line.addView(files, line.indexOfChild(edit));
         View export = files.findViewById(R.id.btn_export);
-        export.setOnClickListener(v -> exportLauncher.launch(Recording.exportName()));
+        export.setOnClickListener(v -> exportLauncher.launch(
+                Recording.exportName(Recording.scriptId(this))));
         files.findViewById(R.id.btn_import).setOnClickListener(v -> importLauncher.launch(
                 new String[] {"audio/wav", "audio/x-wav", "audio/*"}));
         refreshers.add(() -> {
@@ -329,11 +330,12 @@ public class SettingsActivity extends AppCompatActivity {
             new ActivityResultContracts.CreateDocument("audio/wav"), uri -> {
                 if (uri == null) return;
                 Context app = getApplicationContext();
+                String script = Recording.scriptId(this);
                 new Thread(() -> {
                     int message = R.string.recording_exported;
                     try (OutputStream out = app.getContentResolver().openOutputStream(uri)) {
                         if (out == null) throw new IOException("no stream");
-                        out.write(Recording.exportWav(Recording.pcmAll(app)));
+                        out.write(Recording.exportWav(script, Recording.pcmAll(app)));
                     } catch (IOException | RuntimeException e) {
                         Log.w(TAG, "Export failed", e);
                         message = R.string.recording_file_error;
@@ -349,13 +351,14 @@ public class SettingsActivity extends AppCompatActivity {
                 if (uri == null) return;
                 Context app = getApplicationContext();
                 int count = Recording.sentences(this).length;
+                String script = Recording.scriptId(this);
                 new Thread(() -> {
                     int message;
                     List<byte[]> pcm = null;
                     try (InputStream in = app.getContentResolver().openInputStream(uri)) {
                         if (in == null) throw new IOException("no stream");
                         pcm = Recording.importWav(Recording.readAll(in, Recording.MAX_IMPORT),
-                                count);
+                                script, count);
                         message = 0;
                     } catch (Recording.BadFile e) {
                         message = e.message;

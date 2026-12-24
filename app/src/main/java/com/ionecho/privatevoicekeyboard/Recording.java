@@ -1,6 +1,8 @@
 package com.ionecho.privatevoicekeyboard;
 
 import android.content.Context;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -13,18 +15,24 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
  * The user's own recording of the test script (R.array.recording_script),
  * the "My recording" test audio: one 16 kHz mono 16-bit PCM WAV per sentence,
- * s1.wav to s9.wav in filesDir/recording. Sentences are numbered from 0 in
- * this class.
+ * s1.wav to s9.wav in filesDir/recording (the English script) or
+ * filesDir/recording-ID (the script ID, "de-1"). Each language of
+ * {@link #LANGUAGES} has its own script and id (R.string.recording_script_id);
+ * the script is of the Spoken language, else (Auto or a language without a
+ * script) of the app language. Sentences are numbered from 0 in this class.
  */
 final class Recording {
 
-    /** The id of the script: the start of the {@link #fingerprint} of a recording. */
-    static final String SCRIPT_ID = "en-1";
+    /** The id of the English script, the one in {@link #DIR}. */
+    static final String ENGLISH_SCRIPT = "en-1";
+    /** The languages with a script (values-XX/recording_script.xml). */
+    static final List<String> LANGUAGES = Arrays.asList("en", "de", "es", "fr", "it", "pt", "ru");
     /** The directory in filesDir. */
     static final String DIR = "recording";
     /** The setting file of the test audio; {@link #MINE} selects the recording. */
@@ -38,7 +46,51 @@ final class Recording {
 
     /** The sentences of the script. */
     static String[] sentences(Context ctx) {
-        return ctx.getResources().getStringArray(R.array.recording_script);
+        return resources(ctx, scriptLanguage(ctx)).getStringArray(R.array.recording_script);
+    }
+
+    /**
+     * The id of the script ("de-1"): the start of the {@link #fingerprint}
+     * of a recording.
+     */
+    static String scriptId(Context ctx) {
+        return resources(ctx, scriptLanguage(ctx)).getString(R.string.recording_script_id);
+    }
+
+    /** The sentences of the script of {@code id}, a script id or a fingerprint. */
+    static String[] sentences(Context ctx, String id) {
+        return resources(ctx, language(id)).getStringArray(R.array.recording_script);
+    }
+
+    /**
+     * The language of a script id or a fingerprint: "de" for "de-1/9f0c...";
+     * English for none ("", the test clip).
+     */
+    static String language(String id) {
+        int dash = id.indexOf('-');
+        return dash > 0 ? id.substring(0, dash) : Languages.ENGLISH;
+    }
+
+    /**
+     * The language of the script: the Spoken language when it has one, else
+     * "" for the app language.
+     */
+    private static String scriptLanguage(Context ctx) {
+        String spoken = Languages.primary(
+                ModelStore.readConfig(ctx, SettingsActivity.LANGUAGE_FILE));
+        return LANGUAGES.contains(spoken) ? spoken : "";
+    }
+
+    /** The resources with the script of {@code language}; "" for the app language. */
+    private static Resources resources(Context ctx, String language) {
+        Resources res = ctx.getResources();
+        if (language.isEmpty()
+                || language.equals(language(res.getString(R.string.recording_script_id)))) {
+            return res;
+        }
+        Configuration config = new Configuration(res.getConfiguration());
+        config.setLocale(Locale.forLanguageTag(language));
+        return ctx.createConfigurationContext(config).getResources();
     }
 
     /** Whether "My recording" is the test audio. */
@@ -46,8 +98,10 @@ final class Recording {
         return MINE.equals(ModelStore.readConfig(ctx, SOURCE_FILE));
     }
 
+    /** The directory of the recording of the script. */
     static File dir(Context ctx) {
-        return new File(ctx.getFilesDir(), DIR);
+        String id = scriptId(ctx);
+        return new File(ctx.getFilesDir(), ENGLISH_SCRIPT.equals(id) ? DIR : DIR + "-" + id);
     }
 
     /** The file of sentence {@code i}. */
@@ -154,31 +208,32 @@ final class Recording {
      * test clip, else the {@link #fingerprint} of the recorded sentences.
      */
     static String testAudio(Context ctx) {
-        return fingerprint(selected(ctx) ? clips(ctx) : new ArrayList<>());
+        return fingerprint(scriptId(ctx), selected(ctx) ? clips(ctx) : new ArrayList<>());
     }
 
     /**
-     * The fingerprint of the recorded sentences {@code clips}: their file
-     * names, sizes and times ({@link #fingerprint(String)}); "" for none.
+     * The fingerprint of the recorded sentences {@code clips} of the script
+     * {@code script}: their file names, sizes and times
+     * ({@link #fingerprint(String, String)}); "" for none.
      */
-    static String fingerprint(List<Clip> clips) {
+    static String fingerprint(String script, List<Clip> clips) {
         if (clips.isEmpty()) return "";
         StringBuilder parts = new StringBuilder();
         for (Clip c : clips) {
             parts.append(c.file.getName()).append(':').append(c.file.length()).append(':')
                     .append(c.file.lastModified()).append(';');
         }
-        return fingerprint(parts.toString());
+        return fingerprint(script, parts.toString());
     }
 
-    /** {@link #SCRIPT_ID}, "/" and the 64-bit FNV-1a hash of {@code parts} in hex: "en-1/9f0c...". */
-    static String fingerprint(String parts) {
+    /** The script id {@code script}, "/" and the 64-bit FNV-1a hash of {@code parts} in hex: "en-1/9f0c...". */
+    static String fingerprint(String script, String parts) {
         long hash = 0xcbf29ce484222325L;
         for (byte b : parts.getBytes(StandardCharsets.UTF_8)) {
             hash ^= b & 0xff;
             hash *= 0x100000001b3L;
         }
-        return SCRIPT_ID + "/" + Long.toHexString(hash);
+        return script + "/" + Long.toHexString(hash);
     }
 
     /** Writes 16 kHz mono 16-bit {@code pcm} (little-endian) as a WAV file. */
@@ -270,8 +325,6 @@ final class Recording {
 
     // --- Export and import --------------------------------------------------
 
-    /** The language of the script. */
-    static final String LANG = "en";
     /** The silence between the sentences of an export, in samples (0.5 s). */
     static final int GAP = RATE / 2;
     /** The largest file Import reads. */
@@ -279,9 +332,9 @@ final class Recording {
     /** The id of the chunk with the script id and the sentence offsets. */
     private static final String INFO_CHUNK = "pvkr";
 
-    /** "my-recording-en-1.wav". */
-    static String exportName() {
-        return "my-recording-" + SCRIPT_ID + ".wav";
+    /** "my-recording-en-1.wav" for the script "en-1". */
+    static String exportName(String script) {
+        return "my-recording-" + script + ".wav";
     }
 
     /** The PCM bytes of all sentences, in order. */
@@ -302,10 +355,10 @@ final class Recording {
      * order with {@link #GAP} of silence between: a "cue " chunk with a cue
      * point at the start of each sentence, a "LIST" "adtl" chunk with a
      * "labl" of the sentence number for each cue, and a "pvkr" chunk of
-     * ASCII key=value lines: script, lang, count, and sN.start and
-     * sN.length of each sentence in samples.
+     * ASCII key=value lines: script (the id {@code script}), lang, count,
+     * and sN.start and sN.length of each sentence in samples.
      */
-    static byte[] exportWav(List<byte[]> pcm) {
+    static byte[] exportWav(String script, List<byte[]> pcm) {
         int n = pcm.size();
         int[] start = new int[n];
         int[] length = new int[n];
@@ -328,8 +381,8 @@ final class Recording {
         adtl.write('t');
         adtl.write('l');
         StringBuilder info = new StringBuilder();
-        info.append("script=").append(SCRIPT_ID).append('\n')
-                .append("lang=").append(LANG).append('\n')
+        info.append("script=").append(script).append('\n')
+                .append("lang=").append(language(script)).append('\n')
                 .append("count=").append(n).append('\n');
         for (int i = 0; i < n; i++) {
             int at = 4 + 24 * i;
@@ -372,12 +425,13 @@ final class Recording {
     }
 
     /**
-     * The sentences of a file of {@link #exportWav}, checked to be of this
-     * script with {@code count} sentences, 16 kHz mono 16-bit. The offsets
+     * The sentences of a file of {@link #exportWav}, checked to be of the
+     * script {@code script} with {@code count} sentences, 16 kHz mono 16-bit;
+     * a file of another script is refused. The offsets
      * come from the "pvkr" chunk, else from the cue points (each sentence
      * then ends {@link #GAP} before the next cue, the last at the end).
      */
-    static List<byte[]> importWav(byte[] bytes, int count) throws BadFile {
+    static List<byte[]> importWav(byte[] bytes, String script, int count) throws BadFile {
         if (bytes.length < 12 || !isAscii(bytes, 0, "RIFF") || !isAscii(bytes, 8, "WAVE")) {
             throw new BadFile(R.string.recording_import_not_mine);
         }
@@ -404,7 +458,7 @@ final class Recording {
                 if (eq > 0) map.put(line.substring(0, eq).trim(), line.substring(eq + 1).trim());
             }
             if (!map.containsKey("script")) throw new BadFile(R.string.recording_import_not_mine);
-            if (!SCRIPT_ID.equals(map.get("script"))
+            if (!script.equals(map.get("script"))
                     || !String.valueOf(count).equals(map.get("count"))) {
                 throw new BadFile(R.string.recording_import_other_script);
             }
@@ -445,7 +499,7 @@ final class Recording {
      */
     static List<float[]> clipSamples(byte[] wav) throws BadFile {
         List<float[]> clips = new ArrayList<>();
-        for (byte[] pcm : importWav(wav, cueCount(wav))) {
+        for (byte[] pcm : importWav(wav, ENGLISH_SCRIPT, cueCount(wav))) {
             clips.add(samples(pcm, 0, pcm.length / 2));
         }
         return clips;

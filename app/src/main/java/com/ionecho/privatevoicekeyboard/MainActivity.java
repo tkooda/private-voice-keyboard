@@ -719,6 +719,7 @@ public class MainActivity extends AppCompatActivity {
         new Thread(() -> {
             List<String> clips = clipReferences(app);
             List<String> script = Arrays.asList(Recording.sentences(app));
+            String scriptId = Recording.scriptId(app);
             Map<String, Result> scored = new HashMap<>();
             for (File file : files) {
                 File infoFile = ModelInfo.file(file);
@@ -726,9 +727,14 @@ public class MainActivity extends AppCompatActivity {
                 long modified = infoFile.lastModified();
                 long length = infoFile.length();
                 ModelInfo info = ModelInfo.read(infoFile);
+                // A recording of another script has the words of that script.
+                List<String> own = info == null || info.audio.isEmpty()
+                        || info.audio.startsWith(scriptId + "/") ? script
+                        : Arrays.asList(Recording.sentences(app, info.audio));
                 scored.put(file.getPath(), new Result(modified, length, audio, info,
                         info != null ? accuracyPercent(info, clips) : -1, info != null
-                                ? ModelTest.words(ModelTest.references(info, clips, script)) : 0));
+                                ? ModelTest.words(Recording.language(info.audio),
+                                        ModelTest.references(info, clips, own)) : 0));
             }
             new Handler(Looper.getMainLooper()).post(() -> {
                 results.putAll(scored);
@@ -1149,7 +1155,8 @@ public class MainActivity extends AppCompatActivity {
                 for (int i = 0; i < references.size(); i++) {
                     headings.add(app.getString(R.string.model_errors_clip, i + 1));
                 }
-            } else if (info.audio.equals(Recording.fingerprint(Recording.clips(app)))) {
+            } else if (info.audio.equals(
+                    Recording.fingerprint(Recording.scriptId(app), Recording.clips(app)))) {
                 String[] script = Recording.sentences(app);
                 for (int i = 0; i < script.length; i++) {
                     if (!Recording.has(app, i)) continue;
@@ -1161,7 +1168,8 @@ public class MainActivity extends AppCompatActivity {
             }
             String text;
             if (references != null) {
-                text = ModelTest.errorsText(references, info.text, headings,
+                text = ModelTest.errorsText(Recording.language(info.audio), references,
+                        info.text, headings,
                         app.getString(R.string.model_errors_missing),
                         app.getString(R.string.model_errors_extra),
                         app.getString(R.string.model_errors_none));
@@ -1203,7 +1211,7 @@ public class MainActivity extends AppCompatActivity {
     private static double accuracyPercent(ModelInfo info, List<String> references) {
         return !info.audio.isEmpty() ? info.accuracy
                 : info.audioMs == ModelTest.TEST_CLIP_MS
-                        ? ModelTest.clipsPercent(references, info.text) : -1;
+                        ? ModelTest.clipsPercent(Languages.ENGLISH, references, info.text) : -1;
     }
 
     /** The RAM line with the estimate from the size of model {@code file} ({@link ModelTest#estimatedMemKb}). */

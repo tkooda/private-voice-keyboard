@@ -81,6 +81,8 @@ final class ModelJobs {
     private static ModelTester tester;
     /** The reference texts of the clips of the running test; null: the test clip; onTestResult reads them on its thread. */
     private static volatile List<String> references;
+    /** The language of {@link #references}, set before them. */
+    private static volatile String language = Languages.ENGLISH;
     /** The test audio of the running test ({@link Recording#fingerprint}); "" for the test clip. */
     private static String audio = "";
     /** Whether something slowed the run of the running test ({@link #slowedNow}). */
@@ -749,8 +751,10 @@ final class ModelJobs {
     private static void startTest(File model) {
         List<Recording.Clip> clips = Recording.selected(app)
                 ? Recording.clips(app) : new ArrayList<>();
+        String script = Recording.scriptId(app);
         List<File> files = null;
         long audioMs = ModelTest.TEST_CLIP_MS;
+        language = Recording.language(script);
         references = null;
         if (!clips.isEmpty()) {
             files = new ArrayList<>();
@@ -761,7 +765,7 @@ final class ModelJobs {
             }
             audioMs = Recording.audioMs(clips);
         }
-        audio = Recording.fingerprint(clips);
+        audio = Recording.fingerprint(script, clips);
         disturbed = false;
         runCpuMs = -1;
         // The countdown expects the measured speed, else the estimate of the card.
@@ -803,9 +807,10 @@ final class ModelJobs {
         // references were set before this test started; a result of another
         // test is dropped by testDone.
         List<String> refs = references;
+        String lang = language;
         ModelInfo parsed = refs != null && (error == null || error.isEmpty())
                 ? ModelInfo.parse(info) : null;
-        double percent = parsed != null ? ModelTest.clipsPercent(refs, parsed.text) : -1;
+        double percent = parsed != null ? ModelTest.clipsPercent(lang, refs, parsed.text) : -1;
         long cpuStart = runCpuMs;
         long cpuMs = cpuStart >= 0 ? Process.getElapsedCpuTime() - cpuStart : -1;
         MAIN.post(() -> testDone(path, info, error, reason, type, percent, cpuMs));

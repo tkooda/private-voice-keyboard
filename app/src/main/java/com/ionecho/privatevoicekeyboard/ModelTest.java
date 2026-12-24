@@ -452,10 +452,10 @@ final class ModelTest {
         return info == null || failed || info.disturbed || !ModelInfo.onAudio(info, audio);
     }
 
-    /** The number of words of the texts {@code texts}, counted by Accuracy.words. */
-    static int words(List<String> texts) {
+    /** The number of words of the texts {@code texts} in {@code language}, counted by Accuracy.words. */
+    static int words(String language, List<String> texts) {
         int words = 0;
-        for (String text : texts) words += Accuracy.words(text);
+        for (String text : texts) words += Accuracy.words(language, text);
         return words;
     }
 
@@ -469,12 +469,13 @@ final class ModelTest {
     }
 
     /**
-     * The accuracy in percent ({@link Accuracy#percent(List)}) of a test of
-     * several clips: {@code text} holds their transcripts separated by tabs,
-     * in the order of {@code references}; a missing one is empty.
+     * The accuracy in percent ({@link Accuracy#percent(String, List)}) of a
+     * test of several clips in {@code language}: {@code text} holds their
+     * transcripts separated by tabs, in the order of {@code references}; a
+     * missing one is empty.
      */
-    static double clipsPercent(List<String> references, String text) {
-        return Accuracy.percent(clips(references, text));
+    static double clipsPercent(String language, List<String> references, String text) {
+        return Accuracy.percent(language, clips(references, text));
     }
 
     /** The {reference, transcript} pairs of a test of several clips, as {@link #clipsPercent} pairs them. */
@@ -496,13 +497,13 @@ final class ModelTest {
      * one. Clips are separated by an empty line; {@code none} when no clip
      * has errors.
      */
-    static String errorsText(List<String> references, String text, List<String> headings,
-            String missing, String extra, String none) {
+    static String errorsText(String language, List<String> references, String text,
+            List<String> headings, String missing, String extra, String none) {
         List<String[]> clips = clips(references, text);
         StringBuilder out = new StringBuilder();
         for (int i = 0; i < clips.size(); i++) {
             StringBuilder lines = new StringBuilder();
-            for (Accuracy.Op op : Accuracy.ops(clips.get(i)[0], clips.get(i)[1])) {
+            for (Accuracy.Op op : Accuracy.ops(language, clips.get(i)[0], clips.get(i)[1])) {
                 if (op.cost <= 0) continue;
                 lines.append('\n').append(op.hyp.isEmpty() ? String.format(missing, op.ref)
                         : op.ref.isEmpty() ? String.format(extra, op.hyp)

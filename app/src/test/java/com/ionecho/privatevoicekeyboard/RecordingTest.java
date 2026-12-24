@@ -21,13 +21,38 @@ public class RecordingTest {
 
     /** The items of R.array.recording_script, read from the resource file. */
     private static List<String> script() throws Exception {
-        String xml = new String(Files.readAllBytes(
-                new File("src/main/res/values/recording_script.xml").toPath()),
+        return script("values");
+    }
+
+    /** The resource file of the script in the resource directory {@code values}. */
+    private static String xml(String values) throws Exception {
+        return new String(Files.readAllBytes(
+                new File("src/main/res/" + values + "/recording_script.xml").toPath()),
                 StandardCharsets.UTF_8);
+    }
+
+    /** The items of R.array.recording_script in {@code values}, unescaped. */
+    static List<String> script(String values) throws Exception {
         List<String> items = new ArrayList<>();
-        Matcher m = Pattern.compile("<item>(.*?)</item>").matcher(xml);
-        while (m.find()) items.add(m.group(1).replace("\\'", "'"));
+        Matcher m = Pattern.compile("<item>(.*?)</item>").matcher(xml(values));
+        while (m.find()) {
+            Matcher u = Pattern.compile("\\\\u([0-9a-fA-F]{4})").matcher(m.group(1));
+            StringBuffer item = new StringBuffer();
+            while (u.find()) {
+                u.appendReplacement(item, String.valueOf((char) Integer.parseInt(u.group(1), 16)));
+            }
+            u.appendTail(item);
+            items.add(item.toString().replace("\\'", "'"));
+        }
         return items;
+    }
+
+    /** R.string.recording_script_id in {@code values}. */
+    private static String scriptId(String values) throws Exception {
+        Matcher m = Pattern.compile("<string name=\"recording_script_id\">(.*?)</string>")
+                .matcher(xml(values));
+        assertTrue(values, m.find());
+        return m.group(1);
     }
 
     @Test
@@ -42,10 +67,31 @@ public class RecordingTest {
     }
 
     @Test
-    public void scriptIsEnglishOnly() {
-        for (String dir : new String[] {"de", "es", "fr", "it", "pt", "ru"}) {
-            assertFalse(new File("src/main/res/values-" + dir + "/recording_script.xml").exists());
+    public void eachLanguageHasAScriptOfNineSentences() throws Exception {
+        assertEquals(Recording.ENGLISH_SCRIPT, scriptId("values"));
+        assertEquals("en", Recording.LANGUAGES.get(0));
+        for (String lang : Recording.LANGUAGES.subList(1, Recording.LANGUAGES.size())) {
+            String values = "values-" + lang;
+            assertEquals(lang + "-1", scriptId(values));
+            assertEquals(lang, Recording.language(scriptId(values)));
+            List<String> items = script(values);
+            assertEquals(lang, 9, items.size());
+            for (String s : items) {
+                // Spanish questions and exclamations start with an inverted mark.
+                assertTrue(s, s.matches("[\\p{Lu}\u00bf\u00a1].*[.?!]"));
+                assertFalse(s, s.contains("\\"));
+            }
+            assertTrue(lang, items.get(7).contains("555-0148"));
+            assertTrue(lang, items.get(7).contains("example.com/rsvp"));
+            assertTrue(lang, items.get(7).contains("mike.chen@example.com"));
         }
+    }
+
+    @Test
+    public void languageOfAScriptIdOrFingerprint() {
+        assertEquals("de", Recording.language("de-1"));
+        assertEquals("pt", Recording.language("pt-1/9f0c"));
+        assertEquals("en", Recording.language(""));
     }
 
     @Test
@@ -128,12 +174,12 @@ public class RecordingTest {
 
     @Test
     public void exportName() {
-        assertEquals("my-recording-en-1.wav", Recording.exportName());
+        assertEquals("my-recording-en-1.wav", Recording.exportName("en-1"));
     }
 
     @Test
     public void exportLayout() throws Exception {
-        byte[] wav = Recording.exportWav(three());
+        byte[] wav = Recording.exportWav("en-1", three());
         assertEquals("RIFF", new String(wav, 0, 4, StandardCharsets.US_ASCII));
         assertEquals(wav.length - 8, int32(wav, 4));
         // The samples with 0.5 s of silence between.
@@ -179,18 +225,28 @@ public class RecordingTest {
     @Test
     public void importRoundTrip() throws Exception {
         List<byte[]> in = three();
-        List<byte[]> out = Recording.importWav(Recording.exportWav(in), 3);
+        List<byte[]> out = Recording.importWav(Recording.exportWav("en-1", in), "en-1", 3);
         assertEquals(3, out.size());
         for (int i = 0; i < 3; i++) assertArrayEquals(in.get(i), out.get(i));
     }
 
     @Test
+    public void importOfAnotherScriptIsRefused() throws Exception {
+        byte[] wav = Recording.exportWav("de-1", three());
+        int[] info = Recording.chunk(wav, "pvkr");
+        String text = new String(wav, info[0], info[1], StandardCharsets.US_ASCII);
+        assertTrue(text, text.startsWith("script=de-1\nlang=de\ncount=3\n"));
+        assertEquals(3, Recording.importWav(wav, "de-1", 3).size());
+        assertBad(wav, 3, R.string.recording_import_other_script);
+    }
+
+    @Test
     public void importFromCuesWithoutInfo() throws Exception {
-        byte[] wav = Recording.exportWav(three());
+        byte[] wav = Recording.exportWav("en-1", three());
         // Rename the info chunk: the cue points give the offsets.
         int[] info = Recording.chunk(wav, "pvkr");
         wav[info[0] - 8] = 'x';
-        List<byte[]> out = Recording.importWav(wav, 3);
+        List<byte[]> out = Recording.importWav(wav, "en-1", 3);
         for (int i = 0; i < 3; i++) assertArrayEquals(three().get(i), out.get(i));
         // Without cue points too: not a recording.
         int[] cue = Recording.chunk(wav, "cue ");
@@ -200,7 +256,7 @@ public class RecordingTest {
 
     private static void assertBad(byte[] wav, int count, int message) {
         try {
-            Recording.importWav(wav, count);
+            Recording.importWav(wav, "en-1", count);
             fail("imported");
         } catch (Recording.BadFile e) {
             assertEquals(message, e.message);
@@ -208,7 +264,7 @@ public class RecordingTest {
     }
 
     private static byte[] withInfo(String text) {
-        byte[] wav = Recording.exportWav(three());
+        byte[] wav = Recording.exportWav("en-1", three());
         int[] info = Recording.chunk(wav, "pvkr");
         byte[] head = Arrays.copyOf(wav, info[0] - 8);
         byte[] body = text.getBytes(StandardCharsets.US_ASCII);
@@ -224,7 +280,7 @@ public class RecordingTest {
 
     @Test
     public void importChecks() {
-        byte[] wav = Recording.exportWav(three());
+        byte[] wav = Recording.exportWav("en-1", three());
         // Another sentence count.
         assertBad(wav, 9, R.string.recording_import_other_script);
         // Another script.
@@ -258,22 +314,22 @@ public class RecordingTest {
 
     @Test
     public void fingerprintFollowsTheRecordedFiles() throws Exception {
-        assertEquals("", Recording.fingerprint(new ArrayList<>()));
+        assertEquals("", Recording.fingerprint("en-1", new ArrayList<>()));
         File dir = Files.createTempDirectory("rec").toFile();
         File s1 = new File(dir, "s1.wav");
         Files.write(s1.toPath(), new byte[100]);
         assertTrue(s1.setLastModified(1_000_000_000_000L));
         List<Recording.Clip> clips = Arrays.asList(new Recording.Clip("a", s1));
-        String before = Recording.fingerprint(clips);
-        assertTrue(before.startsWith(Recording.SCRIPT_ID + "/"));
-        assertEquals(before, Recording.fingerprint(clips));
+        String before = Recording.fingerprint("en-1", clips);
+        assertTrue(before.startsWith("en-1/"));
+        assertEquals(before, Recording.fingerprint("en-1", clips));
         // A sentence recorded again: another size or time.
         Files.write(s1.toPath(), new byte[200]);
         assertTrue(s1.setLastModified(1_000_000_000_000L));
-        assertFalse(before.equals(Recording.fingerprint(clips)));
-        String size = Recording.fingerprint(clips);
+        assertFalse(before.equals(Recording.fingerprint("en-1", clips)));
+        String size = Recording.fingerprint("en-1", clips);
         assertTrue(s1.setLastModified(1_000_000_001_000L));
-        assertFalse(size.equals(Recording.fingerprint(clips)));
-        assertFalse(Recording.fingerprint("a").equals(Recording.fingerprint("b")));
+        assertFalse(size.equals(Recording.fingerprint("en-1", clips)));
+        assertFalse(Recording.fingerprint("en-1", "a").equals(Recording.fingerprint("en-1", "b")));
     }
 }

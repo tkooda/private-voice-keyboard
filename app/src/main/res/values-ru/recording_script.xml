@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The script of "My recording" in Russian (Recording script id ru-1): the
+     English script (values/recording_script.xml) with the same test value
+     in each sentence, in local format. A changed script needs a new id. -->
+<resources>
+    <string name="recording_script_id">ru-1</string>
+    <string-array name="recording_script">
+        <item>Привет, Шивон, это Майк.</item>
+        <item>Подтверждаю: вторник, 14 марта 2027 года, в 9:30 на 2-м этаже, в 3,7 км после съезда 12.</item>
+        <item>Можешь принести проектор, два кабеля, лист регистрации и маркеры?</item>
+        <item>Команда д-ра Лопеса говорит, что они тоже придут, так что жди 120 человек, а в прошлом году было 1\u00A0250.</item>
+        <item>Их заказ из 15 пицц обошёлся в 342,50 $, примерно на 20 % меньше бюджета!</item>
+        <item>Сейчас 22 °C, так что жарко не будет.</item>
+        <item>Дверь запирается в 17:00, а её сигнализация сбрасывается за 3-5 минут.</item>
+        <item>Позвони по номеру 555-0148, прочитай PDF на example.com/rsvp или напиши на mike.chen@example.com.</item>
+        <item>Давай запланируем там получасовой созвон по итогам.</item>
+    </string-array>
+</resources>

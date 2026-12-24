@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The script of "My recording" in Italian (Recording script id it-1): the
+     English script (values/recording_script.xml) with the same test value
+     in each sentence, in local format. A changed script needs a new id. -->
+<resources>
+    <string name="recording_script_id">it-1</string>
+    <string-array name="recording_script">
+        <item>Ciao Siobhan, sono Mike.</item>
+        <item>Confermo martedì 14 marzo 2027, alle 9:30 al 2º piano, 3,7 km dopo l\'uscita 12.</item>
+        <item>Puoi portare il proiettore, due cavi, il foglio delle presenze e i pennarelli?</item>
+        <item>Il team del dott. Lopez dice che vengono anche loro, quindi aspettati 120 persone, contro le 1.250 dell\'anno scorso.</item>
+        <item>Il loro ordine di 15 pizze è costato 342,50 €, circa il 20% sotto il budget!</item>
+        <item>Ci sono 22 °C, quindi non farà troppo caldo.</item>
+        <item>La porta si chiude alle 17:00, e il suo allarme si resetta in 3-5 minuti.</item>
+        <item>Chiama il 555-0148, leggi il PDF su example.com/rsvp o scrivi a mike.chen@example.com.</item>
+        <item>Pianifichiamo lì un follow-up di mezz\'ora.</item>
+    </string-array>
+</resources>

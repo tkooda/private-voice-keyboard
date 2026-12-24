@@ -452,10 +452,10 @@ public class ModelTestTest {
     @Test
     public void clipsScoredTogether() {
         java.util.List<String> refs = java.util.Arrays.asList("one two", "three four");
-        assertEquals(100, ModelTest.clipsPercent(refs, "one two\tthree four"), 1e-9);
+        assertEquals(100, ModelTest.clipsPercent("en", refs, "one two\tthree four"), 1e-9);
         // A missing transcript counts as empty: half the words missed.
-        assertEquals(50, ModelTest.clipsPercent(refs, "one two"), 1e-9);
-        assertEquals(50, ModelTest.clipsPercent(refs, "\tthree four"), 1e-9);
+        assertEquals(50, ModelTest.clipsPercent("en", refs, "one two"), 1e-9);
+        assertEquals(50, ModelTest.clipsPercent("en", refs, "\tthree four"), 1e-9);
     }
 
     @Test
@@ -465,9 +465,9 @@ public class ModelTestTest {
         java.util.List<String> headings = java.util.Arrays.asList("Clip 1", "Clip 2", "Clip 3");
         assertEquals("Clip 1\n9:30 -> nine thirty (50%)\nmissing: the\n\n"
                         + "Clip 2\nAnthony -> Antony (86%)\nextra: um",
-                ModelTest.errorsText(refs, "at nine thirty end\tAntony Patch um\tone two",
+                ModelTest.errorsText("en", refs, "at nine thirty end\tAntony Patch um\tone two",
                         headings, "missing: %1$s", "extra: %1$s", "No errors."));
-        assertEquals("No errors.", ModelTest.errorsText(refs, "At 9:30 the end.\tAnthony"
+        assertEquals("No errors.", ModelTest.errorsText("en", refs, "At 9:30 the end.\tAnthony"
                 + " patch\tone, two", headings, "missing: %1$s", "extra: %1$s", "No errors."));
     }
 
@@ -501,7 +501,7 @@ public class ModelTestTest {
         long samples = 0;
         for (float[] clip : clips) samples += clip.length;
         assertEquals(ModelTest.TEST_CLIP_MS, samples * 1000 / Recording.RATE);
-        assertTrue(ModelTest.words(texts) > 0);
+        assertTrue(ModelTest.words("en", texts) > 0);
     }
 
     @Test
@@ -509,10 +509,10 @@ public class ModelTestTest {
         List<String> testClip = new ArrayList<>();
         List<String> script = Arrays.asList("one two", "three");
         ModelInfo mine = ModelInfo.parse("streaming=1\naudio_ms=10850\ndone_ms=10850"
-                + "\nrun_ms=1000\nstopped=0\naudio=" + Recording.SCRIPT_ID + "\naccuracy=90");
-        assertEquals(3, ModelTest.words(ModelTest.references(mine, testClip, script)));
+                + "\nrun_ms=1000\nstopped=0\naudio=" + Recording.ENGLISH_SCRIPT + "\naccuracy=90");
+        assertEquals(3, ModelTest.words("en", ModelTest.references(mine, testClip, script)));
         assertEquals(0, ModelTest.lineLevels(mine,
-                ModelTest.words(ModelTest.references(mine, testClip, script)), 90, 0)[0]);
+                ModelTest.words("en", ModelTest.references(mine, testClip, script)), 90, 0)[0]);
         ModelInfo clip = run(true, 1000, 10850, false);
         assertEquals(testClip, ModelTest.references(clip, testClip, script));
     }

@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The script of "My recording" (Recording.SCRIPT_ID "en-1"), one item per
-     sentence. English only: the test scores English. A changed script needs
-     a new Recording.SCRIPT_ID. -->
+<!-- The script of "My recording" (Recording script id en-1), one item per
+     sentence. Each values-XX has the script in its language, with its own
+     id. A changed script needs a new id. -->
 <resources>
-    <string-array name="recording_script" translatable="false">
+    <string name="recording_script_id">en-1</string>
+    <string-array name="recording_script">
         <item>Hi Siobhan, it\'s Mike.</item>
         <item>Confirming Tuesday, March 14th, 2027, at 9:30 a.m. on the 2nd floor, 3.7 miles past exit 12.</item>
         <item>Can you bring the projector, two cords, the sign-in sheet, and markers?</item>
         <item>Dr. Lopez\'s team says they\'re coming too, so expect 120 people, down from 1,250 last year.</item>
         <item>Their order of 15 pizzas came to $342.50, about 20% under budget!</item>
-        <item>It\'s 72\u00B0, so it won\'t get too warm.</item>
+        <item>It\'s 72°, so it won\'t get too warm.</item>
         <item>The door locks at 5 p.m., and its alarm resets in 3 to 5 minutes.</item>
         <item>Call 555-0148, read the PDF at example.com/rsvp, or email mike.chen@example.com.</item>
         <item>Let\'s plan a half-hour follow-up there.</item>

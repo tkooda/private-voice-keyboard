@@ -30,36 +30,36 @@ public class AccuracyTest {
 
     @Test
     public void substitutionIsTheCharacterDistanceOverTheLongerWord() {
-        assertEquals(0.25, Accuracy.cost("930", "9:30"), EPS);
-        assertEquals(0.25, Accuracy.cost("9:30", "930"), EPS);
-        double siobhan = Accuracy.cost("Siobhan", "Shivon");
+        assertEquals(0.25, Accuracy.cost("en", "930", "9:30"), EPS);
+        assertEquals(0.25, Accuracy.cost("en", "9:30", "930"), EPS);
+        double siobhan = Accuracy.cost("en", "Siobhan", "Shivon");
         assertTrue(siobhan > 0 && siobhan < 1);
         assertEquals(Accuracy.substitution("siobhan", "shivon"), siobhan, EPS);
-        assertEquals(1.0, Accuracy.cost("abc", "xyz"), EPS);
+        assertEquals(1.0, Accuracy.cost("en", "abc", "xyz"), EPS);
         assertEquals(0.0, Accuracy.substitution("same", "same"), EPS);
     }
 
     @Test
     public void insertionsAndDeletionsCostOne() {
-        assertEquals(1.0, Accuracy.cost("a b c d", "a c d"), EPS);
-        assertEquals(1.0, Accuracy.cost("a b c d", "a b b c d"), EPS);
-        assertEquals(2.0, Accuracy.cost("a b", ""), EPS);
-        assertEquals(0.0, Accuracy.cost("", ""), EPS);
-        assertEquals(75.0, Accuracy.percent("a b c d", "a c d"), EPS);
-        assertEquals(0.0, Accuracy.percent("a b", "x y z w v"), EPS);
+        assertEquals(1.0, Accuracy.cost("en", "a b c d", "a c d"), EPS);
+        assertEquals(1.0, Accuracy.cost("en", "a b c d", "a b b c d"), EPS);
+        assertEquals(2.0, Accuracy.cost("en", "a b", ""), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "", ""), EPS);
+        assertEquals(75.0, Accuracy.percent("en", "a b c d", "a c d"), EPS);
+        assertEquals(0.0, Accuracy.percent("en", "a b", "x y z w v"), EPS);
     }
 
     @Test
     public void identicalAfterNormalizationCostsZero() {
-        assertEquals(0.0, Accuracy.cost(CLIP, "in 1913 when anthony patch was twenty five two"
+        assertEquals(0.0, Accuracy.cost("en", CLIP, "in 1913 when anthony patch was twenty five two"
                 + " years were already gone since irony the holy ghost of this later day had"
                 + " theoretically at least descended upon him"), EPS);
-        assertEquals(0.0, Accuracy.cost("Stop, well-known", "stop well known"), EPS);
-        assertEquals(0.0, Accuracy.cost("a\u2014b", "a b"), EPS);
-        assertEquals(0.0, Accuracy.cost("caf\u00e9", "CAF\u00c9"), EPS);
-        assertEquals(0.0, Accuracy.cost("Don\u2019t", "don't"), EPS);
-        assertEquals(0.0, Accuracy.cost("at 9:30 pm", "At 9:30pm."), EPS);
-        assertEquals(100.0, Accuracy.percent(CLIP, CLIP), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "Stop, well-known", "stop well known"), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "a\u2014b", "a b"), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "caf\u00e9", "CAF\u00c9"), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "Don\u2019t", "don't"), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "at 9:30 pm", "At 9:30pm."), EPS);
+        assertEquals(100.0, Accuracy.percent("en", CLIP, CLIP), EPS);
     }
 
     @Test
@@ -74,7 +74,7 @@ public class AccuracyTest {
     public void writtenFormIsFullCredit() {
         for (String w : new String[] {"9:30", "555-0148", "example.com", "14th", "a.m.",
                 "$12.50", "3.7", "20%"}) {
-            assertEquals(w, 0.0, Accuracy.cost("at " + w + " now", "At " + w + ", now"), EPS);
+            assertEquals(w, 0.0, Accuracy.cost("en", "at " + w + " now", "At " + w + ", now"), EPS);
         }
     }
 
@@ -84,8 +84,8 @@ public class AccuracyTest {
                 {"example.com", "examplecom"}, {"a.m.", "a m"}, {"p.m.", "p m"},
                 {"14th", "14 th"}, {"$12.50", "1250"}, {"30%", "30"}};
         for (String[] p : pairs) {
-            assertEquals(p[1], 0.25, Accuracy.cost("at " + p[0] + " now", "at " + p[1] + " now"),
-                    EPS);
+            assertEquals(p[1], 0.25,
+                    Accuracy.cost("en", "at " + p[0] + " now", "at " + p[1] + " now"), EPS);
         }
     }
 
@@ -93,11 +93,11 @@ public class AccuracyTest {
     public void contractionWithoutItsApostropheIsNoCredit() {
         for (String[] p : new String[][] {{"don't", "dont"}, {"they're", "theyre"},
                 {"it's", "its"}, {"we'll", "Well"}}) {
-            assertEquals(p[1], 1.0, Accuracy.cost(p[0], p[1]), EPS);
+            assertEquals(p[1], 1.0, Accuracy.cost("en", p[0], p[1]), EPS);
         }
         // A possessive is no contraction.
-        assertEquals(0.25, Accuracy.cost("planet's", "planets"), EPS);
-        assertEquals(50.0, Accuracy.percent("it's Mike", "its Mike"), EPS);
+        assertEquals(0.25, Accuracy.cost("en", "planet's", "planets"), EPS);
+        assertEquals(50.0, Accuracy.percent("en", "it's Mike", "its Mike"), EPS);
     }
 
     @Test
@@ -119,11 +119,11 @@ public class AccuracyTest {
                 {"F1", "f one"}, {"METI", "m e t i"}, {"71\u00b0", "seventy-one degrees"},
                 {"30%", "30 percent"}};
         for (String[] p : pairs) {
-            assertEquals(p[1], 0.5, Accuracy.cost("at " + p[0] + " now", "at " + p[1] + " now"),
-                    EPS);
+            assertEquals(p[1], 0.5,
+                    Accuracy.cost("en", "at " + p[0] + " now", "at " + p[1] + " now"), EPS);
         }
         // An "and" at an end is no part of a number.
-        assertEquals(1.5, Accuracy.cost("a 3 b", "a three and b"), EPS);
+        assertEquals(1.5, Accuracy.cost("en", "a 3 b", "a three and b"), EPS);
     }
 
     @Test
@@ -134,30 +134,31 @@ public class AccuracyTest {
                 {"12 dollars and 50 cents", "$12.50"}, {"nine thirty", "9:30"},
                 {"example dot com", "example.com"}};
         for (String[] p : pairs) {
-            assertEquals(p[1], 0.0, Accuracy.cost("at " + p[0] + " now", "at " + p[1] + " now"),
-                    EPS);
+            assertEquals(p[1], 0.0,
+                    Accuracy.cost("en", "at " + p[0] + " now", "at " + p[1] + " now"), EPS);
         }
-        assertEquals(100.0, Accuracy.percent("A full 20 percent of", "a full 20% of"), EPS);
+        assertEquals(100.0, Accuracy.percent("en", "A full 20 percent of", "a full 20% of"), EPS);
         // A spoken form that is only letters keeps its credit.
-        assertEquals(0.5, Accuracy.cost("doctor", "Dr."), EPS);
+        assertEquals(0.5, Accuracy.cost("en", "doctor", "Dr."), EPS);
     }
 
     @Test
     public void spokenReferenceExpectsTheWrittenForm() {
-        assertEquals(50.0, Accuracy.percent("20 percent", "20 percent"), EPS);
-        assertEquals(50.0, Accuracy.percent("Twentieth", "twentieth"), EPS);
-        assertEquals(100.0, Accuracy.percent("Twentieth", "20th"), EPS);
-        assertEquals(50.0, Accuracy.percent("seventy-two degrees", "72 degrees"), EPS);
-        assertEquals(50.0, Accuracy.percent("12 dollars and 50 cents", "twelve dollars fifty"),
-                EPS);
-        assertEquals(50.0, Accuracy.percent("twenty first", "twenty-first"), EPS);
-        assertEquals(2.0, Accuracy.cost("at 9 a m", "at 9 a m"), EPS);
-        assertEquals(0.0, Accuracy.cost("at 9 a m", "at 9 AM"), EPS);
+        assertEquals(50.0, Accuracy.percent("en", "20 percent", "20 percent"), EPS);
+        assertEquals(50.0, Accuracy.percent("en", "Twentieth", "twentieth"), EPS);
+        assertEquals(100.0, Accuracy.percent("en", "Twentieth", "20th"), EPS);
+        assertEquals(50.0, Accuracy.percent("en", "seventy-two degrees", "72 degrees"), EPS);
+        assertEquals(50.0,
+                Accuracy.percent("en", "12 dollars and 50 cents", "twelve dollars fifty"), EPS);
+        assertEquals(50.0, Accuracy.percent("en", "twenty first", "twenty-first"), EPS);
+        assertEquals(2.0, Accuracy.cost("en", "at 9 a m", "at 9 a m"), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "at 9 a m", "at 9 AM"), EPS);
         // Plain cardinals stay as they are.
-        assertEquals(0.0, Accuracy.cost("two cords", "two cords"), EPS);
-        assertEquals(0.0, Accuracy.cost("two cords", "2 cords"), EPS);
-        assertEquals(0.0, Accuracy.cost("a m", "a m"), EPS);
-        List<Accuracy.Op> ops = Accuracy.ops("about 20 percent under", "about 20 percent under");
+        assertEquals(0.0, Accuracy.cost("en", "two cords", "two cords"), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "two cords", "2 cords"), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "a m", "a m"), EPS);
+        List<Accuracy.Op> ops =
+                Accuracy.ops("en", "about 20 percent under", "about 20 percent under");
         assertEquals("20%", ops.get(1).ref);
         assertEquals("20 percent", ops.get(1).hyp);
         assertEquals(1, ops.get(1).words);
@@ -169,19 +170,20 @@ public class AccuracyTest {
         for (String ref : new String[] {"a.m.", "p.m."}) {
             String bare = ref.replace(".", "");
             for (String hyp : new String[] {bare, bare.toUpperCase(), ref.toUpperCase(), ref}) {
-                assertEquals(hyp, 0.0, Accuracy.cost("at 9 " + ref, "at 9 " + hyp), EPS);
+                assertEquals(hyp, 0.0, Accuracy.cost("en", "at 9 " + ref, "at 9 " + hyp), EPS);
             }
             // A spaced one is no credit for the time (timeWithAmPmInMixedCaseOrSpacedIsNoCredit).
-            assertEquals(2.0, Accuracy.cost("at 9 " + ref, "at 9 " + bare.charAt(0) + " m"),
+            assertEquals(2.0, Accuracy.cost("en", "at 9 " + ref, "at 9 " + bare.charAt(0) + " m"),
                     EPS);
         }
-        assertEquals(0.0, Accuracy.cost("by 11:35 pm.", "by 11:35 p.m."), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "by 11:35 pm.", "by 11:35 p.m."), EPS);
     }
 
     @Test
     public void otherFormsAreTheCharacterDistance() {
-        assertEquals(Accuracy.substitution("9:30", "9:31"), Accuracy.cost("9:30", "9:31"), EPS);
-        assertEquals(Accuracy.substitution("a.m.", "pm"), Accuracy.cost("a.m.", "pm"), EPS);
+        assertEquals(Accuracy.substitution("9:30", "9:31"), Accuracy.cost("en", "9:30", "9:31"),
+                EPS);
+        assertEquals(Accuracy.substitution("a.m.", "pm"), Accuracy.cost("en", "a.m.", "pm"), EPS);
     }
 
     /** The recording script as written, one string per sentence. */
@@ -198,7 +200,7 @@ public class AccuracyTest {
     public void recordingScript() throws IOException {
         String script = String.join(" ", script());
         // The script is in written form, so it matches itself exactly.
-        assertEquals(0.0, Accuracy.cost(script, script), EPS);
+        assertEquals(0.0, Accuracy.cost("en", script, script), EPS);
         String spoken = "Hi Siobhan, it's Mike. Confirming Tuesday, March fourteenth, twenty"
                 + " twenty seven, at nine thirty a m on the second floor, three point seven miles"
                 + " past exit twelve. Can you bring the projector, two cords, the sign-in sheet,"
@@ -210,11 +212,42 @@ public class AccuracyTest {
                 + " minutes. Call five five five zero one four eight, read the p d f at example"
                 + " dot com slash rsvp, or email mike dot chen at example dot com. Let's plan a"
                 + " half-hour follow-up there.";
-        int n = Accuracy.words(script);
+        int n = Accuracy.words("en", script);
         // Read aloud: the owner's credits of CreditOverrides where set, else 0.5
         // ("second", "Doctor", "twelve hundred fifty").
-        assertEquals(22.25, Accuracy.cost(script, spoken), EPS);
-        assertEquals(100 * (1 - 22.25 / n), Accuracy.percent(script, spoken), EPS);
+        assertEquals(22.25, Accuracy.cost("en", script, spoken), EPS);
+        assertEquals(100 * (1 - 22.25 / n), Accuracy.percent("en", script, spoken), EPS);
+    }
+
+    @Test
+    public void translatedScriptsReadAsWrittenScoreFull() throws Exception {
+        for (String lang : Recording.LANGUAGES) {
+            List<String> script = RecordingTest.script(lang.equals("en") ? "values"
+                    : "values-" + lang);
+            List<String[]> clips = new ArrayList<>();
+            for (String s : script) {
+                assertEquals(s, 100.0, Accuracy.percent(lang, s, s), EPS);
+                clips.add(new String[] {s, s});
+            }
+            assertEquals(lang, 100.0, Accuracy.percent(lang, clips), EPS);
+        }
+    }
+
+    @Test
+    public void spokenFormsAndCreditsOnlyForEnglish() {
+        // The English tier: spoken words, written forms, contractions, credits.
+        assertEquals(0.5, Accuracy.cost("en", "Dr. Lopez", "Doctor Lopez"), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "five percent", "5%"), EPS);
+        assertEquals(1.0, Accuracy.cost("en", "don't", "dont"), EPS);
+        assertEquals(0.75, Accuracy.cost("en", "20 percent", "20"), EPS);
+        // Another language: as written, punctuation, else the character distance.
+        assertEquals(Accuracy.substitution("dr", "doctor"),
+                Accuracy.cost("de", "Dr. Lopez", "Doctor Lopez"), EPS);
+        assertEquals(0.25, Accuracy.cost("fr", "c'est", "cest"), EPS);
+        assertEquals(0.25, Accuracy.cost("de", "9:30", "930"), EPS);
+        assertEquals(1.0, Accuracy.cost("de", "20 Prozent", "20"), EPS);
+        assertEquals(2, Accuracy.words("de", "20 percent"));
+        assertEquals(1, Accuracy.words("en", "20 percent"));
     }
 
     @Test
@@ -228,13 +261,14 @@ public class AccuracyTest {
 
     @Test
     public void testClip() {
-        assertEquals(29, Accuracy.words(CLIP));
+        assertEquals(29, Accuracy.words("en", CLIP));
         // The year in words: half of one word.
-        assertEquals(0.5, Accuracy.cost(CLIP, CLIP.replace("1913", "nineteen thirteen")), EPS);
-        // One letter pair swapped: 2 of 5 letters.
-        assertEquals(0.4, Accuracy.cost(CLIP, CLIP.replace("Patch", "Pacht")), EPS);
-        assertEquals(100 * (1 - 0.4 / 29), Accuracy.percent(CLIP, CLIP.replace("Patch", "Pacht")),
+        assertEquals(0.5, Accuracy.cost("en", CLIP, CLIP.replace("1913", "nineteen thirteen")),
                 EPS);
+        // One letter pair swapped: 2 of 5 letters.
+        assertEquals(0.4, Accuracy.cost("en", CLIP, CLIP.replace("Patch", "Pacht")), EPS);
+        assertEquals(100 * (1 - 0.4 / 29),
+                Accuracy.percent("en", CLIP, CLIP.replace("Patch", "Pacht")), EPS);
     }
 
     @Test
@@ -243,29 +277,31 @@ public class AccuracyTest {
                 new String[] {"a b c d", "a c d"},                // cost 1, 4 words
                 new String[] {"at 930", "at 9:30"},               // cost 0.25, 2 words
                 new String[] {"one two three four", "1 2 3 4"});  // cost 0, 4 words
-        assertEquals(100 * (1 - 1.25 / 10), Accuracy.percent(clips), EPS);
-        assertEquals(Accuracy.percent("a b", "a b"),
-                Accuracy.percent(Collections.singletonList(new String[] {"a b", "a b"})), EPS);
+        assertEquals(100 * (1 - 1.25 / 10), Accuracy.percent("en", clips), EPS);
+        assertEquals(Accuracy.percent("en", "a b", "a b"),
+                Accuracy.percent("en", Collections.singletonList(new String[] {"a b", "a b"})),
+                EPS);
         // A clip without reference words adds only its cost.
-        assertEquals(50.0, Accuracy.percent(Arrays.asList(new String[] {"a b", "a b"},
+        assertEquals(50.0, Accuracy.percent("en", Arrays.asList(new String[] {"a b", "a b"},
                 new String[] {"", "x"})), EPS);
     }
 
     @Test
     public void emptyOrMissingText() {
-        assertEquals(-1, Accuracy.percent("", "anything"), EPS);
-        assertEquals(-1, Accuracy.percent(null, null), EPS);
-        assertEquals(-1, Accuracy.percent("...", "a"), EPS);
-        assertEquals(-1, Accuracy.percent(Collections.<String[]>emptyList()), EPS);
-        assertEquals(0, Accuracy.percent("a", null), EPS);
-        assertEquals(0, Accuracy.words(null));
-        assertEquals(0, Accuracy.words(" ,.- "));
+        assertEquals(-1, Accuracy.percent("en", "", "anything"), EPS);
+        assertEquals(-1, Accuracy.percent("en", null, null), EPS);
+        assertEquals(-1, Accuracy.percent("en", "...", "a"), EPS);
+        assertEquals(-1, Accuracy.percent("en", Collections.<String[]>emptyList()), EPS);
+        assertEquals(0, Accuracy.percent("en", "a", null), EPS);
+        assertEquals(0, Accuracy.words("en", null));
+        assertEquals(0, Accuracy.words("en", " ,.- "));
     }
 
     @Test
     public void longNumeralsAreWords() {
-        assertEquals(0.0, Accuracy.cost("12345678901234567890", "12345678901234567890"), EPS);
-        assertEquals(0.05, Accuracy.cost("12345678901234567890", "12345678901234567891"), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "12345678901234567890", "12345678901234567890"), EPS);
+        assertEquals(0.05, Accuracy.cost("en", "12345678901234567890", "12345678901234567891"),
+                EPS);
     }
 
     @Test
@@ -281,18 +317,18 @@ public class AccuracyTest {
         for (String[] p : pairs) {
             double cost = 0;
             int words = 0;
-            for (Accuracy.Op op : Accuracy.ops(p[0], p[1])) {
+            for (Accuracy.Op op : Accuracy.ops("en", p[0], p[1])) {
                 cost += op.cost;
                 words += op.words;
             }
-            assertEquals(p[1], Accuracy.cost(p[0], p[1]), cost, 0);
-            assertEquals(p[1], Accuracy.words(p[0]), words);
+            assertEquals(p[1], Accuracy.cost("en", p[0], p[1]), cost, 0);
+            assertEquals(p[1], Accuracy.words("en", p[0]), words);
         }
     }
 
     @Test
     public void opsNameTheWords() {
-        List<Accuracy.Op> ops = Accuracy.ops("At 9:30, Anthony", "at nine thirty Antony um");
+        List<Accuracy.Op> ops = Accuracy.ops("en", "At 9:30, Anthony", "at nine thirty Antony um");
         assertEquals(4, ops.size());
         assertEquals("At", ops.get(0).ref);
         assertEquals(0.0, ops.get(0).cost, 0);
@@ -305,7 +341,7 @@ public class AccuracyTest {
         assertEquals("um", ops.get(3).hyp);
         assertEquals(0, ops.get(3).words);
         // Several reference words as one token.
-        ops = Accuracy.ops("twenty-five years", "25 years");
+        ops = Accuracy.ops("en", "twenty-five years", "25 years");
         assertEquals("twenty five", ops.get(0).ref);
         assertEquals(2, ops.get(0).words);
         assertEquals(0.0, ops.get(0).cost, EPS);
@@ -478,39 +514,39 @@ public class AccuracyTest {
     public void ownerCredits() {
         for (String[] c : OWNER_CREDITS) {
             assertEquals(c[0] + " -> " + c[1], Double.parseDouble(c[2]),
-                    Accuracy.percent(c[0], c[1]), 0.05);
+                    Accuracy.percent("en", c[0], c[1]), 0.05);
         }
         // In a longer text too, and the errors name the whole run at its credit.
-        List<Accuracy.Op> ops = Accuracy.ops("Call at 9:30 a.m. now", "call at 9 30 am now");
+        List<Accuracy.Op> ops = Accuracy.ops("en", "Call at 9:30 a.m. now", "call at 9 30 am now");
         assertEquals(4, ops.size());
         assertEquals("9:30 a.m.", ops.get(2).ref);
         assertEquals("9 30 am", ops.get(2).hyp);
         assertEquals(2, ops.get(2).words);
         assertEquals(1.5, ops.get(2).cost, EPS);
         // A credit of 100 is exact; another case is no override.
-        assertEquals(0.0, Accuracy.cost("about 72\u00b0 out", "about 72 degrees out"), EPS);
-        assertEquals(0.5, Accuracy.cost("about 72\u00b0 out", "about 72 DEGREES out"), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "about 72\u00b0 out", "about 72 degrees out"), EPS);
+        assertEquals(0.5, Accuracy.cost("en", "about 72\u00b0 out", "about 72 DEGREES out"), EPS);
     }
 
     @Test
     public void timeWithAmPmInMixedCaseOrSpacedIsNoCredit() {
         for (String h : new String[] {"7:15 aM", "7:15 a.M.", "7:15 a m", "7:15 A m",
                 "7:15 a M", "7:15 A M"}) {
-            assertEquals(h, 2.0, Accuracy.cost("at 7:15 a.m. now", "at " + h + " now"), EPS);
+            assertEquals(h, 2.0, Accuracy.cost("en", "at 7:15 a.m. now", "at " + h + " now"), EPS);
         }
-        assertEquals(0.0, Accuracy.cost("at 7:15 a.m. now", "at 7:15 AM now"), EPS);
-        assertEquals(0.0, Accuracy.cost("at 7:15 a.m. now", "at 7:15 Am now"), EPS);
-        assertEquals(2.0, Accuracy.cost("at 7 pm", "at 7 pM"), EPS);
-        assertEquals(0.0, Accuracy.percent("7 pm", "7 p m"), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "at 7:15 a.m. now", "at 7:15 AM now"), EPS);
+        assertEquals(0.0, Accuracy.cost("en", "at 7:15 a.m. now", "at 7:15 Am now"), EPS);
+        assertEquals(2.0, Accuracy.cost("en", "at 7 pm", "at 7 pM"), EPS);
+        assertEquals(0.0, Accuracy.percent("en", "7 pm", "7 p m"), EPS);
         // Not after a number: not a time.
-        assertEquals(0.25, Accuracy.cost("I am", "I a m"), EPS);
+        assertEquals(0.25, Accuracy.cost("en", "I am", "I a m"), EPS);
     }
 
     @Test
     public void oneDollarIsSingular() {
         // The one form of the tokenizer patterns that the other tests do not reach.
-        assertEquals(0.5, Accuracy.cost("$1", "one dollar"), EPS);
-        assertTrue(Accuracy.cost("$1", "one dollars") > 0.5);
-        assertTrue(Accuracy.cost("$2", "two dollar") > 0.5);
+        assertEquals(0.5, Accuracy.cost("en", "$1", "one dollar"), EPS);
+        assertTrue(Accuracy.cost("en", "$1", "one dollars") > 0.5);
+        assertTrue(Accuracy.cost("en", "$2", "two dollar") > 0.5);
     }
 }
