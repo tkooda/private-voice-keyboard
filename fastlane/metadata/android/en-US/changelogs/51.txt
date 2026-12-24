@@ -1,0 +1,3 @@
+- Transcribe while listening also works in voice input for other apps.
+- The enter key is now in the outer corner, after backspace.
+- Accuracy: "Lets" and times with "aM" or a spaced "a m" get no credit.
