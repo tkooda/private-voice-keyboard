@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use jni::objects::{GlobalRef, JFloatArray, JIntArray, JObject, JString};
-use jni::sys::{jint, jlong};
+use jni::objects::{GlobalRef, JClass, JFloatArray, JIntArray, JObject, JString};
+use jni::sys::{jboolean, jint, jlong};
 use jni::{JNIEnv, JavaVM};
 use std::sync::LazyLock;
 use transcribe_cpp::CancelToken;
@@ -142,6 +142,16 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_ModelTester_
         .spawn(move || {
             let _ = engine::ensure_loaded_from_thread(&Arc::new(vm), &context_ref);
         });
+}
+
+/// Whether the engine has a model loaded; a test unloads it first, so the
+/// memory gate of ModelJobs counts it as free.
+#[no_mangle]
+pub extern "system" fn Java_com_ionecho_privatevoicekeyboard_ModelTester_activeModelLoadedNative(
+    _env: JNIEnv,
+    _class: JClass,
+) -> jboolean {
+    engine::is_engine_loaded() as jboolean
 }
 
 /// Runs the test and reports its result.

@@ -758,9 +758,14 @@ final class ModelJobs {
         }
     }
 
+    /** The active model, still loaded, is unloaded for the test: its memory counts as free. */
     private static boolean enoughMemory(Context ctx, File model) {
         ActivityManager.MemoryInfo info = memoryInfo(ctx);
-        return info == null || ModelTest.enoughMemory(info.availMem, model.length());
+        if (info == null) return true;
+        String active = ModelStore.activeModel(ctx);
+        long freed = !active.isEmpty() && ModelTester.activeModelLoadedNative()
+                ? new File(ModelStore.modelsDir(ctx), active).length() : 0;
+        return ModelTest.enoughMemory(info.availMem + freed, model.length());
     }
 
     /**

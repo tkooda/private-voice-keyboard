@@ -91,4 +91,7 @@ final class ModelTester {
      * the engine reads the files of {@code app} and reports to it (App.onStatusUpdate).
      */
     native void loadActiveModelNative(Context app);
+
+    /** Whether the engine of this process has a model loaded. */
+    static native boolean activeModelLoadedNative();
 }
