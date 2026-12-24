@@ -78,6 +78,7 @@
     <string name="recording_status">Recorded %1$d of %2$d sentences</string>
     <string name="recording_none">Not recorded yet</string>
     <string name="recording_edit">Edit...</string>
+    <string name="setting_retest_all">Re-test all models</string>
 
     <string name="setting_first_letter">First letter capitalization</string>
     <string name="setting_first_letter_desc">Of each dictation</string>
@@ -211,6 +212,7 @@
         <item>Too big</item>
     </string-array>
     <string name="model_retest">Re-test</string>
+    <string name="model_stop_tests">Stop tests</string>
     <string name="model_testing">Testing speed + accuracy...</string>
     <string name="model_test_no_memory">Not enough memory to test</string>
     <string name="model_cant_load">Can\'t load this model</string>

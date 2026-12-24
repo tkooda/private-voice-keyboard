@@ -70,6 +70,7 @@
     <string name="recording_status">%1$d de %2$d frases grabadas</string>
     <string name="recording_none">Aún sin grabar</string>
     <string name="recording_edit">Editar...</string>
+    <string name="setting_retest_all">Probar todos de nuevo</string>
     <string name="setting_first_letter">Mayúscula de la primera letra</string>
     <string name="setting_first_letter_desc">En cada dictado</string>
     <string name="first_letter_unchanged">Sin cambios</string>
@@ -199,6 +200,7 @@
         <item>Demasiado grande</item>
     </string-array>
     <string name="model_retest">Probar de nuevo</string>
+    <string name="model_stop_tests">Detener pruebas</string>
     <string name="model_testing">Probando modelo...</string>
     <string name="model_test_no_memory">Memoria insuficiente para probar</string>
     <string name="model_cant_load">No se puede cargar este modelo</string>

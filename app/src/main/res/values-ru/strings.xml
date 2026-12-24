@@ -70,6 +70,7 @@
     <string name="recording_status">Записано предложений: %1$d из %2$d</string>
     <string name="recording_none">Ещё не записано</string>
     <string name="recording_edit">Изменить...</string>
+    <string name="setting_retest_all">Повторить тест всех моделей</string>
     <string name="setting_first_letter">Регистр первой буквы</string>
     <string name="setting_first_letter_desc">В каждой диктовке</string>
     <string name="first_letter_unchanged">Без изменений</string>
@@ -202,6 +203,7 @@
         <item>\u0421\u043b\u0438\u0448\u043a\u043e\u043c \u043c\u043d\u043e\u0433\u043e</item>
     </string-array>
     <string name="model_retest">Повторить тест</string>
+    <string name="model_stop_tests">Остановить тесты</string>
     <string name="model_testing">Тестирование модели...</string>
     <string name="model_test_no_memory">Недостаточно памяти для теста</string>
     <string name="model_cant_load">Не удалось загрузить эту модель</string>

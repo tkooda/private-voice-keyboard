@@ -131,6 +131,25 @@ public class SettingsActivity extends AppCompatActivity {
                         which -> ModelStore.writeConfig(this, Recording.SOURCE_FILE,
                                 which == 1 ? Recording.MINE : "")));
         addRecordingRow();
+        addRetestAllButton();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        // The tests of Re-test all models run and show while this screen shows.
+        ModelJobs.attachSettings(this);
+    }
+
+    @Override
+    protected void onStop() {
+        ModelJobs.detachSettings(this);
+        super.onStop();
+    }
+
+    /** A test started, ended or was queued: Re-test all models follows. */
+    void onModelJobsChanged() {
+        refresh();
     }
 
     @Override
@@ -241,6 +260,22 @@ public class SettingsActivity extends AppCompatActivity {
             status.setText(n == 0 ? getString(R.string.recording_none)
                     : getString(R.string.recording_status, n, Recording.sentences(this).length));
         });
+        list.addView(row);
+    }
+
+    /** Re-test all models, which turns into Stop tests while a test runs or waits. */
+    private void addRetestAllButton() {
+        View row = getLayoutInflater().inflate(R.layout.item_setting_action, list, false);
+        TextView button = row.findViewById(R.id.btn_setting);
+        button.setOnClickListener(v -> {
+            if (ModelJobs.busy()) {
+                ModelJobs.stopTests();
+            } else {
+                ModelJobs.retestAll(this);
+            }
+        });
+        refreshers.add(() -> button.setText(ModelJobs.busy() ? R.string.model_stop_tests
+                : R.string.setting_retest_all));
         list.addView(row);
     }
 

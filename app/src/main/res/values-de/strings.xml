@@ -70,6 +70,7 @@
     <string name="recording_status">%1$d von %2$d Sätzen aufgenommen</string>
     <string name="recording_none">Noch nicht aufgenommen</string>
     <string name="recording_edit">Bearbeiten...</string>
+    <string name="setting_retest_all">Alle Modelle neu testen</string>
     <string name="setting_first_letter">Großschreibung des ersten Buchstabens</string>
     <string name="setting_first_letter_desc">Bei jedem Diktat</string>
     <string name="first_letter_unchanged">Unverändert</string>
@@ -196,6 +197,7 @@
         <item>Zu gro\u00df</item>
     </string-array>
     <string name="model_retest">Neu testen</string>
+    <string name="model_stop_tests">Tests stoppen</string>
     <string name="model_testing">Modell wird getestet...</string>
     <string name="model_test_no_memory">Nicht genug Speicher zum Testen</string>
     <string name="model_cant_load">Dieses Modell kann nicht geladen werden</string>

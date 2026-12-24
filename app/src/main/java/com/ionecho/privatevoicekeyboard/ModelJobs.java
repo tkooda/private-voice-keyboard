@@ -27,11 +27,13 @@ import java.util.Map;
  * The model import and the model tests, process-wide, so they survive a
  * restart of MainActivity. One import at a time: the checks and the copy to
  * models/<name>.part, then the test of the copy, which then becomes the
- * model. One test at a time. The state lives on the main thread: the copy
+ * model. One test at a time: Re-tests and import tests wait in one queue,
+ * which Stop tests clears. The state lives on the main thread: the copy
  * runs on its own thread, and the native test reports to the MainActivity
  * that started it, which may be gone by then and hands the reports over to
- * here. The screen attaches in onStart and detaches in onStop; a copy that
- * ends while none is attached is tested at the next attach.
+ * here. The screen attaches in onStart and detaches in onStop, the Settings
+ * screen too; a test that comes while neither shows starts at the next
+ * attach.
  */
 final class ModelJobs {
     private static final String TAG = "ModelJobs";
@@ -52,6 +54,12 @@ final class ModelJobs {
 
     /** The attached screen, or null. */
     private static MainActivity screen;
+    /** The screen that starts the tests while the Settings screen shows: the last one attached. */
+    private static MainActivity runner;
+    /** The attached Settings screen, or null. */
+    private static SettingsActivity settings;
+    /** The tests that wait and the one that runs. */
+    private static final TestQueue queue = new TestQueue();
     /** The running test, or null. */
     private static ModelTest.Run test;
     /** The activity the running test reports to; it can also stop the test. */
@@ -91,24 +99,42 @@ final class ModelJobs {
     /** The screen shows: it follows the changes; a copied import gets its test. */
     static void attach(MainActivity activity) {
         screen = activity;
-        if (phase == COPIED) {
-            startImportTest();
-        } else if (!importing()) {
-            deleteParts(activity);
-        }
+        runner = activity;
+        if (!importing()) deleteParts(activity);
+        startNext();
     }
 
     static void detach(MainActivity activity) {
         if (screen == activity) screen = null;
     }
 
-    /** Whether a test can start: none runs and no copied import waits for its test. */
-    static boolean canTest() {
-        return test == null && phase != COPIED;
+    /** The Settings screen shows: it follows the changes; the waiting tests start. */
+    static void attachSettings(SettingsActivity activity) {
+        settings = activity;
+        startNext();
     }
 
-    /** The running test of the model file at {@code path}, or null. */
+    static void detachSettings(SettingsActivity activity) {
+        if (settings == activity) settings = null;
+    }
+
+    /** Whether a test runs or waits: Stop tests shows meanwhile. */
+    static boolean busy() {
+        return queue.busy();
+    }
+
+    /** Whether the test of the model file at {@code path} waits for its turn. */
+    static boolean waits(String path) {
+        return queue.waits(path);
+    }
+
+    /** The running test of the model file at {@code path}, or null; null once stopped. */
     static ModelTest.Run run(String path) {
+        return path.equals(queue.running()) ? running(path) : null;
+    }
+
+    /** The running test of {@code path}, stopped or not, or null. */
+    private static ModelTest.Run running(String path) {
         return test != null && test.path.equals(path) ? test : null;
     }
 
@@ -333,22 +359,39 @@ final class ModelJobs {
         }
         pickedDeletable = deletable;
         phase = COPIED;
-        startImportTest();
+        queue.add(part.getPath());
+        startNext();
     }
 
     /**
-     * Tests the copy when a screen is attached and no test runs, else it
-     * waits (see attach and testDone). Without the memory for the test the
-     * copy becomes the model untested.
+     * Starts the next test of the queue when none runs and a screen shows:
+     * the main screen, or the Settings screen over it. Without the memory for
+     * its test a copy becomes the model untested, and a model gets the note
+     * "Not enough memory to test". A copy whose test Stop tests dropped
+     * becomes the model untested.
      */
-    private static void startImportTest() {
-        if (screen != null && test == null) {
-            if (!enoughMemory(screen, part)) {
-                keepImport(null, R.string.model_test_no_memory);
-                return;
+    private static void startNext() {
+        if (test == null && phase == COPIED && !queue.waits(part.getPath())) keepImport(null, 0);
+        MainActivity activity = screen != null ? screen
+                : settings != null && runner != null && !runner.isDestroyed() ? runner : null;
+        String path;
+        while (activity != null && (path = queue.start()) != null) {
+            File model = new File(path);
+            boolean copy = phase == COPIED && model.equals(part);
+            if (!copy && !model.exists()) {
+                // Deleted while its test waited.
+                queue.end();
+            } else if (!enoughMemory(activity, model)) {
+                queue.end();
+                if (copy) {
+                    keepImport(null, R.string.model_test_no_memory);
+                } else {
+                    notes.put(model.getName(), R.string.model_test_no_memory);
+                }
+            } else {
+                if (copy) phase = TESTING;
+                startTest(activity, model);
             }
-            phase = TESTING;
-            startTest(screen, part);
         }
         changed();
     }
@@ -403,20 +446,32 @@ final class ModelJobs {
         }
     }
 
-    /**
-     * Re-test of an imported model: runs when a test can start and there is
-     * the memory for it, else the row notes "Not enough memory to test".
-     */
-    static void retest(MainActivity activity, File model) {
-        if (!canTest()) return;
+    /** Re-test of an imported model: its test waits for its turn, unless it waits or runs. */
+    static void retest(File model) {
+        if (!queue.add(model.getPath())) return;
         notes.remove(model.getName());
         reasons.remove(model.getName());
-        if (enoughMemory(activity, model)) {
-            startTest(activity, model);
-        } else {
-            notes.put(model.getName(), R.string.model_test_no_memory);
+        startNext();
+    }
+
+    /** Re-test all models: the test of each imported model waits for its turn. */
+    static void retestAll(Context ctx) {
+        for (String fileName : ModelStore.importedModels(ctx)) {
+            if (!queue.add(new File(ModelStore.modelsDir(ctx), fileName).getPath())) continue;
+            notes.remove(fileName);
+            reasons.remove(fileName);
         }
-        changed();
+        startNext();
+    }
+
+    /**
+     * Stop tests: the running test stops at its next safe point and its
+     * result goes; no test waits any more. A copied import stays, untested.
+     */
+    static void stopTests() {
+        queue.stop();
+        if (test != null) stop();
+        startNext();
     }
 
     /** The memory of the device, or null when it can't be read. */
@@ -468,8 +523,9 @@ final class ModelJobs {
         long now = SystemClock.elapsedRealtime();
         MAIN.post(() -> {
             // A test given up, or none.
-            if (run(path) == null) return;
-            if (test.progress(percent, now)) stop();
+            if (running(path) == null) return;
+            // A Stop tests before the native test began was reset by its start.
+            if (test.progress(percent, now) || run(path) == null) stop();
             progress();
         });
     }
@@ -492,14 +548,19 @@ final class ModelJobs {
      * Ends the running test of {@code path}. The test of an import keeps the
      * copy as the model, or deletes it when the test failed. A Re-test keeps
      * its result, or notes a failure in the row. A busy error, or no result
-     * at all, measures nothing and keeps the model. A failure shows
-     * {@code reason} (a string with the model type {@code type}; 0: none).
+     * at all, measures nothing and keeps the model, so does a test that Stop
+     * tests stopped. A failure shows {@code reason} (a string with the model
+     * type {@code type}; 0: none). Then the next test starts.
      */
     private static void testDone(String path, String info, String error, int reason, String type) {
-        if (run(path) == null) return;
+        if (running(path) == null) return;
         String why = reason != 0 ? tester.getString(reason, type) : null;
         List<String> refs = references;
-        endTest();
+        if (endTest()) {
+            if (phase == TESTING && new File(path).equals(part)) keepImport(null, 0);
+            startNext();
+            return;
+        }
         boolean noError = error == null || error.isEmpty();
         boolean failed = !noError && !ModelTest.isBusy(error);
         ModelInfo result = noError ? ModelInfo.parse(info) : null;
@@ -516,6 +577,7 @@ final class ModelJobs {
             } else {
                 keepImport(result, 0);
             }
+            startNext();
             return;
         }
         // A model deleted during its test gets no side files.
@@ -532,18 +594,16 @@ final class ModelJobs {
                 ModelInfo.merge(ModelInfo.read(file), result).write(file);
             }
         }
-        if (phase == COPIED) {
-            startImportTest();
-        } else {
-            changed();
-        }
+        startNext();
     }
 
-    private static void endTest() {
+    /** Ends the running test: true when Stop tests stopped it. */
+    private static boolean endTest() {
         test = null;
         tester = null;
         references = null;
         MAIN.removeCallbacks(TICK);
+        return queue.end();
     }
 
     /** Asks the running test to stop; it then reports what it measured. */
@@ -568,6 +628,7 @@ final class ModelJobs {
 
     private static void changed() {
         if (screen != null) screen.onModelJobsChanged();
+        if (settings != null) settings.onModelJobsChanged();
     }
 
     private static void progress() {

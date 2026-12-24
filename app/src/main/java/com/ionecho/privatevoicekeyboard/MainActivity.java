@@ -736,11 +736,19 @@ public class MainActivity extends AppCompatActivity {
         line.setText(hanging(line, name, value));
     }
 
-    /** Re-test of the details: hidden while any test runs. */
+    /** Re-test of the details: Stop tests while its model is tested, hidden while its test waits. */
     private void showRetest(View row, File file) {
-        View retest = row.findViewById(R.id.btn_model_retest);
-        retest.setVisibility(ModelJobs.canTest() ? View.VISIBLE : View.GONE);
-        retest.setOnClickListener(v -> ModelJobs.retest(this, file));
+        TextView retest = row.findViewById(R.id.btn_model_retest);
+        boolean testing = ModelJobs.run(file.getPath()) != null;
+        retest.setVisibility(ModelJobs.waits(file.getPath()) ? View.GONE : View.VISIBLE);
+        retest.setText(testing ? R.string.model_stop_tests : R.string.model_retest);
+        retest.setOnClickListener(v -> {
+            if (testing) {
+                ModelJobs.stopTests();
+            } else {
+                ModelJobs.retest(file);
+            }
+        });
     }
 
     /**
@@ -843,7 +851,7 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * The status of a row: "Testing model...", the seconds left and the
-     * progress while its model is tested, or its red note; for the import
+     * progress while its model is tested or its test waits, or its red note; for the import
      * row its copy, its test or its error.
      */
     private void showStatus(View row) {
@@ -869,7 +877,7 @@ public class MainActivity extends AppCompatActivity {
         File file = (File) row.getTag();
         ModelTest.Run run = ModelJobs.run(file.getPath());
         int note = ModelJobs.note(file.getName());
-        if (run != null) {
+        if (run != null || ModelJobs.waits(file.getPath())) {
             showTesting(row, run);
         } else {
             setStatus(row, note != 0 ? getString(note) : null, "", -1, true);
