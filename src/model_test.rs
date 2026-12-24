@@ -129,12 +129,18 @@ fn test_thread(
         }
     };
     let activity = activity_ref.as_obj();
+    // Nice +2 (THREAD_PRIORITY_LESS_FAVORABLE) for the test and the compute
+    // threads it starts, which inherit it; set back before the active model
+    // loads again.
+    let nice = unsafe { libc::getpriority(libc::PRIO_PROCESS, 0) };
+    unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, nice + 2) };
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         run_test(&path, &clip, &clips, |percent| {
             report_progress(&mut env, activity, &path, percent)
         })
     }))
     .unwrap_or_else(|_| Err("the model test failed unexpectedly".to_string()));
+    unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, nice) };
     // The tested model is unloaded: loads of the active model go ahead.
     engine::end_model_test();
     // Cleared before the result, so its receiver can start the next test.
