@@ -56,6 +56,11 @@ public class SettingsActivity extends AppCompatActivity {
     /** Marker file: "Transcribe while listening" is off. */
     static final String TRANSCRIBE_LISTENING_OFF = "transcribe_listening_off";
 
+    /** "Transcribe while listening", default ON: its marker file is the opt-out. */
+    static boolean transcribeWhileListening(Context context) {
+        return !new File(context.getFilesDir(), TRANSCRIBE_LISTENING_OFF).exists();
+    }
+
     /**
      * Locales offered in the language list when the active model reports no
      * languages. The empty tag is the model's automatic mode; display names

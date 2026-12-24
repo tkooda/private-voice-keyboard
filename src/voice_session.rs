@@ -26,7 +26,7 @@ enum LiveMsg {
 }
 
 /// A shorter cut leaves the audio for the next segment.
-const MIN_SEGMENT_SAMPLES: usize = 16_000 / 4;
+pub(crate) const MIN_SEGMENT_SAMPLES: usize = 16_000 / 4;
 
 /// Input to the segment worker: a segment cut while recording goes on, or
 /// the rest of the recording once it ended.

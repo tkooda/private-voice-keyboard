@@ -80,6 +80,10 @@ public class RecognizeActivity extends AppCompatActivity {
     private EditText preview;
     private InputConnection previewConnection;
     private Dictation dictation;
+    // A batch recording cut at pauses: its pieces, in order.
+    private final SegmentQueue<Void> segments = new SegmentQueue<>();
+    // Some text of this recording is in the preview.
+    private boolean heard = false;
     private final AudioFocusPauser audioPauser = new AudioFocusPauser();
     private boolean pauseAudioActive = false;
 
@@ -158,7 +162,9 @@ public class RecognizeActivity extends AppCompatActivity {
             return;
         }
 
-        if (!isStreamingModel()) preview.setHint(R.string.voice_text_on_stop);
+        if (!isStreamingModel() && !SettingsActivity.transcribeWhileListening(this)) {
+            preview.setHint(R.string.voice_text_on_stop);
+        }
         startListening();
     }
 
@@ -169,6 +175,7 @@ public class RecognizeActivity extends AppCompatActivity {
             nativeStarted = true;
         }
         isRecording = true;
+        heard = false;
         noText = 0;
         status.removeCallbacks(clearNoText);
         showState();
@@ -176,7 +183,7 @@ public class RecognizeActivity extends AppCompatActivity {
             audioPauser.request(this);
             pauseAudioActive = true;
         }
-        startRecording(autoStopMillis());
+        startRecording(autoStopMillis(), SettingsActivity.transcribeWhileListening(this));
     }
 
     /** The mic stops a recording, or starts one whose text is added. */
@@ -204,6 +211,8 @@ public class RecognizeActivity extends AppCompatActivity {
         isRecording = false;
         busy = true;
         showState();
+        // The rest of the recording goes after its pieces.
+        if (!segments.isEmpty()) segments.addSegment();
         stopRecording();
         releaseAudioFocus();
     }
@@ -254,6 +263,7 @@ public class RecognizeActivity extends AppCompatActivity {
         if (isRecording || busy) {
             isRecording = false;
             busy = false;
+            segments.clear();
             try { cancelRecording(); } catch (Throwable t) { /* ignore */ }
         }
         releaseAudioFocus();
@@ -349,6 +359,11 @@ public class RecognizeActivity extends AppCompatActivity {
             if (s != null && s.startsWith("Error")) {
                 // No text comes for this recording.
                 dictation.clearComposing();
+                // The rest of a recording failed: show the pieces before it.
+                if (!isRecording) {
+                    segments.failAll();
+                    drainSegments();
+                }
                 busy = false;
                 if (Dictation.micFailed(s)) {
                     // The mic never opened: nothing is recording.
@@ -402,20 +417,55 @@ public class RecognizeActivity extends AppCompatActivity {
     public void onTextTranscribed(String text) {
         runOnUiThread(() -> {
             if (closed) return;
-            // The final text takes the place of the live text in the preview.
-            String committed = dictation.finalText(text);
-            if (committed != null && !committed.isEmpty() && previewConnection != null) {
-                dictation.commit(previewConnection, committed);
-            }
+            // Pieces were cut: the text goes in after them.
+            if (segments.setText(text)) drainSegments(); else addText(text);
             busy = false;
             if (donePending) {
                 send();
                 return;
             }
             showState();
-            if (committed == null && noText == 0) status.setText(R.string.voice_no_speech);
+            if (!heard && noText == 0) status.setText(R.string.voice_no_speech);
             Dictation.showHint(status, hint);
         });
+    }
+
+    // Called from Rust (batch models, "Transcribe while listening"): the
+    // speaker paused, so the audio so far is cut and transcribed as a piece.
+    public void onPauseCut() {
+        runOnUiThread(() -> {
+            if (isRecording && !closed && cutSegment()) segments.addSegment();
+        });
+    }
+
+    // Called from Rust: the text of a piece cut at a pause; null on an error.
+    public void onSegmentTranscribed(String text) {
+        runOnUiThread(() -> {
+            if (!closed && segments.setText(text)) drainSegments();
+        });
+    }
+
+    /** Adds the pieces that are ready to the preview, in order. */
+    private void drainSegments() {
+        segments.drain(new SegmentQueue.Sink<Void>() {
+            @Override
+            public void text(String text) {
+                addText(text);
+            }
+
+            @Override
+            public void key(Void key) {
+            }
+        });
+    }
+
+    /** Adds text of the recording to the preview, in place of the live text. */
+    private void addText(String text) {
+        String committed = dictation.finalText(text);
+        if (committed != null) heard = true;
+        if (committed != null && !committed.isEmpty() && previewConnection != null) {
+            dictation.commit(previewConnection, committed);
+        }
     }
 
     private void deliverResult(String text) {
@@ -518,7 +568,8 @@ public class RecognizeActivity extends AppCompatActivity {
     // Native methods
     private native void initNative(RecognizeActivity activity);
     private native void cleanupNative(RecognizeActivity self);
-    private native void startRecording(int autoStopMs);
+    private native void startRecording(int autoStopMs, boolean pauseCuts);
     private native void stopRecording();
     private native void cancelRecording();
+    private native boolean cutSegment();
 }

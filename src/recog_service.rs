@@ -17,9 +17,9 @@ use jni::objects::{GlobalRef, JClass, JObject};
 use jni::JNIEnv;
 use std::sync::LazyLock;
 
-use crate::endpoint::Endpointer;
+use crate::endpoint::{self, Endpointer};
 use crate::engine;
-use crate::voice_session::SendStream;
+use crate::voice_session::{SendStream, MIN_SEGMENT_SAMPLES};
 
 // --- Endpointing tuning ------------------------------------------------------
 // Speech detection itself lives in `endpoint`. Finalisation always transcribes
@@ -52,6 +52,18 @@ struct Endpoint {
     started_at: Instant,
     jvm: Arc<jni::JavaVM>,
     target: GlobalRef,
+    /// "Transcribe while listening" with a batch model: cut at each pause.
+    pause_cuts: bool,
+    /// Worker of the pieces cut at pauses, once one was cut. Also guards
+    /// `audio_buffer` against a cut and the finaliser taking it at once.
+    pieces: Mutex<Option<std::sync::mpsc::Sender<Piece>>>,
+}
+
+/// Input to the piece worker: a piece cut at a pause, or the rest of the
+/// recording once it ended.
+enum Piece {
+    Cut(Vec<f32>),
+    Rest(Vec<f32>),
 }
 
 struct Session {
@@ -82,6 +94,19 @@ fn call_error(env: &mut JNIEnv, obj: &JObject, code: i32) {
 /// Why the session gave no text, for the status line or toast (`onNoText(int)`).
 fn call_no_text(env: &mut JNIEnv, obj: &JObject, why: engine::NoText) {
     crate::call_back(env, obj, "onNoText", "(I)V", &[(why as i32).into()]);
+}
+
+/// The text of a piece cut at a pause (`onSegmentTranscribed(String)`).
+fn call_piece(env: &mut JNIEnv, obj: &JObject, text: &str) {
+    if let Ok(jtxt) = env.new_string(text) {
+        crate::call_back(
+            env,
+            obj,
+            "onSegmentTranscribed",
+            "(Ljava/lang/String;)V",
+            &[(&jtxt).into()],
+        );
+    }
 }
 
 fn call_results(env: &mut JNIEnv, obj: &JObject, text: &str) {
@@ -128,12 +153,15 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_VoiceRecogni
 }
 
 /// Called from `onStartListening`. Begins microphone capture and arms the
-/// silence-based endpoint monitor.
+/// silence-based endpoint monitor. With `pause_cuts` and a batch model, each
+/// pause cuts a piece that is transcribed while the user speaks on; its text
+/// comes via `onSegmentTranscribed(String)`, and `onResults` gets the rest.
 #[no_mangle]
 pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_VoiceRecognitionService_startListening(
     mut env: JNIEnv,
     _class: JClass,
     service: JObject,
+    pause_cuts: jni::sys::jboolean,
 ) {
     let jvm = match env.get_java_vm() {
         Ok(vm) => Arc::new(vm),
@@ -166,6 +194,8 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_VoiceRecogni
         started_at: now,
         jvm: jvm.clone(),
         target,
+        pause_cuts: pause_cuts != 0 && !engine::streaming_available(),
+        pieces: Mutex::new(None),
     });
     let stream_holder: Arc<Mutex<Option<SendStream>>> = Arc::new(Mutex::new(None));
 
@@ -304,10 +334,19 @@ fn endpoint_monitor(shared: Arc<Endpoint>, stream: Arc<Mutex<Option<SendStream>>
         }
 
         let elapsed = shared.started_at.elapsed();
-        let (speech, silence_ms) = {
-            let ep = shared.endpointer.lock().unwrap();
-            (ep.speech_started(), ep.silence_ms())
+        let (speech, silence_ms, cut) = {
+            let mut ep = shared.endpointer.lock().unwrap();
+            let cut =
+                shared.pause_cuts && endpoint::pause_cut(ep.speech_ms_since_cut(), ep.silence_ms());
+            if cut {
+                // Once per pause, even if no piece is cut.
+                ep.mark_cut();
+            }
+            (ep.speech_started(), ep.silence_ms(), cut)
         };
+        if cut {
+            cut_piece(&shared);
+        }
 
         let done = (speech && silence_ms >= SILENCE_MS)
             || elapsed >= Duration::from_millis(MAX_SESSION_MS)
@@ -334,39 +373,65 @@ fn finalize(shared: Arc<Endpoint>, stream: Arc<Mutex<Option<SendStream>>>) {
     // Stop the microphone (also drops the audio callback's Arc<Endpoint>).
     *stream.lock().unwrap() = None;
 
-    let buffer = std::mem::take(&mut *shared.audio_buffer.lock().unwrap());
+    let (buffer, pieces) = {
+        let mut pieces = shared.pieces.lock().unwrap();
+        let buffer = std::mem::take(&mut *shared.audio_buffer.lock().unwrap());
+        (buffer, pieces.take())
+    };
     let speech = shared.endpointer.lock().unwrap().speech_started();
 
     let mut env = match shared.jvm.attach_current_thread() {
         Ok(e) => e,
         Err(_) => return,
     };
-    let target = shared.target.as_obj();
 
     if speech {
-        call_void(&mut env, target, "onEndOfSpeech");
+        call_void(&mut env, shared.target.as_obj(), "onEndOfSpeech");
     }
+
+    // Pieces were cut: the rest goes after them, and their worker delivers.
+    if let Some(tx) = pieces {
+        let _ = tx.send(Piece::Rest(buffer));
+        return;
+    }
+    deliver(&shared, &mut env, buffer, false);
+}
+
+/// Whether the engine is loaded and current, loading it if needed.
+fn ensure_engine(shared: &Endpoint) -> bool {
+    // Loaded through the service (a Context); the session still gets the error.
+    engine::is_current()
+        || SERVICE
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+            .is_some_and(|s| engine::ensure_loaded_from_thread(&shared.jvm, &s).is_ok())
+}
+
+/// Transcribes the rest of the recording and delivers the results or error.
+/// `heard`: pieces cut before it gave text, so the results are their text
+/// even if the rest gives none.
+fn deliver(shared: &Arc<Endpoint>, env: &mut JNIEnv, buffer: Vec<f32>, heard: bool) {
+    let target = shared.target.as_obj();
+    let fail = |env: &mut JNIEnv, code: i32| {
+        if heard {
+            call_results(env, target, "");
+        } else {
+            call_error(env, target, code);
+        }
+    };
 
     // ~0.2s minimum of audio to bother transcribing.
     if buffer.len() < 3200 {
-        call_error(&mut env, target, ERROR_NO_MATCH);
-        clear_session(&shared);
+        fail(env, ERROR_NO_MATCH);
+        clear_session(shared);
         return;
     }
 
-    if !engine::is_current() {
-        // Loaded through the service (a Context); the session still gets the error.
-        let service = SERVICE
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .clone();
-        let loaded =
-            service.is_some_and(|s| engine::ensure_loaded_from_thread(&shared.jvm, &s).is_ok());
-        if !loaded {
-            call_error(&mut env, target, ERROR_SERVER);
-            clear_session(&shared);
-            return;
-        }
+    if !ensure_engine(shared) {
+        fail(env, ERROR_SERVER);
+        clear_session(shared);
+        return;
     }
 
     match engine::get_engine() {
@@ -375,26 +440,93 @@ fn finalize(shared: Arc<Endpoint>, stream: Arc<Mutex<Option<SendStream>>>) {
             // The client may have cancelled (and started a new session)
             // while this ran; its result must not be delivered anymore.
             if shared.cancelled.load(Ordering::SeqCst) {
-                clear_session(&shared);
+                clear_session(shared);
                 return;
             }
             match res {
-                Ok(t) if !t.text.trim().is_empty() => call_results(&mut env, target, &t.text),
+                Ok(t) if heard || !t.text.trim().is_empty() => call_results(env, target, &t.text),
                 Ok(t) => {
-                    call_no_text(&mut env, target, t.empty.unwrap_or(engine::NoText::Model));
-                    call_error(&mut env, target, ERROR_NO_MATCH)
+                    call_no_text(env, target, t.empty.unwrap_or(engine::NoText::Model));
+                    call_error(env, target, ERROR_NO_MATCH)
                 }
                 Err(e) => {
                     log::error!("Transcription failed: {}", e);
-                    call_no_text(&mut env, target, engine::NoText::Failed);
-                    call_error(&mut env, target, ERROR_SERVER);
+                    if !heard {
+                        call_no_text(env, target, engine::NoText::Failed);
+                    }
+                    fail(env, ERROR_SERVER);
                 }
             }
         }
-        None => call_error(&mut env, target, ERROR_SERVER),
+        None => fail(env, ERROR_SERVER),
     }
 
-    clear_session(&shared);
+    clear_session(shared);
+}
+
+/// Hands the audio since the last cut to the piece worker, unless it is too
+/// short or the session already ended.
+fn cut_piece(shared: &Arc<Endpoint>) {
+    let mut pieces = shared.pieces.lock().unwrap();
+    if shared.finalized.load(Ordering::SeqCst) {
+        return;
+    }
+    let piece = {
+        let mut buffer = shared.audio_buffer.lock().unwrap();
+        if buffer.len() < MIN_SEGMENT_SAMPLES {
+            return;
+        }
+        std::mem::take(&mut *buffer)
+    };
+    let tx = pieces.get_or_insert_with(|| spawn_piece_worker(shared));
+    let _ = tx.send(Piece::Cut(piece));
+}
+
+/// Starts the worker that transcribes the pieces of one session in order,
+/// then the rest. It holds the session weakly, so it ends with it.
+fn spawn_piece_worker(shared: &Arc<Endpoint>) -> std::sync::mpsc::Sender<Piece> {
+    let (tx, rx) = std::sync::mpsc::channel::<Piece>();
+    let session = Arc::downgrade(shared);
+    std::thread::spawn(move || {
+        // Some piece gave text: the session has results even if the rest has none.
+        let mut heard = false;
+        for job in rx {
+            let Some(shared) = session.upgrade() else {
+                return;
+            };
+            if shared.cancelled.load(Ordering::SeqCst) {
+                return;
+            }
+            let mut env = match shared.jvm.attach_current_thread() {
+                Ok(e) => e,
+                Err(_) => return,
+            };
+            let samples = match job {
+                Piece::Cut(samples) => samples,
+                Piece::Rest(rest) => {
+                    deliver(&shared, &mut env, rest, heard);
+                    return;
+                }
+            };
+            let res = if ensure_engine(&shared) {
+                engine::get_engine().map(|eng| engine::transcribe_speech(&eng, samples))
+            } else {
+                None
+            };
+            if shared.cancelled.load(Ordering::SeqCst) {
+                return;
+            }
+            match res {
+                Some(Ok(t)) if !t.text.trim().is_empty() => {
+                    heard = true;
+                    call_piece(&mut env, shared.target.as_obj(), &t.text);
+                }
+                Some(Err(e)) => log::warn!("piece not transcribed: {}", e),
+                _ => {}
+            }
+        }
+    });
+    tx
 }
 
 /// Clear the global session, but only if it is still *this* session - a newer

@@ -339,4 +339,28 @@ public class DictationTest {
         assertEquals(0, Dictation.noTextMessage(0));
         assertEquals(0, Dictation.noTextMessage(5));
     }
+
+    @Test
+    public void joinSpacesPiecesAsCommitDoes() {
+        assertEquals("hello", Dictation.join("", " hello "));
+        assertEquals("hello world", Dictation.join("hello", "world"));
+        assertEquals("hello, world", Dictation.join("hello", ", world"));
+        assertEquals("(hello", Dictation.join("(", "hello"));
+        assertEquals("hello", Dictation.join("hello", " "));
+        assertEquals("hello", Dictation.join("hello", null));
+    }
+
+    @Test
+    public void piecesJoinAsThePanelCommitsThem() {
+        String[] pieces = {"So the plan", ", I think", "is good.", "", "Yes"};
+        Editor e = new Editor("");
+        Dictation d = dictation(e);
+        String joined = "";
+        for (String piece : pieces) {
+            finish(d, e, piece);
+            joined = Dictation.join(joined, piece);
+        }
+        assertEquals("So the plan, I think is good. Yes", joined);
+        assertEquals(joined, e.text.toString().trim());
+    }
 }

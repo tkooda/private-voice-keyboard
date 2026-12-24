@@ -103,4 +103,23 @@ public class SegmentQueueTest {
         assertTrue(q.isEmpty());
         assertFalse(q.setText("late"));
     }
+
+    @Test
+    public void piecesCutAtPausesComeOutInOrder() {
+        SegmentQueue<String> q = new SegmentQueue<>();
+        Typed typed = new Typed();
+        q.addSegment();
+        q.addSegment();
+        // The rest of the recording, at stop.
+        q.addSegment();
+        assertTrue(q.setText("one"));
+        assertTrue(q.setText(null));
+        q.drain(typed);
+        assertEquals(List.of("t:one", "t:null"), typed.out);
+        assertTrue(q.setText("three"));
+        q.drain(typed);
+        assertEquals(List.of("t:one", "t:null", "t:three"), typed.out);
+        assertTrue(q.isEmpty());
+        assertFalse(q.setText("late"));
+    }
 }

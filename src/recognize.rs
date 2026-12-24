@@ -40,10 +40,12 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RecognizeAct
     env: JNIEnv,
     _class: JClass,
     auto_stop_ms: jni::sys::jint,
+    pause_cuts: jni::sys::jboolean,
 ) {
     let mut guard = RECOG_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(state) = guard.as_mut() {
-        voice_session::start_recording(env, state, auto_stop_ms.max(0) as u64, true, false);
+        let auto_stop_ms = auto_stop_ms.max(0) as u64;
+        voice_session::start_recording(env, state, auto_stop_ms, true, pause_cuts != 0);
     }
 }
 
@@ -67,4 +69,14 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RecognizeAct
     if let Some(state) = guard.as_mut() {
         crate::voice_session::cancel_recording(env, state);
     }
+}
+
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RecognizeActivity_cutSegment(
+    _env: JNIEnv,
+    _class: JClass,
+) -> jni::sys::jboolean {
+    let mut guard = RECOG_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let cut = guard.as_mut().is_some_and(voice_session::cut_segment);
+    cut as jni::sys::jboolean
 }

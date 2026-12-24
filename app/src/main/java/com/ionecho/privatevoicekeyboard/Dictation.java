@@ -337,7 +337,20 @@ final class Dictation {
     }
 
     private static String separatorBefore(InputConnection ic) {
-        CharSequence before = textBefore(ic);
+        return separator(textBefore(ic));
+    }
+
+    /**
+     * {@code before} and then {@code piece}, spaced as commit spaces them:
+     * for the pieces of a recording that are joined without an editor.
+     */
+    static String join(String before, String piece) {
+        piece = piece == null ? "" : piece.trim();
+        if (piece.isEmpty()) return before;
+        return before + prefixFor(separator(before), piece) + piece;
+    }
+
+    private static String separator(CharSequence before) {
         // No space right after "(" or an opening quote.
         return before.length() > 0
                 && !Character.isWhitespace(before.charAt(before.length() - 1))

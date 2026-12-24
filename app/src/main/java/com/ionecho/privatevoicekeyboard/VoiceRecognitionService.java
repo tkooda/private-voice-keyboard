@@ -8,6 +8,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.speech.RecognitionService;
+import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.util.Log;
 
@@ -67,7 +68,9 @@ public class VoiceRecognitionService extends RecognitionService {
                 Log.e(TAG, "cancel failed", t);
             }
         }
-        session = new Session(callback);
+        session = new Session(callback,
+                recognizerIntent != null && recognizerIntent.getBooleanExtra(
+                        RecognizerIntent.EXTRA_PARTIAL_RESULTS, false));
 
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -87,7 +90,7 @@ public class VoiceRecognitionService extends RecognitionService {
         }
 
         try {
-            startListening(session);
+            startListening(session, SettingsActivity.transcribeWhileListening(this));
         } catch (Throwable t) {
             Log.e(TAG, "startListening failed", t);
             session.onError(SpeechRecognizer.ERROR_CLIENT);
@@ -145,9 +148,14 @@ public class VoiceRecognitionService extends RecognitionService {
      */
     final class Session {
         private Callback callback;
+        /** The caller asked for the text so far while it listens. */
+        private final boolean partials;
+        /** The text of the pieces cut at pauses so far. Main thread only. */
+        private String heard = "";
 
-        Session(Callback callback) {
+        Session(Callback callback, boolean partials) {
             this.callback = callback;
+            this.partials = partials;
         }
 
         /** Main thread only. */
@@ -195,16 +203,18 @@ public class VoiceRecognitionService extends RecognitionService {
             });
         }
 
-        public void onResults(String text) {
+        // The text of a piece cut at a pause ("Transcribe while listening").
+        public void onSegmentTranscribed(String text) {
             post(cb -> {
-                ArrayList<String> hypotheses = new ArrayList<>();
-                hypotheses.add(text);
-                Bundle bundle = new Bundle();
-                bundle.putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, hypotheses);
-                // Some clients drop results without a score per hypothesis.
-                bundle.putFloatArray(SpeechRecognizer.CONFIDENCE_SCORES, new float[]{1.0f});
-                cb.results(bundle);
-            }, true);
+                heard = Dictation.join(heard, text);
+                if (partials) cb.partialResults(resultsBundle(heard));
+            }, false);
+        }
+
+        // The text of the rest of the recording, after the pieces.
+        public void onResults(String text) {
+            post(cb -> cb.results(resultsBundle(
+                    heard.isEmpty() ? text : Dictation.join(heard, text))), true);
         }
 
         public void onError(int errorCode) {
@@ -212,10 +222,20 @@ public class VoiceRecognitionService extends RecognitionService {
         }
     }
 
+    private static Bundle resultsBundle(String text) {
+        ArrayList<String> hypotheses = new ArrayList<>();
+        hypotheses.add(text);
+        Bundle bundle = new Bundle();
+        bundle.putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, hypotheses);
+        // Some clients drop results without a score per hypothesis.
+        bundle.putFloatArray(SpeechRecognizer.CONFIDENCE_SCORES, new float[]{1.0f});
+        return bundle;
+    }
+
     // --- Native methods (implemented in src/recog_service.rs) ----------------
 
     private native void initNative(VoiceRecognitionService service);
-    private native void startListening(Session session);
+    private native void startListening(Session session, boolean pauseCuts);
     private native void stopListening();
     private native void cancelNative();
     private native void destroyNative();
