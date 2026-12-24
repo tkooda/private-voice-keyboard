@@ -1,0 +1,1 @@
+- The reason for no text now shows in the keyboard's status line instead of a pop-up.
