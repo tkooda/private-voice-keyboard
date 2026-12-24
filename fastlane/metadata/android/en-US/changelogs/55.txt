@@ -1,0 +1,1 @@
+- A model's My recording accuracy is scored against the current script, so it matches its error list.
