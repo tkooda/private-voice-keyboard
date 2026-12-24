@@ -1,0 +1,2 @@
+- Tap (?) next to Accuracy to see the errors of the last test: expected vs heard.
+- Settings: "Test missing" tests only models without a clean result.
