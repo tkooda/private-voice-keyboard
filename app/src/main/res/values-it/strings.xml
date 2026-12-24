@@ -70,6 +70,16 @@
     <string name="recording_status">Frasi registrate: %1$d su %2$d</string>
     <string name="recording_none">Non ancora registrata</string>
     <string name="recording_edit">Modifica...</string>
+    <string name="recording_export">Esporta</string>
+    <string name="recording_import">Importa</string>
+    <string name="recording_exported">Registrazione esportata</string>
+    <string name="recording_imported">Registrazione importata</string>
+    <string name="recording_replace">Sostituire la registrazione?</string>
+    <string name="recording_replace_ok">Sostituisci</string>
+    <string name="recording_import_not_mine">Non è un file di La mia registrazione</string>
+    <string name="recording_import_other_script">La registrazione è di un altro testo</string>
+    <string name="recording_import_format">Non è audio mono 16 kHz a 16 bit</string>
+    <string name="recording_file_error">Impossibile usare il file</string>
     <string name="setting_retest_all">Ripeti test di tutti i modelli</string>
     <string name="recording_check">Controlla la registrazione</string>
     <string name="recording_sentence">Frase %1$d di %2$d</string>

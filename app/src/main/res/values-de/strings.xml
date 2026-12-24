@@ -70,6 +70,16 @@
     <string name="recording_status">%1$d von %2$d Sätzen aufgenommen</string>
     <string name="recording_none">Noch nicht aufgenommen</string>
     <string name="recording_edit">Bearbeiten...</string>
+    <string name="recording_export">Exportieren</string>
+    <string name="recording_import">Importieren</string>
+    <string name="recording_exported">Aufnahme exportiert</string>
+    <string name="recording_imported">Aufnahme importiert</string>
+    <string name="recording_replace">Aufnahme ersetzen?</string>
+    <string name="recording_replace_ok">Ersetzen</string>
+    <string name="recording_import_not_mine">Keine Datei von Meine Aufnahme</string>
+    <string name="recording_import_other_script">Aufnahme ist für einen anderen Text</string>
+    <string name="recording_import_format">Kein 16-kHz-Mono-16-Bit-Audio</string>
+    <string name="recording_file_error">Datei nicht nutzbar</string>
     <string name="setting_retest_all">Alle Modelle neu testen</string>
     <string name="recording_check">Aufnahme prüfen</string>
     <string name="recording_sentence">Satz %1$d von %2$d</string>

@@ -2,6 +2,7 @@ package com.ionecho.privatevoicekeyboard;
 
 import android.Manifest;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -13,11 +14,15 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
@@ -27,6 +32,9 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -245,7 +253,8 @@ public class SettingsActivity extends AppCompatActivity {
 
     /**
      * The My recording row, shown while it is the test audio: how many
-     * sentences are recorded, and Edit, which opens the recorder.
+     * sentences are recorded; Export (when all are), Import, and Edit, which
+     * opens the recorder.
      */
     private void addRecordingRow() {
         View row = getLayoutInflater().inflate(R.layout.item_setting_button, list, false);
@@ -254,13 +263,101 @@ public class SettingsActivity extends AppCompatActivity {
         TextView edit = row.findViewById(R.id.btn_setting);
         edit.setText(R.string.recording_edit);
         edit.setOnClickListener(v -> open(RecordActivity.class));
+        ViewGroup line = (ViewGroup) edit.getParent();
+        View files = getLayoutInflater().inflate(R.layout.recording_file_buttons, line, false);
+        line.addView(files, line.indexOfChild(edit));
+        View export = files.findViewById(R.id.btn_export);
+        export.setOnClickListener(v -> exportLauncher.launch(Recording.exportName()));
+        files.findViewById(R.id.btn_import).setOnClickListener(v -> importLauncher.launch(
+                new String[] {"audio/wav", "audio/x-wav", "audio/*"}));
         refreshers.add(() -> {
             row.setVisibility(Recording.selected(this) ? View.VISIBLE : View.GONE);
             int n = Recording.recordedCount(this);
+            int total = Recording.sentences(this).length;
             status.setText(n == 0 ? getString(R.string.recording_none)
-                    : getString(R.string.recording_status, n, Recording.sentences(this).length));
+                    : getString(R.string.recording_status, n, total));
+            export.setEnabled(n == total);
         });
         list.addView(row);
+    }
+
+    /** Export: one WAV of all sentences, see {@link Recording#exportWav}. */
+    private final ActivityResultLauncher<String> exportLauncher = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument("audio/wav"), uri -> {
+                if (uri == null) return;
+                Context app = getApplicationContext();
+                new Thread(() -> {
+                    int message = R.string.recording_exported;
+                    try (OutputStream out = app.getContentResolver().openOutputStream(uri)) {
+                        if (out == null) throw new IOException("no stream");
+                        out.write(Recording.exportWav(Recording.pcmAll(app)));
+                    } catch (IOException | RuntimeException e) {
+                        Log.w(TAG, "Export failed", e);
+                        message = R.string.recording_file_error;
+                    }
+                    int shown = message;
+                    runOnUiThread(() -> Toast.makeText(app, shown, Toast.LENGTH_SHORT).show());
+                }).start();
+            });
+
+    /** Import: replaces the recording with a file of Export, after a check. */
+    private final ActivityResultLauncher<String[]> importLauncher = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null) return;
+                Context app = getApplicationContext();
+                int count = Recording.sentences(this).length;
+                new Thread(() -> {
+                    int message;
+                    List<byte[]> pcm = null;
+                    try (InputStream in = app.getContentResolver().openInputStream(uri)) {
+                        if (in == null) throw new IOException("no stream");
+                        pcm = Recording.importWav(Recording.readAll(in, Recording.MAX_IMPORT),
+                                count);
+                        message = 0;
+                    } catch (Recording.BadFile e) {
+                        message = e.message;
+                    } catch (IOException | RuntimeException e) {
+                        Log.w(TAG, "Import failed", e);
+                        message = R.string.recording_file_error;
+                    }
+                    int shown = message;
+                    List<byte[]> sentences = pcm;
+                    runOnUiThread(() -> {
+                        if (sentences == null) {
+                            Toast.makeText(app, shown, Toast.LENGTH_SHORT).show();
+                        } else if (isFinishing() || isDestroyed()) {
+                            return;
+                        } else if (Recording.recordedCount(this) > 0) {
+                            new MaterialAlertDialogBuilder(this)
+                                    .setMessage(R.string.recording_replace)
+                                    .setPositiveButton(R.string.recording_replace_ok,
+                                            (d, w) -> saveImport(sentences))
+                                    .setNegativeButton(android.R.string.cancel, null)
+                                    .show();
+                        } else {
+                            saveImport(sentences);
+                        }
+                    });
+                }).start();
+            });
+
+    /** Writes the sentences of an import and shows them in the row. */
+    private void saveImport(List<byte[]> pcm) {
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            int message = R.string.recording_imported;
+            try {
+                Recording.writeAll(app, pcm);
+            } catch (IOException e) {
+                Log.w(TAG, "Import failed", e);
+                message = R.string.recording_file_error;
+            }
+            int shown = message;
+            runOnUiThread(() -> {
+                Toast.makeText(app, shown, Toast.LENGTH_SHORT).show();
+                refresh();
+            });
+        }).start();
     }
 
     /** Re-test all models, which turns into Stop tests while a test runs or waits. */

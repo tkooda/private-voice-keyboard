@@ -70,6 +70,16 @@
     <string name="recording_status">%1$d sur %2$d phrases enregistrées</string>
     <string name="recording_none">Pas encore enregistré</string>
     <string name="recording_edit">Modifier...</string>
+    <string name="recording_export">Exporter</string>
+    <string name="recording_import">Importer</string>
+    <string name="recording_exported">Enregistrement exporté</string>
+    <string name="recording_imported">Enregistrement importé</string>
+    <string name="recording_replace">Remplacer votre enregistrement ?</string>
+    <string name="recording_replace_ok">Remplacer</string>
+    <string name="recording_import_not_mine">Pas un fichier Mon enregistrement</string>
+    <string name="recording_import_other_script">Enregistrement d\'un autre texte</string>
+    <string name="recording_import_format">Pas un audio mono 16 kHz 16 bits</string>
+    <string name="recording_file_error">Impossible d\'utiliser le fichier</string>
     <string name="setting_retest_all">Retester tous les modèles</string>
     <string name="recording_check">Vérifiez votre enregistrement</string>
     <string name="recording_sentence">Phrase %1$d sur %2$d</string>

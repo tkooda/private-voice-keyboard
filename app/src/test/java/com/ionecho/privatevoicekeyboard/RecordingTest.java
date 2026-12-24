@@ -4,6 +4,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import org.junit.Test;
 
@@ -112,5 +113,146 @@ public class RecordingTest {
         assertEquals(0.5f, Recording.level(half, 4), 0.001f);
         // Only len bytes count.
         assertEquals(0f, Recording.level(loud, 1), 0f);
+    }
+
+    /** Three sentences of 3, 1 and 2 samples. */
+    private static List<byte[]> three() {
+        return Arrays.asList(new byte[] {1, 0, 2, 0, 3, 0}, new byte[] {4, 0},
+                new byte[] {5, 0, 6, (byte) 0x80});
+    }
+
+    private static int int32(byte[] b, int at) {
+        return (b[at] & 0xff) | ((b[at + 1] & 0xff) << 8) | ((b[at + 2] & 0xff) << 16)
+                | ((b[at + 3] & 0xff) << 24);
+    }
+
+    @Test
+    public void exportName() {
+        assertEquals("my-recording-en-1.wav", Recording.exportName());
+    }
+
+    @Test
+    public void exportLayout() throws Exception {
+        byte[] wav = Recording.exportWav(three());
+        assertEquals("RIFF", new String(wav, 0, 4, StandardCharsets.US_ASCII));
+        assertEquals(wav.length - 8, int32(wav, 4));
+        // The samples with 0.5 s of silence between.
+        float[] samples = Recording.samples(wav, "x");
+        int g = Recording.GAP;
+        assertEquals(3 + g + 1 + g + 2, samples.length);
+        assertEquals(1 / 32768f, samples[0], 0f);
+        assertEquals(0f, samples[3], 0f);
+        assertEquals(4 / 32768f, samples[3 + g], 0f);
+        assertEquals(5 / 32768f, samples[4 + 2 * g], 0f);
+        // fmt: PCM, mono, 16 kHz, 16-bit.
+        int[] fmt = Recording.chunk(wav, "fmt ");
+        assertEquals(16, fmt[1]);
+        assertEquals(1, wav[fmt[0]]);
+        assertEquals(1, wav[fmt[0] + 2]);
+        assertEquals(16000, int32(wav, fmt[0] + 4));
+        assertEquals(16, wav[fmt[0] + 14]);
+        // One cue point per sentence start.
+        int[] cue = Recording.chunk(wav, "cue ");
+        assertEquals(4 + 24 * 3, cue[1]);
+        assertEquals(3, int32(wav, cue[0]));
+        int[] starts = {0, 3 + g, 4 + 2 * g};
+        for (int i = 0; i < 3; i++) {
+            int at = cue[0] + 4 + 24 * i;
+            assertEquals(i + 1, int32(wav, at));
+            assertEquals(starts[i], int32(wav, at + 4));
+            assertEquals("data", new String(wav, at + 8, 4, StandardCharsets.US_ASCII));
+            assertEquals(starts[i], int32(wav, at + 20));
+        }
+        // A labl with the sentence number per cue.
+        int[] list = Recording.chunk(wav, "LIST");
+        String adtl = new String(wav, list[0], list[1], StandardCharsets.US_ASCII);
+        assertTrue(adtl, adtl.startsWith("adtl"));
+        assertEquals(3, adtl.split("labl", -1).length - 1);
+        assertTrue(adtl.contains("\u0003\u0000\u0000\u00003\u0000"));
+        // The info chunk.
+        int[] info = Recording.chunk(wav, "pvkr");
+        String text = new String(wav, info[0], info[1], StandardCharsets.US_ASCII);
+        assertTrue(text, text.startsWith("script=en-1\nlang=en\ncount=3\n"));
+        assertTrue(text, text.contains("s2.start=" + (3 + g) + "\ns2.length=1\n"));
+    }
+
+    @Test
+    public void importRoundTrip() throws Exception {
+        List<byte[]> in = three();
+        List<byte[]> out = Recording.importWav(Recording.exportWav(in), 3);
+        assertEquals(3, out.size());
+        for (int i = 0; i < 3; i++) assertArrayEquals(in.get(i), out.get(i));
+    }
+
+    @Test
+    public void importFromCuesWithoutInfo() throws Exception {
+        byte[] wav = Recording.exportWav(three());
+        // Rename the info chunk: the cue points give the offsets.
+        int[] info = Recording.chunk(wav, "pvkr");
+        wav[info[0] - 8] = 'x';
+        List<byte[]> out = Recording.importWav(wav, 3);
+        for (int i = 0; i < 3; i++) assertArrayEquals(three().get(i), out.get(i));
+        // Without cue points too: not a recording.
+        int[] cue = Recording.chunk(wav, "cue ");
+        wav[cue[0] - 8] = 'x';
+        assertBad(wav, 3, R.string.recording_import_not_mine);
+    }
+
+    private static void assertBad(byte[] wav, int count, int message) {
+        try {
+            Recording.importWav(wav, count);
+            fail("imported");
+        } catch (Recording.BadFile e) {
+            assertEquals(message, e.message);
+        }
+    }
+
+    private static byte[] withInfo(String text) {
+        byte[] wav = Recording.exportWav(three());
+        int[] info = Recording.chunk(wav, "pvkr");
+        byte[] head = Arrays.copyOf(wav, info[0] - 8);
+        byte[] body = text.getBytes(StandardCharsets.US_ASCII);
+        byte[] out = Arrays.copyOf(head, head.length + 8 + body.length);
+        out[head.length] = 'p';
+        out[head.length + 1] = 'v';
+        out[head.length + 2] = 'k';
+        out[head.length + 3] = 'r';
+        out[head.length + 4] = (byte) body.length;
+        System.arraycopy(body, 0, out, head.length + 8, body.length);
+        return out;
+    }
+
+    @Test
+    public void importChecks() {
+        byte[] wav = Recording.exportWav(three());
+        // Another sentence count.
+        assertBad(wav, 9, R.string.recording_import_other_script);
+        // Another script.
+        assertBad(withInfo("script=en-2\ncount=3\n"), 3, R.string.recording_import_other_script);
+        // Bad offsets.
+        assertBad(withInfo("script=en-1\ncount=3\ns1.start=0\n"), 3,
+                R.string.recording_import_not_mine);
+        assertBad(withInfo("script=en-1\ncount=3\ns1.start=0\ns1.length=99999\n"
+                + "s2.start=0\ns2.length=1\ns3.start=0\ns3.length=1\n"), 3,
+                R.string.recording_import_not_mine);
+        // Not a WAV.
+        assertBad(new byte[100], 3, R.string.recording_import_not_mine);
+        // Not 16 kHz mono 16-bit.
+        int[] fmt = Recording.chunk(wav, "fmt ");
+        byte[] stereo = wav.clone();
+        stereo[fmt[0] + 2] = 2;
+        assertBad(stereo, 3, R.string.recording_import_format);
+        byte[] rate = wav.clone();
+        rate[fmt[0] + 5] = 0x56; // 22050
+        rate[fmt[0] + 4] = 0x22;
+        assertBad(rate, 3, R.string.recording_import_format);
+        byte[] bits = wav.clone();
+        bits[fmt[0] + 14] = 8;
+        assertBad(bits, 3, R.string.recording_import_format);
+    }
+
+    @Test(expected = java.io.IOException.class)
+    public void readAllStopsAtMax() throws Exception {
+        Recording.readAll(new java.io.ByteArrayInputStream(new byte[11]), 10);
     }
 }

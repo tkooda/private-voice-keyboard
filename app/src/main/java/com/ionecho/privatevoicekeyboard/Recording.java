@@ -8,8 +8,12 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The user's own recording of the test script (R.array.recording_script),
@@ -182,12 +186,29 @@ final class Recording {
         }
     }
 
+    /** The PCM bytes of the "data" chunk of a WAV file. */
+    static byte[] pcm(File file) throws IOException {
+        byte[] bytes;
+        try (InputStream in = new FileInputStream(file)) {
+            bytes = readAll(in);
+        }
+        int[] data = chunk(bytes, "data");
+        if (data == null) throw new IOException("no data chunk in " + file.getName());
+        return Arrays.copyOfRange(bytes, data[0], data[0] + data[1]);
+    }
+
     /** All bytes of a stream. */
     static byte[] readAll(InputStream in) throws IOException {
+        return readAll(in, Integer.MAX_VALUE);
+    }
+
+    /** All bytes of a stream, an IOException past {@code max} bytes. */
+    static byte[] readAll(InputStream in, int max) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buf = new byte[64 * 1024];
         int read;
         while ((read = in.read(buf)) != -1) {
+            if (out.size() + read > max) throw new IOException("over " + max + " bytes");
             out.write(buf, 0, read);
         }
         return out.toByteArray();
@@ -199,25 +220,231 @@ final class Recording {
      * the test audio; no general WAV support.
      */
     static float[] samples(byte[] bytes, String name) throws IOException {
-        int offset = 12;
-        while (offset + 8 <= bytes.length) {
-            int chunkSize = (bytes[offset + 4] & 0xff) | ((bytes[offset + 5] & 0xff) << 8)
-                    | ((bytes[offset + 6] & 0xff) << 16) | ((bytes[offset + 7] & 0xff) << 24);
-            if (bytes[offset] == 'd' && bytes[offset + 1] == 'a'
-                    && bytes[offset + 2] == 't' && bytes[offset + 3] == 'a') {
-                int start = offset + 8;
-                int count = Math.min(chunkSize, bytes.length - start) / 2;
-                float[] samples = new float[count];
+        int[] data = chunk(bytes, "data");
+        if (data == null) throw new IOException("no data chunk in " + name);
+        int start = data[0];
+        int count = data[1] / 2;
+        float[] samples = new float[count];
+        for (int i = 0; i < count; i++) {
+            int lo = bytes[start + 2 * i] & 0xff;
+            int hi = bytes[start + 2 * i + 1];
+            samples[i] = ((hi << 8) | lo) / 32768.0f;
+        }
+        return samples;
+    }
+
+    // --- Export and import --------------------------------------------------
+
+    /** The language of the script. */
+    static final String LANG = "en";
+    /** The silence between the sentences of an export, in samples (0.5 s). */
+    static final int GAP = RATE / 2;
+    /** The largest file Import reads. */
+    static final int MAX_IMPORT = 64 << 20;
+    /** The id of the chunk with the script id and the sentence offsets. */
+    private static final String INFO_CHUNK = "pvkr";
+
+    /** "my-recording-en-1.wav". */
+    static String exportName() {
+        return "my-recording-" + SCRIPT_ID + ".wav";
+    }
+
+    /** The PCM bytes of all sentences, in order. */
+    static List<byte[]> pcmAll(Context ctx) throws IOException {
+        List<byte[]> pcm = new ArrayList<>();
+        int n = sentences(ctx).length;
+        for (int i = 0; i < n; i++) pcm.add(pcm(file(ctx, i)));
+        return pcm;
+    }
+
+    /** Replaces the audio of the sentences with {@code pcm}. */
+    static void writeAll(Context ctx, List<byte[]> pcm) throws IOException {
+        for (int i = 0; i < pcm.size(); i++) write(file(ctx, i), pcm.get(i));
+    }
+
+    /**
+     * One WAV file of the sentences {@code pcm} (16 kHz mono 16-bit), in
+     * order with {@link #GAP} of silence between: a "cue " chunk with a cue
+     * point at the start of each sentence, a "LIST" "adtl" chunk with a
+     * "labl" of the sentence number for each cue, and a "pvkr" chunk of
+     * ASCII key=value lines: script, lang, count, and sN.start and
+     * sN.length of each sentence in samples.
+     */
+    static byte[] exportWav(List<byte[]> pcm) {
+        int n = pcm.size();
+        int[] start = new int[n];
+        int[] length = new int[n];
+        ByteArrayOutputStream data = new ByteArrayOutputStream();
+        for (int i = 0; i < n; i++) {
+            if (i > 0) data.write(new byte[GAP * 2], 0, GAP * 2);
+            start[i] = data.size() / 2;
+            length[i] = pcm.get(i).length / 2;
+            data.write(pcm.get(i), 0, length[i] * 2);
+        }
+
+        byte[] fmt = new byte[16];
+        System.arraycopy(header(0), 20, fmt, 0, 16);
+
+        byte[] cue = new byte[4 + 24 * n];
+        int32(cue, 0, n);
+        ByteArrayOutputStream adtl = new ByteArrayOutputStream();
+        adtl.write('a');
+        adtl.write('d');
+        adtl.write('t');
+        adtl.write('l');
+        StringBuilder info = new StringBuilder();
+        info.append("script=").append(SCRIPT_ID).append('\n')
+                .append("lang=").append(LANG).append('\n')
+                .append("count=").append(n).append('\n');
+        for (int i = 0; i < n; i++) {
+            int at = 4 + 24 * i;
+            int32(cue, at, i + 1); // id
+            int32(cue, at + 4, start[i]); // position
+            ascii(cue, at + 8, "data");
+            int32(cue, at + 20, start[i]); // sample offset
+            String number = String.valueOf(i + 1);
+            byte[] labl = new byte[4 + number.length() + 1];
+            int32(labl, 0, i + 1);
+            ascii(labl, 4, number);
+            writeChunk(adtl, "labl", labl);
+            info.append('s').append(i + 1).append(".start=").append(start[i]).append('\n')
+                    .append('s').append(i + 1).append(".length=").append(length[i]).append('\n');
+        }
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        writeChunk(out, "fmt ", fmt);
+        writeChunk(out, "data", data.toByteArray());
+        writeChunk(out, "cue ", cue);
+        writeChunk(out, "LIST", adtl.toByteArray());
+        writeChunk(out, INFO_CHUNK, info.toString().getBytes(StandardCharsets.US_ASCII));
+        byte[] body = out.toByteArray();
+        byte[] wav = new byte[12 + body.length];
+        ascii(wav, 0, "RIFF");
+        int32(wav, 4, 4 + body.length);
+        ascii(wav, 8, "WAVE");
+        System.arraycopy(body, 0, wav, 12, body.length);
+        return wav;
+    }
+
+    /** Why a file cannot be imported: {@link #message} is the toast. */
+    static final class BadFile extends Exception {
+        final int message;
+
+        BadFile(int message) {
+            super("bad file");
+            this.message = message;
+        }
+    }
+
+    /**
+     * The sentences of a file of {@link #exportWav}, checked to be of this
+     * script with {@code count} sentences, 16 kHz mono 16-bit. The offsets
+     * come from the "pvkr" chunk, else from the cue points (each sentence
+     * then ends {@link #GAP} before the next cue, the last at the end).
+     */
+    static List<byte[]> importWav(byte[] bytes, int count) throws BadFile {
+        if (bytes.length < 12 || !isAscii(bytes, 0, "RIFF") || !isAscii(bytes, 8, "WAVE")) {
+            throw new BadFile(R.string.recording_import_not_mine);
+        }
+        int[] fmt = chunk(bytes, "fmt ");
+        int[] data = chunk(bytes, "data");
+        if (fmt == null || fmt[1] < 16 || data == null) {
+            throw new BadFile(R.string.recording_import_not_mine);
+        }
+        int f = fmt[0];
+        if (int16(bytes, f) != 1 || int16(bytes, f + 2) != 1 || int32(bytes, f + 4) != RATE
+                || int16(bytes, f + 14) != 16) {
+            throw new BadFile(R.string.recording_import_format);
+        }
+        int samples = data[1] / 2;
+        int[] start = new int[count];
+        int[] length = new int[count];
+        int[] info = chunk(bytes, INFO_CHUNK);
+        int[] cue = chunk(bytes, "cue ");
+        if (info != null) {
+            Map<String, String> map = new HashMap<>();
+            String text = new String(bytes, info[0], info[1], StandardCharsets.US_ASCII);
+            for (String line : text.split("\n")) {
+                int eq = line.indexOf('=');
+                if (eq > 0) map.put(line.substring(0, eq).trim(), line.substring(eq + 1).trim());
+            }
+            if (!map.containsKey("script")) throw new BadFile(R.string.recording_import_not_mine);
+            if (!SCRIPT_ID.equals(map.get("script"))
+                    || !String.valueOf(count).equals(map.get("count"))) {
+                throw new BadFile(R.string.recording_import_other_script);
+            }
+            try {
                 for (int i = 0; i < count; i++) {
-                    int lo = bytes[start + 2 * i] & 0xff;
-                    int hi = bytes[start + 2 * i + 1];
-                    samples[i] = ((hi << 8) | lo) / 32768.0f;
+                    start[i] = Integer.parseInt(map.get("s" + (i + 1) + ".start"));
+                    length[i] = Integer.parseInt(map.get("s" + (i + 1) + ".length"));
                 }
-                return samples;
+            } catch (NumberFormatException e) {
+                throw new BadFile(R.string.recording_import_not_mine);
+            }
+        } else if (cue != null && cue[1] >= 4 && int32(bytes, cue[0]) == count
+                && cue[1] >= 4 + 24 * count) {
+            for (int i = 0; i < count; i++) start[i] = int32(bytes, cue[0] + 4 + 24 * i + 20);
+            Arrays.sort(start);
+            for (int i = 0; i < count; i++) {
+                int end = i + 1 < count ? start[i + 1] : samples;
+                if (i + 1 < count && end - start[i] > GAP) end -= GAP;
+                length[i] = end - start[i];
+            }
+        } else {
+            throw new BadFile(R.string.recording_import_not_mine);
+        }
+        List<byte[]> pcm = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            if (start[i] < 0 || length[i] <= 0 || length[i] > samples - start[i]) {
+                throw new BadFile(R.string.recording_import_not_mine);
+            }
+            int from = data[0] + start[i] * 2;
+            pcm.add(Arrays.copyOfRange(bytes, from, from + length[i] * 2));
+        }
+        return pcm;
+    }
+
+    /**
+     * The {start, size} of the first chunk {@code id} of a RIFF file, the
+     * size cut at the end of the bytes; null when there is none.
+     */
+    static int[] chunk(byte[] bytes, String id) {
+        int offset = 12;
+        while (offset >= 12 && offset + 8 <= bytes.length) {
+            int chunkSize = int32(bytes, offset + 4);
+            if (isAscii(bytes, offset, id)) {
+                int start = offset + 8;
+                return new int[] {start, (int) Math.min(chunkSize & 0xffffffffL,
+                        bytes.length - start)};
             }
             offset += 8 + chunkSize + (chunkSize & 1);
         }
-        throw new IOException("no data chunk in " + name);
+        return null;
+    }
+
+    private static void writeChunk(ByteArrayOutputStream out, String id, byte[] body) {
+        byte[] h = new byte[8];
+        ascii(h, 0, id);
+        int32(h, 4, body.length);
+        out.write(h, 0, 8);
+        out.write(body, 0, body.length);
+        if ((body.length & 1) != 0) out.write(0);
+    }
+
+    private static boolean isAscii(byte[] b, int at, String s) {
+        if (at + s.length() > b.length) return false;
+        for (int i = 0; i < s.length(); i++) {
+            if (b[at + i] != (byte) s.charAt(i)) return false;
+        }
+        return true;
+    }
+
+    private static int int16(byte[] b, int at) {
+        return (b[at] & 0xff) | ((b[at + 1] & 0xff) << 8);
+    }
+
+    private static int int32(byte[] b, int at) {
+        return int16(b, at) | (int16(b, at + 2) << 16);
     }
 
     private static void ascii(byte[] b, int at, String s) {
