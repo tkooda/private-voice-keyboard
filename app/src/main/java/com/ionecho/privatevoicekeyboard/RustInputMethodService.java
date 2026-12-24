@@ -101,6 +101,9 @@ public class RustInputMethodService extends InputMethodService {
     private final Dictation dictation = new Dictation(this, this::getCurrentInputConnection,
             () -> inputActive && (!keepListening || Dictation.sameApp(recordPackage, editorPackage)),
             this::rules);
+    // A batch recording cut at each key press: its segments and the keys
+    // pressed between them, typed in that order (typeKey).
+    private final SegmentQueue<Runnable> segments = new SegmentQueue<>();
 
     @Override
     public void onCreate() {
@@ -161,6 +164,7 @@ public class RustInputMethodService extends InputMethodService {
             switchKeyboardButton = view.findViewById(R.id.ime_switch_keyboard);
             keysLeft = view.findViewById(R.id.ime_keys_left);
             keysRight = view.findViewById(R.id.ime_keys_right);
+            dictation.setKeyGate(this::typeKey);
             dictation.showExtraKeys(keysLeft, keysRight);
 
             switchKeyboardButton.setOnClickListener(v -> {
@@ -175,10 +179,10 @@ public class RustInputMethodService extends InputMethodService {
                 }
             });
 
-            Dictation.repeatKey(backspaceButton, mainHandler, dictation::deleteBackward);
-            Dictation.repeatKey(spaceButton, mainHandler, dictation::insertSpace);
+            Dictation.repeatKey(backspaceButton, mainHandler, () -> typeKey(dictation::deleteBackward));
+            Dictation.repeatKey(spaceButton, mainHandler, () -> typeKey(dictation::insertSpace));
 
-            enterButton.setOnClickListener(v -> {
+            enterButton.setOnClickListener(v -> typeKey(() -> {
                 dictation.keepLive();
                 InputConnection ic = getCurrentInputConnection();
                 if (ic != null) {
@@ -206,7 +210,7 @@ public class RustInputMethodService extends InputMethodService {
                         ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
                     }
                 }
-            });
+            }));
 
             recordContainer.setOnClickListener(v -> {
                 if (!recordContainer.isEnabled()) return;
@@ -266,6 +270,8 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void finishCapture() {
         awaitingResult = true;
+        // Keys typed while the rest transcribes wait behind it too.
+        if (!segments.isEmpty()) segments.addSegment();
         stopRecording();
         releaseAudioFocus();
         updateRecordButtonUI(false);
@@ -424,6 +430,7 @@ public class RustInputMethodService extends InputMethodService {
         // A field is focused and the input connection is live again - commit any
         // text that finished transcribing while nothing was focused.
         flushPendingText();
+        drainSegments();
     }
 
     @Override
@@ -496,6 +503,48 @@ public class RustInputMethodService extends InputMethodService {
     private native void startRecording(int autoStopMs);
     private native void stopRecording();
     private native void cancelRecording();
+    private native boolean cutSegment();
+
+    /**
+     * Types a key. While a batch model records, the audio so far is cut off
+     * and transcribed as a segment, and the key goes in after its text.
+     */
+    private void typeKey(Runnable key) {
+        if (isRecording && nativeReady && cutSegment()) segments.addSegment();
+        if (segments.addKey(key)) drainSegments(); else key.run();
+    }
+
+    // Called from Rust: the text of a segment cut by typeKey; null on an error.
+    public void onSegmentTranscribed(String text) {
+        mainHandler.post(() -> {
+            if (segments.setText(text)) drainSegments();
+        });
+    }
+
+    /** Types the segments and keys that are ready, once the recording's app has a field focused. */
+    private void drainSegments() {
+        if (!inputActive || !Dictation.sameApp(recordPackage, editorPackage)) return;
+        segments.drain(new SegmentQueue.Sink<Runnable>() {
+            @Override
+            public void text(String text) {
+                String committed = dictation.finalText(text);
+                // A key may have restarted the field (Send): use its connection now.
+                InputConnection ic = getCurrentInputConnection();
+                if (committed == null || committed.isEmpty() || ic == null) return;
+                // Only the last text of the recording may be selected.
+                if (!isRecording && !awaitingResult && segments.isEmpty()) {
+                    commitTranscribedText(ic, committed);
+                } else {
+                    dictation.commit(ic, committed);
+                }
+            }
+
+            @Override
+            public void key(Runnable key) {
+                key.run();
+            }
+        });
+    }
 
     // Called from Rust
     public void onStatusUpdate(String status) {
@@ -513,8 +562,16 @@ public class RustInputMethodService extends InputMethodService {
             if (status.startsWith("Error")) {
                 releaseAudioFocus();
                 dictation.clearComposing();
+                // The rest of a recording failed: type what came before it.
+                if (!isRecording) {
+                    segments.failAll();
+                    drainSegments();
+                }
             }
-            if ("Canceled".equals(status)) dictation.clearComposing();
+            if ("Canceled".equals(status)) {
+                dictation.clearComposing();
+                segments.clear();
+            }
         });
     }
 
@@ -582,7 +639,10 @@ public class RustInputMethodService extends InputMethodService {
         mainHandler.post(() -> {
             awaitingResult = false;
             updateUiState();
-            String committed = dictation.finalText(result);
+            // Segments were cut: the text goes in after them (drainSegments).
+            boolean queued = segments.setText(result);
+            if (queued) drainSegments();
+            String committed = queued ? "" : dictation.finalText(result);
             if (committed == null || committed.isEmpty()) {
                 updateRecordButtonUI(false);
                 if (statusView != null) statusView.setText(

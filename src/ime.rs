@@ -65,3 +65,13 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RustInputMet
         voice_session::cancel_recording(env, state);
     }
 }
+
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RustInputMethodService_cutSegment(
+    _env: JNIEnv,
+    _class: JClass,
+) -> jni::sys::jboolean {
+    let mut guard = IME_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let cut = guard.as_mut().is_some_and(voice_session::cut_segment);
+    cut as jni::sys::jboolean
+}

@@ -15,6 +15,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import com.google.android.material.color.MaterialColors;
@@ -53,6 +54,8 @@ final class Dictation {
     // later partials and the final text only add what comes after it.
     private String frozenText = "";
     private String liveShown = "";
+    // Types an extra key; the keyboard may queue it behind dictated text.
+    private Consumer<Runnable> keyGate = Runnable::run;
 
     /**
      * @param context for the settings and the texts of the extra keys
@@ -66,6 +69,11 @@ final class Dictation {
         this.connection = connection;
         this.active = active;
         this.textRules = textRules;
+    }
+
+    /** Sets what types the extra keys (keyGate). */
+    void setKeyGate(Consumer<Runnable> gate) {
+        keyGate = gate;
     }
 
     void deleteBackward() {
@@ -167,7 +175,7 @@ final class Dictation {
         view.setMinimumWidth(dp(56));
         view.setClickable(true);
         view.setFocusable(true);
-        view.setOnClickListener(v -> onExtraKey(key));
+        view.setOnClickListener(v -> keyGate.accept(() -> onExtraKey(key)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
         lp.setMargins(0, dp(1), 0, dp(1));

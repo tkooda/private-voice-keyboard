@@ -184,6 +184,20 @@ public class DictationTest {
     }
 
     @Test
+    public void segmentsAroundAKeyAreSpaced() {
+        Editor e = new Editor("");
+        Dictation d = dictation(e);
+        // A batch recording cut at the comma key: text, key, text.
+        finish(d, e, "hello there");
+        d.onExtraKey(ExtraKeys.text(","));
+        finish(d, e, "how are you");
+        assertEquals("hello there, how are you ", e.toString());
+        // A silent segment adds nothing.
+        finish(d, e, "");
+        assertEquals("hello there, how are you ", e.toString());
+    }
+
+    @Test
     public void finalTextWithoutLiveText() {
         Editor e = new Editor("hello");
         Dictation d = dictation(e);

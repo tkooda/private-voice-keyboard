@@ -25,6 +25,23 @@ enum LiveMsg {
     Finish(Vec<f32>),
 }
 
+/// A shorter cut leaves the audio for the next segment.
+const MIN_SEGMENT_SAMPLES: usize = 16_000 / 4;
+
+/// Input to the segment worker: a segment cut while recording goes on, or
+/// the rest of the recording once it ended.
+enum SegmentJob {
+    Segment(Vec<f32>),
+    Final(Vec<f32>),
+}
+
+/// Segment worker of the current batch recording: it transcribes the cut
+/// segments one at a time, in order. Once `canceled`, it reports nothing.
+struct Segments {
+    tx: std::sync::mpsc::Sender<SegmentJob>,
+    canceled: Arc<AtomicBool>,
+}
+
 pub struct VoiceSessionState {
     pub stream: Option<SendStream>,
     pub audio_buffer: Arc<Mutex<Vec<f32>>>,
@@ -37,6 +54,8 @@ pub struct VoiceSessionState {
     /// Live-dictation worker of the current recording, if any. It ends once
     /// this and the recording's stream are dropped.
     live: Option<std::sync::mpsc::Sender<LiveMsg>>,
+    /// Segment worker of the current recording, once a segment was cut.
+    segments: Option<Segments>,
 }
 
 impl Drop for VoiceSessionState {
@@ -45,6 +64,7 @@ impl Drop for VoiceSessionState {
     /// monitor must not call onAutoStop any more.
     fn drop(&mut self) {
         self.session_active.store(false, Ordering::SeqCst);
+        drop_segments(self);
     }
 }
 
@@ -76,6 +96,24 @@ fn notify_partial(env: &mut JNIEnv, obj: &JObject, text: &str) {
     }
 }
 
+fn notify_segment(env: &mut JNIEnv, obj: &JObject, text: Option<&str>) {
+    let jtxt = match text {
+        Some(text) => match env.new_string(text) {
+            Ok(j) => JObject::from(j),
+            Err(_) => JObject::null(),
+        },
+        None => JObject::null(),
+    };
+    let _ = env.call_method(
+        obj,
+        "onSegmentTranscribed",
+        "(Ljava/lang/String;)V",
+        &[(&jtxt).into()],
+    );
+    // The worker thread stays attached for the whole recording.
+    let _ = env.delete_local_ref(jtxt);
+}
+
 fn notify_text(env: &mut JNIEnv, obj: &JObject, text: &str) {
     if let Ok(jtxt) = env.new_string(text) {
         let _ = env.call_method(
@@ -104,6 +142,7 @@ pub fn init_session(env: JNIEnv, target: JObject) -> Option<VoiceSessionState> {
         last_level_sent: Arc::new(Mutex::new(std::time::Instant::now())),
         session_active: Arc::new(AtomicBool::new(false)),
         live: None,
+        segments: None,
     };
 
     // Load engine in background
@@ -150,6 +189,7 @@ pub fn start_recording(
     };
 
     state.audio_buffer.lock().unwrap().clear();
+    drop_segments(state);
     let buffer_clone = state.audio_buffer.clone();
 
     // End any previous session's monitor, then arm a fresh flag.
@@ -281,6 +321,13 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 
     let buffer = std::mem::take(&mut *state.audio_buffer.lock().unwrap());
 
+    // Segments were cut: the rest goes after them, even if it is empty.
+    if let Some(segments) = state.segments.take() {
+        notify_status(&mut env, state.target_ref.as_obj(), "Transcribing...");
+        let _ = segments.tx.send(SegmentJob::Final(buffer));
+        return;
+    }
+
     // Guard against empty buffer (mic permission denied, instant stop, etc.)
     if buffer.is_empty() {
         state.live = None;
@@ -336,6 +383,7 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 
 pub fn cancel_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
     state.live = None;
+    drop_segments(state);
     state.session_active.store(false, Ordering::SeqCst);
     state.stream = None;
     state.audio_buffer.lock().unwrap().clear();
@@ -436,4 +484,96 @@ fn spawn_live_worker(
     });
 
     tx
+}
+
+/// Batch models only: hands the audio recorded since the last cut to the
+/// segment worker, while the recording goes on into a new segment. Its text
+/// comes via the Java-side `onSegmentTranscribed(String)` callback (null on
+/// an error). False if nothing was cut: no batch recording runs, or too
+/// little audio came since the last cut.
+pub fn cut_segment(state: &mut VoiceSessionState) -> bool {
+    if state.stream.is_none() || state.live.is_some() {
+        return false;
+    }
+    let segment = {
+        let mut buffer = state.audio_buffer.lock().unwrap();
+        if buffer.len() < MIN_SEGMENT_SAMPLES {
+            return false;
+        }
+        std::mem::take(&mut *buffer)
+    };
+    if state.segments.is_none() {
+        state.segments = Some(spawn_segment_worker(state));
+    }
+    state
+        .segments
+        .as_ref()
+        .is_some_and(|s| s.tx.send(SegmentJob::Segment(segment)).is_ok())
+}
+
+/// Ends the segment worker of the current recording without its results.
+fn drop_segments(state: &mut VoiceSessionState) {
+    if let Some(segments) = state.segments.take() {
+        segments.canceled.store(true, Ordering::SeqCst);
+    }
+}
+
+/// Starts the segment worker of one recording. The final job reports the
+/// text the way a recording without segments does.
+fn spawn_segment_worker(state: &VoiceSessionState) -> Segments {
+    let (tx, rx) = std::sync::mpsc::channel::<SegmentJob>();
+    let canceled = Arc::new(AtomicBool::new(false));
+    let worker_canceled = canceled.clone();
+    let jvm = state.jvm.clone();
+    let target_ref = state.target_ref.clone();
+    std::thread::spawn(move || {
+        let mut env = match jvm.attach_current_thread() {
+            Ok(e) => e,
+            Err(_) => return,
+        };
+        let obj = target_ref.as_obj();
+        // A closed channel without a final job means the recording was canceled.
+        for job in rx {
+            if worker_canceled.load(Ordering::SeqCst) {
+                return;
+            }
+            let (samples, last) = match job {
+                SegmentJob::Segment(s) => (s, false),
+                SegmentJob::Final(s) => (s, true),
+            };
+            // Wait for the engine as a recording without segments does; a
+            // failed load has reported its error.
+            let loaded = engine::is_current()
+                || engine::ensure_loaded_from_thread(&jvm, &target_ref).is_ok();
+            if !loaded && last {
+                return;
+            }
+            let res = if !loaded {
+                Err("model not loaded".to_string())
+            } else if let Some(eng_arc) = engine::get_engine() {
+                engine::transcribe_speech(&eng_arc, samples)
+            } else {
+                Err("model not loaded".to_string())
+            };
+            if worker_canceled.load(Ordering::SeqCst) {
+                return;
+            }
+            if !last {
+                if let Err(e) = &res {
+                    log::warn!("segment not transcribed: {}", e);
+                }
+                notify_segment(&mut env, obj, res.as_deref().ok());
+                continue;
+            }
+            match res {
+                Ok(text) => {
+                    notify_status(&mut env, obj, "Ready");
+                    notify_text(&mut env, obj, &text);
+                }
+                Err(e) => notify_status(&mut env, obj, &format!("Error: {}", e)),
+            }
+            return;
+        }
+    });
+    Segments { tx, canceled }
 }
