@@ -170,6 +170,14 @@ public class ModelInfoTest {
     }
 
     @Test
+    public void mergeTakesTheLatestTestOfAudioOfAnotherLength() {
+        // A faster result of the earlier, shorter test clip.
+        ModelInfo old = run(true, 400, -1, false, 1, "old clip");
+        ModelInfo latest = ModelInfo.parse("audio_ms=51500\nrun_ms=1900\ntext=a\tb");
+        assertSame(latest, ModelInfo.merge(old, latest));
+    }
+
+    @Test
     public void mergeWithoutOneSide() {
         ModelInfo info = ModelInfo.parse(FULL);
         assertSame(info, ModelInfo.merge(null, info));

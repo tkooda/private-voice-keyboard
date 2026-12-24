@@ -163,12 +163,13 @@ final class ModelInfo {
      * The info to keep after a new test: the model details of {@code latest},
      * the faster of the two runs and the higher memory. A complete run beats a
      * stopped one, so a stopped test never replaces a complete result. A test
-     * of other audio replaces the old result whole.
+     * of other audio, or of audio of another length, replaces the old result
+     * whole.
      */
     static ModelInfo merge(ModelInfo old, ModelInfo latest) {
         if (old == null) return latest;
         if (latest == null) return old;
-        if (!old.audio.equals(latest.audio)) return latest;
+        if (!old.audio.equals(latest.audio) || old.audioMs != latest.audioMs) return latest;
         ModelInfo run = old.fasterThan(latest) ? old : latest;
         return new ModelInfo(latest, run, Math.max(old.memKb, latest.memKb));
     }
