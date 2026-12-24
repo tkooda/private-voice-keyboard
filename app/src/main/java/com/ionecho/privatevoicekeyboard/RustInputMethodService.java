@@ -245,7 +245,7 @@ public class RustInputMethodService extends InputMethodService {
                         pauseAudioActive = true;
                     }
                     recordPackage = editorPackage;
-                    startRecording(autoStopMillis());
+                    startRecording(autoStopMillis(), transcribeWhileListening());
                     updateRecordButtonUI(true);
                 }
             });
@@ -361,7 +361,7 @@ public class RustInputMethodService extends InputMethodService {
                     pauseAudioActive = true;
                 }
                 recordPackage = editorPackage;
-                startRecording(autoStopMillis());
+                startRecording(autoStopMillis(), transcribeWhileListening());
                 updateRecordButtonUI(true);
             }
         }
@@ -500,7 +500,7 @@ public class RustInputMethodService extends InputMethodService {
     // Native methods
     private native void initNative(RustInputMethodService service);
     private native void cleanupNative(RustInputMethodService self);
-    private native void startRecording(int autoStopMs);
+    private native void startRecording(int autoStopMs, boolean pauseCuts);
     private native void stopRecording();
     private native void cancelRecording();
     private native boolean cutSegment();
@@ -512,6 +512,14 @@ public class RustInputMethodService extends InputMethodService {
     private void typeKey(Runnable key) {
         if (isRecording && nativeReady && cutSegment()) segments.addSegment();
         if (segments.addKey(key)) drainSegments(); else key.run();
+    }
+
+    // Called from Rust (batch models, "Transcribe while listening"): the
+    // speaker paused, so the audio so far is cut and transcribed as a segment.
+    public void onPauseCut() {
+        mainHandler.post(() -> {
+            if (isRecording && nativeReady && cutSegment()) segments.addSegment();
+        });
     }
 
     // Called from Rust: the text of a segment cut by typeKey; null on an error.
@@ -742,6 +750,11 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /** The "Auto-stop after silence" time of the keyboard in ms; 0 = never. */
+    /** "Transcribe while listening", default ON: its marker file is the opt-out. */
+    private boolean transcribeWhileListening() {
+        return !new File(getFilesDir(), SettingsActivity.TRANSCRIBE_LISTENING_OFF).exists();
+    }
+
     private int autoStopMillis() {
         return AutoStop.millis(ModelStore.readConfig(this, AutoStop.KEYBOARD),
                 AutoStop.KEYBOARD_DEFAULT);

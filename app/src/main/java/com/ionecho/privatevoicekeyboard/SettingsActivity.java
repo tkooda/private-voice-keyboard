@@ -53,6 +53,8 @@ import java.util.function.Supplier;
 public class SettingsActivity extends AppCompatActivity {
     private static final String TAG = "SettingsActivity";
     static final String LANGUAGE_FILE = "model_language";
+    /** Marker file: "Transcribe while listening" is off. */
+    static final String TRANSCRIBE_LISTENING_OFF = "transcribe_listening_off";
 
     /**
      * Locales offered in the language list when the active model reports no
@@ -123,6 +125,9 @@ public class SettingsActivity extends AppCompatActivity {
                 "auto_record_off", true);
         addOnOffRow(R.string.setting_pause_audio, R.string.setting_pause_audio_desc,
                 "pause_audio_off", true);
+        // Default ON; its marker file is the opt-out.
+        addOnOffRow(R.string.setting_transcribe_listening,
+                R.string.setting_transcribe_listening_desc, TRANSCRIBE_LISTENING_OFF, true);
         // Default OFF. Its notification needs the permission on Android 13+.
         addOnOffRow(R.string.setting_keep_listening, R.string.setting_keep_listening_desc,
                 ListeningService.KEEP_LISTENING, false, this::askNotifications);

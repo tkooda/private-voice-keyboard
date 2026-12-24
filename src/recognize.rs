@@ -43,7 +43,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RecognizeAct
 ) {
     let mut guard = RECOG_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(state) = guard.as_mut() {
-        voice_session::start_recording(env, state, auto_stop_ms.max(0) as u64, true);
+        voice_session::start_recording(env, state, auto_stop_ms.max(0) as u64, true, false);
     }
 }
 

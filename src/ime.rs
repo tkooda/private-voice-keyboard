@@ -37,10 +37,12 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_RustInputMet
     env: JNIEnv,
     _class: JClass,
     auto_stop_ms: jni::sys::jint,
+    pause_cuts: jni::sys::jboolean,
 ) {
     let mut guard = IME_STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(state) = guard.as_mut() {
-        voice_session::start_recording(env, state, auto_stop_ms.max(0) as u64, true);
+        let auto_stop_ms = auto_stop_ms.max(0) as u64;
+        voice_session::start_recording(env, state, auto_stop_ms, true, pause_cuts != 0);
     }
 }
 

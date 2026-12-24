@@ -56,6 +56,8 @@ pub struct VoiceSessionState {
     live: Option<std::sync::mpsc::Sender<LiveMsg>>,
     /// Segment worker of the current recording, once a segment was cut.
     segments: Option<Segments>,
+    /// Endpointer of the current recording's pause cuts, if they are on.
+    cut_endpoint: Option<Arc<Mutex<Endpointer>>>,
 }
 
 impl Drop for VoiceSessionState {
@@ -173,6 +175,7 @@ pub fn init_session(env: JNIEnv, target: JObject) -> Option<VoiceSessionState> {
         session_active: Arc::new(AtomicBool::new(false)),
         live: None,
         segments: None,
+        cut_endpoint: None,
     };
 
     // Load engine in background
@@ -193,11 +196,16 @@ pub fn init_session(env: JNIEnv, target: JObject) -> Option<VoiceSessionState> {
 ///
 /// With `live_partials` and a streaming model, the text so far is also
 /// reported via the Java-side `onPartialText(String)` callback while recording.
+///
+/// With `pause_cuts` and a batch model, the monitor calls the Java-side
+/// `onPauseCut()` at each pause ([`endpoint::pause_cut`]), which is expected
+/// to cut a segment as a key press does.
 pub fn start_recording(
     mut env: JNIEnv,
     state: &mut VoiceSessionState,
     auto_stop_ms: u64,
     live_partials: bool,
+    pause_cuts: bool,
 ) {
     let host = cpal::default_host();
     let device = match host.default_input_device() {
@@ -236,11 +244,13 @@ pub fn start_recording(
     };
     state.live = live_tx.clone();
 
-    let endpoint = if auto_stop_ms > 0 {
+    let pause_cuts = pause_cuts && live_tx.is_none();
+    let endpoint = if auto_stop_ms > 0 || pause_cuts {
         Some(Arc::new(Mutex::new(Endpointer::new())))
     } else {
         None
     };
+    state.cut_endpoint = endpoint.clone().filter(|_| pause_cuts);
 
     let jvm = state.jvm.clone();
     let target_ref = state.target_ref.clone();
@@ -309,10 +319,24 @@ pub fn start_recording(
                     if !session_active.load(Ordering::SeqCst) {
                         return;
                     }
-                    let (speech, silence_ms) = {
-                        let ep = ep.lock().unwrap();
-                        (ep.speech_started(), ep.silence_ms())
+                    let (speech, silence_ms, cut) = {
+                        let mut ep = ep.lock().unwrap();
+                        let cut = pause_cuts
+                            && endpoint::pause_cut(ep.speech_ms_since_cut(), ep.silence_ms());
+                        if cut {
+                            // Once per pause, even if no segment is cut.
+                            ep.mark_cut();
+                        }
+                        (ep.speech_started(), ep.silence_ms(), cut)
                     };
+                    if cut {
+                        if let Ok(mut env) = jvm.attach_current_thread() {
+                            let _ = env.call_method(target_ref.as_obj(), "onPauseCut", "()V", &[]);
+                        }
+                    }
+                    if auto_stop_ms == 0 {
+                        continue;
+                    }
                     let done = (speech && silence_ms >= auto_stop_ms)
                         || (!speech && started_at.elapsed() >= Duration::from_millis(no_speech_ms));
                     if done {
@@ -519,6 +543,9 @@ pub fn cut_segment(state: &mut VoiceSessionState) -> bool {
         }
         std::mem::take(&mut *buffer)
     };
+    if let Some(ep) = &state.cut_endpoint {
+        ep.lock().unwrap().mark_cut();
+    }
     if state.segments.is_none() {
         state.segments = Some(spawn_segment_worker(state));
     }

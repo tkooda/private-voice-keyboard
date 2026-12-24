@@ -59,6 +59,8 @@
 
     <string name="setting_pause_audio">Pause other audio</string>
     <string name="setting_pause_audio_desc">While you dictate</string>
+    <string name="setting_transcribe_listening">Transcribe while listening</string>
+    <string name="setting_transcribe_listening_desc">Batch models: text appears at pauses</string>
     <string name="setting_keep_listening">Keep listening when you switch apps</string>
     <string name="setting_keep_listening_desc">Keep dictating after you leave the app. Text goes back to where you started.</string>
     <string name="listening_notification">Listening</string>

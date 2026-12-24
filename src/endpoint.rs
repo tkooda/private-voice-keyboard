@@ -110,6 +110,19 @@ pub fn has_speech_energy(samples: &[f32]) -> bool {
     false
 }
 
+/// "Transcribe while listening": a batch recording is cut at a pause of at
+/// least CUT_PAUSE_MS that follows at least CUT_MIN_SPEECH_MS of speech since
+/// the last cut, so a cut never falls inside speech and pieces are not tiny.
+const CUT_MIN_SPEECH_MS: u64 = 2000;
+const CUT_PAUSE_MS: u64 = 600;
+
+/// Whether to cut the recording now: `speech_ms` of speech came since the
+/// last cut ([`Endpointer::speech_ms_since_cut`]), followed by `silence_ms`
+/// of quiet ([`Endpointer::silence_ms`]).
+pub fn pause_cut(speech_ms: u64, silence_ms: u64) -> bool {
+    speech_ms >= CUT_MIN_SPEECH_MS && silence_ms >= CUT_PAUSE_MS
+}
+
 pub struct Endpointer {
     partial: Vec<f32>,
     /// Smoothed frame energies (dB) of the floor window.
@@ -119,6 +132,8 @@ pub struct Endpointer {
     speech_started: bool,
     frames: u64,
     last_voice_frame: u64,
+    /// The first speech frame since the last [`Endpointer::mark_cut`].
+    first_voice_since_cut: Option<u64>,
 }
 
 impl Endpointer {
@@ -131,6 +146,7 @@ impl Endpointer {
             speech_started: false,
             frames: 0,
             last_voice_frame: 0,
+            first_voice_since_cut: None,
         }
     }
 
@@ -172,6 +188,7 @@ impl Endpointer {
         if self.voiced_run >= MIN_VOICED_RUN {
             self.speech_started = true;
             self.last_voice_frame = self.frames;
+            self.first_voice_since_cut.get_or_insert(self.frames);
         }
 
         self.history.push_back(s);
@@ -197,6 +214,18 @@ impl Endpointer {
     /// Milliseconds of audio since the last speech (since the start if none).
     pub fn silence_ms(&self) -> u64 {
         (self.frames - self.last_voice_frame) * FRAME as u64 * 1000 / SAMPLE_RATE
+    }
+
+    /// The recording was cut here: speech from now on is the next piece.
+    pub fn mark_cut(&mut self) {
+        self.first_voice_since_cut = None;
+    }
+
+    /// Milliseconds from the first to the last speech since the last cut.
+    pub fn speech_ms_since_cut(&self) -> u64 {
+        self.first_voice_since_cut.map_or(0, |first| {
+            (self.last_voice_frame - first) * FRAME as u64 * 1000 / SAMPLE_RATE
+        })
     }
 }
 
@@ -226,6 +255,31 @@ mod tests {
         samples.extend(tone(100, 0.01));
         samples.extend(vec![0.0; 16_000]);
         assert!(has_speech_energy(&samples));
+    }
+
+    #[test]
+    fn pause_cut_needs_speech_then_a_pause() {
+        assert!(!pause_cut(0, 10_000));
+        assert!(!pause_cut(1999, 600));
+        assert!(!pause_cut(5000, 599));
+        assert!(pause_cut(2000, 600));
+        assert!(pause_cut(30_000, 1000));
+    }
+
+    #[test]
+    fn speech_since_cut_restarts_at_a_cut() {
+        let mut ep = Endpointer::new();
+        ep.push(&vec![0.0005; 16_000]);
+        // Words with short gaps, so the noise floor stays at the room level.
+        for _ in 0..7 {
+            ep.push(&tone(300, 0.1));
+            ep.push(&vec![0.0005; 1600]);
+        }
+        ep.push(&vec![0.0005; 16_000]);
+        assert!(ep.speech_ms_since_cut() >= 2000);
+        assert!(ep.silence_ms() >= 600);
+        ep.mark_cut();
+        assert_eq!(ep.speech_ms_since_cut(), 0);
     }
 
     #[test]
