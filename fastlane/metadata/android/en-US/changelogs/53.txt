@@ -1,0 +1,2 @@
+- A key pressed after Stop now waits and goes after the dictated text.
+- A recording stops and transcribes after 10 minutes without speech.
