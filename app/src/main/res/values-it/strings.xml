@@ -203,7 +203,7 @@
     <string name="models_original_delete_title">Eliminare \"%1$s\"?</string>
     <string name="models_original_not_deleted">Impossibile eliminare il file.</string>
     <string name="model_speed_live">%1$s (%2$sx parlato)</string>
-    <string name="model_speed_wait">%1$s (%2$sx, ~%3$s s di attesa / 30 s)</string>
+    <string name="model_speed_wait">%1$s (%2$sx, %3$s s di attesa / 30 s)</string>
     <string name="model_too_slow">Troppo lento</string>
     <string name="model_too_slow_speed">Troppo lento: %1$s</string>
     <string name="model_accuracy">%1$s (%2$s%%)</string>

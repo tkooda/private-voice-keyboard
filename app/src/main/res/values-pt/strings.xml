@@ -203,7 +203,7 @@
     <string name="models_original_delete_title">Excluir \"%1$s\"?</string>
     <string name="models_original_not_deleted">Não foi possível excluir o arquivo.</string>
     <string name="model_speed_live">%1$s (%2$sx fala)</string>
-    <string name="model_speed_wait">%1$s (%2$sx, ~%3$s s de espera / 30 s)</string>
+    <string name="model_speed_wait">%1$s (%2$sx, %3$s s de espera / 30 s)</string>
     <string name="model_too_slow">Muito lento</string>
     <string name="model_too_slow_speed">Muito lento: %1$s</string>
     <string name="model_accuracy">%1$s (%2$s%%)</string>

@@ -211,7 +211,7 @@
     <string name="models_original_not_deleted">Can\'t delete the file.</string>
     <!-- Speed and Accuracy values of a model row after the rating word (ModelTest) -->
     <string name="model_speed_live">%1$s (%2$sx speech)</string>
-    <string name="model_speed_wait">%1$s (%2$sx, ~%3$ss wait / 30s)</string>
+    <string name="model_speed_wait">%1$s (%2$sx, %3$ss wait / 30s)</string>
     <string name="model_too_slow">Too slow</string>
     <string name="model_too_slow_speed">Too slow: %1$s</string>
     <string name="model_accuracy">%1$s (%2$s%%)</string>

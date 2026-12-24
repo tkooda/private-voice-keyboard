@@ -181,7 +181,7 @@ final class ModelTest {
      * The value of the Speed line, with its rating word {@code rating} and
      * the audio time per run time N ("3.6x"). A streaming model reads
      * {@code live} (R.string.model_speed_live, "%1$s (%2$sx speech)"); a batch
-     * model {@code wait} (R.string.model_speed_wait, "%1$s (%2$sx, ~%3$ss
+     * model {@code wait} (R.string.model_speed_wait, "%1$s (%2$sx, %3$ss
      * wait / 30s)"), the wait 30 / N. A stopped test reads {@code tooSlow}
      * (R.string.model_too_slow), or {@code tooSlowSpeed}
      * (R.string.model_too_slow_speed, "Too slow: %1$s") around the "0.8x" it
@@ -195,7 +195,7 @@ final class ModelTest {
             return times > 0 ? String.format(tooSlowSpeed, n + "x") : tooSlow;
         }
         if (info.streaming) return String.format(live, rating, n);
-        return String.format(wait, rating, n, decimal(30 / times));
+        return String.format(wait, rating, n, (info.disturbed ? "~" : "") + decimal(30 / times));
     }
 
     /**
@@ -432,7 +432,7 @@ final class ModelTest {
     static String estimatedSpeedText(double times, boolean streaming, String rating, String live,
             String wait) {
         if (streaming) return String.format(live, rating, "~" + decimal(times));
-        return String.format(wait, rating, "~" + decimal(times), decimal(30 / times));
+        return String.format(wait, rating, "~" + decimal(times), "~" + decimal(30 / times));
     }
 
     /** The step of the Accuracy line by ACCURACY_LIMITS. */

@@ -27,7 +27,7 @@ public class ModelTestTest {
     // The English texts of R.string.model_speed_live, model_speed_wait,
     // model_too_slow and model_too_slow_speed.
     private static final String LIVE = "%1$s (%2$sx speech)";
-    private static final String WAIT = "%1$s (%2$sx, ~%3$ss wait / 30s)";
+    private static final String WAIT = "%1$s (%2$sx, %3$ss wait / 30s)";
     private static final String TOO_SLOW = "Too slow";
     private static final String TOO_SLOW_SPEED = "Too slow: %1$s";
 
@@ -133,9 +133,9 @@ public class ModelTestTest {
     @Test
     public void estimatedSpeedText() {
         assertEquals("Medium (~2.3x speech)", ModelTest.estimatedSpeedText(2.3, true, "Medium",
-                "%1$s (%2$sx speech)", "%1$s (%2$sx, ~%3$ss wait / 30s)"));
+                "%1$s (%2$sx speech)", "%1$s (%2$sx, %3$ss wait / 30s)"));
         assertEquals("Fast (~12x, ~2.5s wait / 30s)", ModelTest.estimatedSpeedText(12, false,
-                "Fast", "%1$s (%2$sx speech)", "%1$s (%2$sx, ~%3$ss wait / 30s)"));
+                "Fast", "%1$s (%2$sx speech)", "%1$s (%2$sx, %3$ss wait / 30s)"));
     }
 
     @Test
@@ -144,15 +144,15 @@ public class ModelTestTest {
         assertEquals("Fast (3.6x speech)", speed(run(true, 3000, 10850, false)));
         assertEquals("Fast (4x speech)", speed(run(true, 2713, 10850, false)));
         // A batch model: 14.3 times is a wait of 2.1 s per 30 s.
-        assertEquals("Fast (14.3x, ~2.1s wait / 30s)", speed(run(false, 760, 0, false)));
-        assertEquals("Fast (7.2x, ~4.2s wait / 30s)", speed(run(false, 1507, 0, false)));
+        assertEquals("Fast (14.3x, 2.1s wait / 30s)", speed(run(false, 760, 0, false)));
+        assertEquals("Fast (7.2x, 4.2s wait / 30s)", speed(run(false, 1507, 0, false)));
         // Whole numbers without ".0"; one decimal also from 10 s of wait.
-        assertEquals("Fast (10x, ~3s wait / 30s)", speed(run(false, 1085, 0, false)));
-        assertEquals("Fast (2.8x, ~10.6s wait / 30s)", speed(run(false, 3830, 0, false)));
-        assertEquals("Fast (1x, ~30s wait / 30s)", speed(run(false, 10850, 0, false)));
+        assertEquals("Fast (10x, 3s wait / 30s)", speed(run(false, 1085, 0, false)));
+        assertEquals("Fast (2.8x, 10.6s wait / 30s)", speed(run(false, 3830, 0, false)));
+        assertEquals("Fast (1x, 30s wait / 30s)", speed(run(false, 10850, 0, false)));
         Locale.setDefault(Locale.GERMANY);
         assertEquals("Fast (3,6x speech)", speed(run(true, 3000, 10850, false)));
-        assertEquals("Fast (7,2x, ~4,2s wait / 30s)", speed(run(false, 1507, 0, false)));
+        assertEquals("Fast (7,2x, 4,2s wait / 30s)", speed(run(false, 1507, 0, false)));
     }
 
     @Test
