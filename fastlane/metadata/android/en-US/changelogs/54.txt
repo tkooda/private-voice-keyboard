@@ -1,0 +1,3 @@
+- The note that the original file can be deleted shows as soon as the copy is complete.
+- A model whose test fails is kept; delete it yourself if you want.
+- Website: model search no longer matches tags like "tdt" as languages, and finds model families.
