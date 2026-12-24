@@ -1,0 +1,4 @@
+- My recording script in German, Spanish, French, Italian, Portuguese and Russian.
+- The script now names the right weekday: re-record sentence 2.
+- A measured wait shows without "~".
+- Fixes from a full code review: the active model loads again after a test; dictated text can no longer be typed into another app later; the original file is offered for deletion only after the import test passes; no stuck recording when the mic changes; two rare crashes.
