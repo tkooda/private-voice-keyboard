@@ -245,6 +245,15 @@ final class ModelTest {
     }
 
     /**
+     * The reference texts of the test audio of the result {@code info}: the
+     * sentences {@code script} of My recording, else the clips
+     * {@code testClip} of the test clip.
+     */
+    static List<String> references(ModelInfo info, List<String> testClip, List<String> script) {
+        return info.audio.isEmpty() ? testClip : script;
+    }
+
+    /**
      * The accuracy in percent ({@link Accuracy#percent(List)}) of a test of
      * several clips: {@code text} holds their transcripts separated by tabs,
      * in the order of {@code references}; a missing one is empty.

@@ -50,6 +50,7 @@ import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -780,7 +781,8 @@ public class MainActivity extends AppCompatActivity {
         double percent = info.audio.isEmpty() ? ModelTest.clipsPercent(references, info.text)
                 : info.accuracy;
         ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(this);
-        int[] levels = ModelTest.lineLevels(info, ModelTest.words(references), percent,
+        int[] levels = ModelTest.lineLevels(info, ModelTest.words(ModelTest.references(info,
+                references, Arrays.asList(Recording.sentences(this)))), percent,
                 memory != null ? memory.totalMem : 0);
         setInfo(speed, R.string.model_speed_label, levels[0] < 0 ? null
                 : colored(ModelTest.speedText(info, rating(R.array.rating_speed, levels[0]),

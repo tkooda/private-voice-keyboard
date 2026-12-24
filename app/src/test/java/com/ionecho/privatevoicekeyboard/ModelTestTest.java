@@ -12,6 +12,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -400,5 +401,18 @@ public class ModelTestTest {
         for (float[] clip : clips) samples += clip.length;
         assertEquals(ModelTest.TEST_CLIP_MS, samples * 1000 / Recording.RATE);
         assertTrue(ModelTest.words(texts) > 0);
+    }
+
+    @Test
+    public void myRecordingIsRatedByTheWordsOfTheScript() {
+        List<String> testClip = new ArrayList<>();
+        List<String> script = Arrays.asList("one two", "three");
+        ModelInfo mine = ModelInfo.parse("streaming=1\naudio_ms=10850\ndone_ms=10850"
+                + "\nrun_ms=1000\nstopped=0\naudio=" + Recording.SCRIPT_ID + "\naccuracy=90");
+        assertEquals(3, ModelTest.words(ModelTest.references(mine, testClip, script)));
+        assertEquals(0, ModelTest.lineLevels(mine,
+                ModelTest.words(ModelTest.references(mine, testClip, script)), 90, 0)[0]);
+        ModelInfo clip = run(true, 1000, 10850, false);
+        assertEquals(testClip, ModelTest.references(clip, testClip, script));
     }
 }
