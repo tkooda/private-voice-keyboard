@@ -102,17 +102,17 @@ test('Each version row has a line of accuracy, RAM and speed; unknown values are
   const m = app.all.find((x) => x.id === 'zed/p');
   const text = (line) => line.map((x) => x.text).join(' - ');
   // Before the files load: the default row, with the estimated size.
-  assert.equal(text(m.line), '94.9% - ~' + Fit.sizeText(Fit.memoryOf(m.dlSize)) + ' RAM - 30.0x');
+  assert.equal(text(m.line), '94.9% - 30.0x - ~' + Fit.sizeText(Fit.memoryOf(m.dlSize)) + ' RAM');
   app.m = m;
   app.opened({ target: { open: true } });
   await tick();
-  assert.equal(text(m.line), '94.9% - ~246 MB RAM - 30.0x');
+  assert.equal(text(m.line), '94.9% - 30.0x - ~246 MB RAM');
   assert.equal(m.line.map((x) => x.cls).join(' '), 'small vsmall vsmall');
   const row = (q) => text(m.files.find((f) => f.path === 'p-' + q + '.gguf').line);
   const x = (q) => (30.018 * Fit.estimateSize(1e8, 'p-Q4_K_M.gguf') / Fit.estimateSize(1e8, 'p-' + q + '.gguf')).toFixed(1) + 'x';
-  assert.equal(row('Q8_0'), '95.3% - ~282 MB RAM - ' + x('Q8_0'));
+  assert.equal(row('Q8_0'), '95.3% - ' + x('Q8_0') + ' - ~282 MB RAM');
   // No published WER of F16: the estimate for that quant.
-  assert.match(row('F16'), new RegExp('^~\\d+\\.\\d% - ~390 MB RAM - ' + x('F16').replace('.', '\\.') + '$'));
+  assert.match(row('F16'), new RegExp('^~\\d+\\.\\d% - ' + x('F16').replace('.', '\\.') + ' - ~390 MB RAM$'));
   // A file of unknown quant has no size estimate: no RAM; the speed of the card stays.
   const none = app.all.find((y) => y.id === 'acme/model');
   assert.equal(none.line.length, 2);

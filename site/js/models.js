@@ -251,21 +251,21 @@
   }
 
   // The line under the name of a version of m (path, size in bytes; 0 when
-  // unknown): [{ text, cls, key, sep (a separator before it) }] of the accuracy in l (acc), the RAM on a device with ram GB, and the speed in x
-  // speech: that of the card, scaled from its file by the estimated sizes
-  // (the quant cost). Unknown values are left out.
+  // unknown): [{ text, cls, key, sep (a separator before it) }] of the accuracy in l (acc), the speed in x speech: that of the card, scaled
+  // from its file by the estimated sizes (the quant cost), and the RAM on a
+  // device with ram GB. Unknown values are left out.
   function versionLine(m, path, size, l, acc, ram) {
     var parts = [];
     var w = acc(m, l, path);
     var al = Fit.accuracyLevel(w.wer);
     if (al >= 0) parts.push({ text: (w.est ? '~' : '') + Math.max(0, 100 - w.wer).toFixed(1) + '%', cls: Fit.levelClass(al) });
-    var mem = Fit.memoryOf(size);
-    if (mem > 0) parts.push({ text: '~' + Fit.sizeText(mem) + ' RAM', cls: Fit.sizeClass(mem, ram) });
     var own = Fit.estimateSize(m.params, path);
     var def = Fit.estimateSize(m.params, m.file);
     var x = path === m.file ? m.xSpeech : own > 0 && def > 0 ? m.xSpeech * def / own : 0;
     var sl = Fit.speedLevel(x, m.streaming);
     if (sl >= 0) parts.push({ text: x.toFixed(1) + 'x', cls: Fit.levelClass(sl) });
+    var mem = Fit.memoryOf(size);
+    if (mem > 0) parts.push({ text: '~' + Fit.sizeText(mem) + ' RAM', cls: Fit.sizeClass(mem, ram) });
     parts.forEach(function (p, i) { p.key = String(i); p.sep = i > 0; });
     return parts;
   }
