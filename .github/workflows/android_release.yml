@@ -181,3 +181,46 @@ jobs:
         # Publish the draft now that it has the APK.
         draft: false
         files: ionecho-private-voice-keyboard_v${{ env.VERSION_NAME }}.apk
+
+  # Uploads the AAB to the Play internal testing track. Skipped until the
+  # PLAY_SERVICE_ACCOUNT_JSON secret is set. A separate job, so a Play
+  # failure does not stop the GitHub release or the F-Droid APK.
+  play:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+    - name: Prepare Play Upload
+      env:
+        PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      run: |
+        if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+          echo "::notice::PLAY_SERVICE_ACCOUNT_JSON is not set: skipping the Play upload"
+          exit 0
+        fi
+        VERSION_NAME=$(grep 'versionName' app/build.gradle.kts | head -1 | grep -oP '"[^"]*"' | tr -d '"')
+        VERSION_CODE=$(grep -oP 'versionCode = \K\d+' app/build.gradle.kts)
+        # The action reads the release notes from whatsnew-<locale> files.
+        mkdir -p whatsnew
+        cp fastlane/metadata/android/en-US/changelogs/${VERSION_CODE}.txt whatsnew/whatsnew-en-US
+        echo "VERSION_NAME=$VERSION_NAME" >> $GITHUB_ENV
+        echo "PLAY_UPLOAD=true" >> $GITHUB_ENV
+
+    - name: Download AAB Artifact
+      if: env.PLAY_UPLOAD == 'true'
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      with:
+        name: app-release-aab-v${{ env.VERSION_NAME }}
+
+    - name: Upload to Play Internal Testing
+      if: env.PLAY_UPLOAD == 'true'
+      uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+      with:
+        serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        packageName: com.ionecho.privatevoicekeyboard
+        releaseFiles: ionecho-private-voice-keyboard_v${{ env.VERSION_NAME }}.aab
+        tracks: internal
+        status: completed
+        whatsNewDirectory: whatsnew
