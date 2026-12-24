@@ -1,0 +1,6 @@
+- Importing several models adds them at the bottom; the list no longer jumps.
+- The Delete note for each imported original stays until you use or dismiss it, also for a duplicate import.
+- A test that measures nothing shows "Test failed (timeout)", "(busy)" or "(test audio unreadable)".
+- An untested model shows a Test button.
+- Fast streaming models are no longer stopped as too slow during startup.
+- The list sorts again on return from Settings.
