@@ -29,7 +29,7 @@ final class ModelTest {
      * The rating scales of the measured lines. Each has 5 steps, 0 (best) to
      * 4 (worst), with the words of R.array.rating_speed, rating_accuracy and
      * rating_memory. The models page of the website (site/js/fit.js) uses the
-     * same words, the same memory limits and the same accuracy limits.
+     * same words and the same memory limits.
      */
 
     /** Steps of a rating scale. */
@@ -44,11 +44,10 @@ final class ModelTest {
     private static final long STREAMING_SLOW = 13;
     private static final long BATCH_SLOW = 40;
     /**
-     * Lowest accuracy in percent of steps 0 to 3: the WER_LIMITS of fit.js
-     * (5, 8, 12 and 20) with the word error rate 100 - percent, as a step
-     * needs a WER below its limit.
+     * Lowest accuracy in percent of steps 0 to 3: Very high, High, Medium
+     * and Fair; below is Low.
      */
-    static final int[] ACCURACY_LIMITS = {96, 93, 89, 81};
+    static final double[] ACCURACY_LIMITS = {95.5, 94.5, 93, 90};
     /**
      * Highest memory in percent of the device RAM of steps 0 to 3 (fit.js
      * SIZE_LIMITS); more is Too big.
@@ -173,15 +172,16 @@ final class ModelTest {
      * The value of the Accuracy line, or null when the line is left out (a
      * stopped test, or no reference text). {@code percent} is
      * Accuracy.percent of the transcript and {@code rating} its word;
-     * {@code format} is R.string.model_accuracy ("%1$s (%2$d%%)"),
+     * {@code format} is R.string.model_accuracy ("%1$s (%2$d%%)", the
+     * percent rounded),
      * {@code notEnglish} R.string.model_accuracy_na for a model without
      * English.
      */
-    static String accuracyText(ModelInfo info, int percent, String rating, String format,
+    static String accuracyText(ModelInfo info, double percent, String rating, String format,
             String notEnglish) {
         if (info.stopped) return null;
         if (!info.hasEnglish()) return notEnglish;
-        return percent < 0 ? null : String.format(format, rating, percent);
+        return percent < 0 ? null : String.format(format, rating, Math.round(percent));
     }
 
     /**
@@ -190,7 +190,7 @@ final class ModelTest {
      * text ({@code words} 0), no accuracy ({@code percent} below 0, a stopped
      * test or no English), or no memory ({@code totalMem} bytes 0).
      */
-    static int[] lineLevels(ModelInfo info, int words, int percent, long totalMem) {
+    static int[] lineLevels(ModelInfo info, int words, double percent, long totalMem) {
         return new int[] {
                 words > 0 ? speedLevel(info) : -1,
                 !info.stopped && info.hasEnglish() && percent >= 0 ? accuracyLevel(percent) : -1,
@@ -209,7 +209,7 @@ final class ModelTest {
     }
 
     /** The step of the Accuracy line by ACCURACY_LIMITS. */
-    static int accuracyLevel(int percent) {
+    static int accuracyLevel(double percent) {
         int i = 0;
         while (i < ACCURACY_LIMITS.length && percent < ACCURACY_LIMITS[i]) i++;
         return i;

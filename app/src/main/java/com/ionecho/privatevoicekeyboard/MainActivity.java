@@ -769,7 +769,7 @@ public class MainActivity extends AppCompatActivity {
         setInfo(kind, R.string.model_kind_label, type);
 
         String reference = clipReference();
-        int percent = (int) Math.round(Accuracy.percent(reference, info.text));
+        double percent = Accuracy.percent(reference, info.text);
         ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(this);
         int[] levels = ModelTest.lineLevels(info, Accuracy.words(reference), percent,
                 memory != null ? memory.totalMem : 0);

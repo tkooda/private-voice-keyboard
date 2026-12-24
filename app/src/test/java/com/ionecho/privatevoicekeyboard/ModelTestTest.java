@@ -156,6 +156,9 @@ public class ModelTestTest {
         ModelInfo english = ModelInfo.parse("languages=en,de\naudio_ms=10850\nrun_ms=2000");
         assertEquals("Very high (96%)", ModelTest.accuracyText(english, 96, "Very high", format, na));
         assertEquals("Low (0%)", ModelTest.accuracyText(english, 0, "Low", format, na));
+        assertEquals("High (95%)", ModelTest.accuracyText(english, 95.49, "High", format, na));
+        assertEquals("Very high (96%)",
+                ModelTest.accuracyText(english, 95.5, "Very high", format, na));
         assertNull(ModelTest.accuracyText(english, -1, null, format, na));
         ModelInfo german = ModelInfo.parse("languages=de\naudio_ms=10850\nrun_ms=2000");
         assertEquals(na, ModelTest.accuracyText(german, 12, null, format, na));
@@ -165,13 +168,15 @@ public class ModelTestTest {
 
     @Test
     public void accuracyLevel() {
-        // The website's WER limits 5, 8, 12 and 20 with WER = 100 - percent:
-        // Very high from 96, High from 93, Medium from 89, Fair from 81.
-        int[] percents = {100, 96, 95, 93, 92, 89, 88, 81, 80, 0};
+        // Very high from 95.5, High from 94.5, Medium from 93, Fair from 90.
+        double[] percents = {100, 95.5, 95.49, 94.5, 94.49, 93, 92.99, 90, 89.99, 0};
         int[] levels = {0, 0, 1, 1, 2, 2, 3, 3, 4, 4};
         for (int i = 0; i < percents.length; i++) {
             assertEquals("at " + percents[i], levels[i], ModelTest.accuracyLevel(percents[i]));
         }
+        // The shown percent, rounded, has the same step.
+        assertEquals(0, ModelTest.accuracyLevel(Math.round(95.5)));
+        assertEquals(1, ModelTest.accuracyLevel(Math.round(95.49)));
     }
 
     @Test
