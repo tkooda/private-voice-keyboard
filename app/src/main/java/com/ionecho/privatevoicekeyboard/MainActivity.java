@@ -1084,42 +1084,11 @@ public class MainActivity extends AppCompatActivity {
 
     // --- Model test ---------------------------------------------------------
 
-    /**
-     * Reads a 16 kHz mono 16-bit PCM WAV from assets into float samples. Only
-     * handles the format the bundled clip is stored in; no general WAV support.
-     */
+    /** Reads a 16 kHz mono 16-bit PCM WAV from assets into float samples. */
     private float[] readWavAsset(String name) throws IOException {
-        byte[] bytes;
-        try (java.io.InputStream in = getAssets().open(name);
-             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
-            byte[] buf = new byte[64 * 1024];
-            int read;
-            while ((read = in.read(buf)) != -1) {
-                out.write(buf, 0, read);
-            }
-            bytes = out.toByteArray();
+        try (java.io.InputStream in = getAssets().open(name)) {
+            return Recording.samples(Recording.readAll(in), name);
         }
-
-        // Find the "data" chunk instead of assuming a 44-byte header.
-        int offset = 12;
-        while (offset + 8 <= bytes.length) {
-            int chunkSize = (bytes[offset + 4] & 0xff) | ((bytes[offset + 5] & 0xff) << 8)
-                    | ((bytes[offset + 6] & 0xff) << 16) | ((bytes[offset + 7] & 0xff) << 24);
-            if (bytes[offset] == 'd' && bytes[offset + 1] == 'a'
-                    && bytes[offset + 2] == 't' && bytes[offset + 3] == 'a') {
-                int start = offset + 8;
-                int count = Math.min(chunkSize, bytes.length - start) / 2;
-                float[] samples = new float[count];
-                for (int i = 0; i < count; i++) {
-                    int lo = bytes[start + 2 * i] & 0xff;
-                    int hi = bytes[start + 2 * i + 1];
-                    samples[i] = ((hi << 8) | lo) / 32768.0f;
-                }
-                return samples;
-            }
-            offset += 8 + chunkSize + (chunkSize & 1);
-        }
-        throw new IOException("no data chunk in " + name);
     }
 
     // Called from Rust with the engine status while it loads. The main screen
