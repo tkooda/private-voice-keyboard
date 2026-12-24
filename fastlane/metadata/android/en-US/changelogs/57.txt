@@ -1,0 +1,1 @@
+- A re-test replaces a model's old result, unless the new run was interrupted.
