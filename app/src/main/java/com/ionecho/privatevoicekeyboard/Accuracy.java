@@ -1,36 +1,114 @@
 package com.ionecho.privatevoicekeyboard;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Word accuracy of transcripts against reference texts, for the Accuracy
- * line of a model test. Both texts are normalized: lowercased, split at
- * spaces and dashes, punctuation dropped except inside numbers ("3.5",
- * "9:30"), emails and URLs. Number words become digits: "twenty five" = 25,
- * "nine thirty" = 9:30; "percent" after a number becomes "%" ("25%"); "a.m."
- * and "p.m." become "am" and "pm"; "9:00" becomes "9". The words are then
- * aligned: a substitution costs the character edit distance of the two words
- * divided by the longer length (0 to 1), an insertion or deletion 1.
+ * line of a model test. Both texts are split into tokens at spaces, and at
+ * dashes in tokens without digits; a token is lowercased and loses the
+ * punctuation at its ends ("$" and "%" stay, and the last "." of "a.m.").
+ * The tokens are then aligned. A hypothesis that writes a reference token
+ * the same way costs 0; with the same letters and digits but other
+ * punctuation or spacing ("930" for "9:30", "a m" for "a.m.") 0.25; as the
+ * same spoken words ("nine thirty", "example dot com", "doctor" for "Dr.")
+ * 0.5; else, for one word, the character edit distance of the two over the
+ * longer length (0 to 1). Several hypothesis words can so stand for one
+ * reference token, and one hypothesis token for several reference words (at
+ * that cost per reference word). An insertion or deletion costs 1.
  */
 final class Accuracy {
 
-    /** Number words and their values: units, teens, tens, hundred, thousand. */
-    private static final Map<String, Integer> NUMBERS = new HashMap<>();
+    /** The most words that one token can stand for. */
+    private static final int SPAN = 10;
+    /** The most spoken forms of a span. */
+    private static final int FORMS = 64;
+
+    private static final String[] UNITS = {"zero", "one", "two", "three", "four", "five", "six",
+            "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
+            "sixteen", "seventeen", "eighteen", "nineteen"};
+    private static final String[] TENS = {"", "", "twenty", "thirty", "forty", "fifty", "sixty",
+            "seventy", "eighty", "ninety"};
+    /** Ordinals that do not just add "th" (a "y" becomes "ieth"). */
+    private static final Map<String, String> ORDINALS = new HashMap<>();
+    /** Abbreviations and their spoken words. */
+    private static final Map<String, String[]> ABBREVIATIONS = new HashMap<>();
+    /** Symbols and their spoken words; other symbols are not spoken. */
+    private static final Map<Character, String> SYMBOLS = new HashMap<>();
     static {
-        String[] small = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
-                "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
-                "seventeen", "eighteen", "nineteen"};
-        for (int i = 0; i < small.length; i++) NUMBERS.put(small[i], i);
-        String[] tens = {"twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty",
-                "ninety"};
-        for (int i = 0; i < tens.length; i++) NUMBERS.put(tens[i], (i + 2) * 10);
-        NUMBERS.put("hundred", 100);
-        NUMBERS.put("thousand", 1000);
+        String[] ordinals = {"one", "first", "two", "second", "three", "third", "five", "fifth",
+                "eight", "eighth", "nine", "ninth", "twelve", "twelfth"};
+        for (int i = 0; i < ordinals.length; i += 2) ORDINALS.put(ordinals[i], ordinals[i + 1]);
+        ABBREVIATIONS.put("dr", new String[] {"doctor"});
+        ABBREVIATIONS.put("mr", new String[] {"mister"});
+        ABBREVIATIONS.put("mrs", new String[] {"missus"});
+        ABBREVIATIONS.put("st", new String[] {"street", "saint"});
+        SYMBOLS.put('.', "dot");
+        SYMBOLS.put('@', "at");
+        SYMBOLS.put('/', "slash");
+        SYMBOLS.put('%', "percent");
+    }
+
+    private static final Pattern AM_PM = Pattern.compile("(\\d[\\d:.]*)([ap]m)");
+    private static final Pattern MONEY = Pattern.compile("\\$([\\d,]+)(?:\\.(\\d\\d))?");
+    private static final Pattern PERCENT = Pattern.compile("([\\d.,]+)%");
+    private static final Pattern ORDINAL = Pattern.compile("(\\d+)(?:st|nd|rd|th)");
+    private static final Pattern TIME = Pattern.compile("(\\d{1,2}):(\\d\\d)");
+    private static final Pattern DECIMAL = Pattern.compile("(\\d+)\\.(\\d+)");
+
+    /** A token: as written, its letters and digits, and its spoken forms. */
+    private static final class Token {
+        final String exact;
+        final String plain;
+        /** The places in {@code plain} where punctuation or a letter-digit change was. */
+        final BitSet breaks = new BitSet();
+        final List<String> spoken;
+
+        Token(String written) {
+            exact = written.toLowerCase(Locale.ROOT);
+            StringBuilder p = new StringBuilder();
+            int type = 0; // 1 letter, 2 digit, 0 punctuation or start
+            for (int i = 0; i < exact.length(); ) {
+                int c = exact.codePointAt(i);
+                i += Character.charCount(c);
+                int t = Character.isDigit(c) ? 2 : Character.isLetter(c) ? 1 : 0;
+                if (t == 0) {
+                    type = 0;
+                    continue;
+                }
+                if (p.length() > 0 && t != type) breaks.set(p.length());
+                p.appendCodePoint(c);
+                type = t;
+            }
+            plain = p.toString();
+            spoken = spoken(written);
+        }
+    }
+
+    /** A run of tokens: one token as written, its letters and digits, and its spoken forms. */
+    private static final class Span {
+        final String exact; // null for several tokens
+        final String plain;
+        /** A token's breaks, or the places between the tokens of several. */
+        final BitSet breaks;
+        final Set<String> spoken;
+
+        Span(String exact, String plain, BitSet breaks, Set<String> spoken) {
+            this.exact = exact;
+            this.plain = plain;
+            this.breaks = breaks;
+            this.spoken = spoken;
+        }
     }
 
     private Accuracy() {}
@@ -50,8 +128,8 @@ final class Accuracy {
         double cost = 0;
         int words = 0;
         for (String[] clip : clips) {
-            List<String> ref = normalize(clip[0]);
-            cost += cost(ref, normalize(clip[1]));
+            List<Token> ref = tokens(clip[0]);
+            cost += cost(ref, tokens(clip[1]));
             words += ref.size();
         }
         if (words == 0) return -1;
@@ -60,30 +138,127 @@ final class Accuracy {
 
     /** The alignment cost of a transcript against its reference. */
     static double cost(String reference, String hypothesis) {
-        return cost(normalize(reference), normalize(hypothesis));
+        return cost(tokens(reference), tokens(hypothesis));
     }
 
     /** The number of words in a text, counted as {@link #percent} counts them. */
     static int words(String text) {
-        return normalize(text).size();
+        return tokens(text).size();
+    }
+
+    /** The tokens of a text as written (lowercased, without end punctuation). */
+    static List<String> normalize(String text) {
+        List<String> out = new ArrayList<>();
+        for (Token t : tokens(text)) out.add(t.exact);
+        return out;
     }
 
     /** The least total cost of turning {@code ref} into {@code hyp}. */
-    private static double cost(List<String> ref, List<String> hyp) {
-        double[] prev = new double[hyp.size() + 1];
-        double[] cur = new double[hyp.size() + 1];
-        for (int j = 0; j <= hyp.size(); j++) prev[j] = j;
+    private static double cost(List<Token> ref, List<Token> hyp) {
+        Span[][] r = spans(ref);
+        Span[][] h = spans(hyp);
+        double[][] d = new double[ref.size() + 1][hyp.size() + 1];
+        for (int j = 0; j <= hyp.size(); j++) d[0][j] = j;
         for (int i = 1; i <= ref.size(); i++) {
-            cur[0] = i;
+            d[i][0] = i;
             for (int j = 1; j <= hyp.size(); j++) {
-                double sub = prev[j - 1] + substitution(ref.get(i - 1), hyp.get(j - 1));
-                cur[j] = Math.min(sub, Math.min(prev[j], cur[j - 1]) + 1);
+                double best = Math.min(d[i - 1][j], d[i][j - 1]) + 1;
+                for (int n = 1; n <= Math.min(SPAN, j); n++) {
+                    best = Math.min(best, d[i - 1][j - n] + match(r[i - 1][0], h[j - n][n - 1], 1));
+                }
+                for (int m = 2; m <= Math.min(SPAN, i); m++) {
+                    best = Math.min(best, d[i - m][j - 1] + match(h[j - 1][0], r[i - m][m - 1], m));
+                }
+                d[i][j] = best;
             }
-            double[] t = prev;
-            prev = cur;
-            cur = t;
         }
-        return prev[hyp.size()];
+        return d[ref.size()][hyp.size()];
+    }
+
+    /**
+     * The cost of {@code many} (a span of {@code words} reference words, or
+     * of hypothesis words when {@code words} is 1) for the one token
+     * {@code one}; infinite when several tokens do not match.
+     */
+    private static double match(Span one, Span many, int words) {
+        if (many.exact != null) { // one token each
+            if (one.exact.equals(many.exact)) return 0;
+            if (one.plain.equals(many.plain)) return 0.25;
+            if (meet(one.spoken, many.spoken)) return 0.5;
+            return substitution(one.exact, many.exact);
+        }
+        BitSet cuts = (BitSet) many.breaks.clone();
+        cuts.andNot(one.breaks);
+        if (cuts.isEmpty() && one.plain.equals(many.plain)) return 0.25 * words;
+        if (meet(one.spoken, many.spoken)) return 0.5 * words;
+        return Double.POSITIVE_INFINITY;
+    }
+
+    private static boolean meet(Set<String> a, Set<String> b) {
+        for (String s : a) if (b.contains(s)) return true;
+        return false;
+    }
+
+    /** The spans of {@code tokens}: [start][length - 1], up to SPAN long. */
+    private static Span[][] spans(List<Token> tokens) {
+        Span[][] out = new Span[tokens.size()][];
+        for (int k = 0; k < tokens.size(); k++) {
+            int max = Math.min(SPAN, tokens.size() - k);
+            out[k] = new Span[max];
+            StringBuilder plain = new StringBuilder();
+            BitSet cuts = new BitSet();
+            List<String> forms = Collections.singletonList("");
+            for (int len = 1; len <= max; len++) {
+                Token t = tokens.get(k + len - 1);
+                if (len > 1) cuts.set(plain.length());
+                plain.append(t.plain);
+                forms = product(forms, t.spoken);
+                boolean several = len > 1;
+                Set<String> spoken = new HashSet<>();
+                // Several words that start or end with "and" are no number.
+                if (!several || !(tokens.get(k).exact.equals("and") || t.exact.equals("and"))) {
+                    for (String f : forms) {
+                        String c = canonical(f, several);
+                        if (!c.isEmpty()) spoken.add(c);
+                    }
+                }
+                out[k][len - 1] = new Span(several ? null : t.exact, plain.toString(),
+                        several ? (BitSet) cuts.clone() : t.breaks, spoken);
+            }
+        }
+        return out;
+    }
+
+    /** Each form of {@code a} followed by each of {@code b}, at most FORMS. */
+    private static List<String> product(List<String> a, List<String> b) {
+        List<String> out = new ArrayList<>();
+        for (String x : a) {
+            for (String y : b) {
+                if (out.size() < FORMS) out.add(x.isEmpty() ? y : y.isEmpty() ? x : x + " " + y);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Spoken words with "oh" as "zero" and "a hundred" as "one hundred";
+     * in several words, without "and" ("one hundred and twenty").
+     */
+    private static String canonical(String words, boolean several) {
+        String[] w = words.split(" ");
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < w.length; i++) {
+            String s = w[i];
+            if (s.isEmpty() || (several && s.equals("and"))) continue;
+            if (s.equals("oh")) s = "zero";
+            if (s.equals("a") && i + 1 < w.length
+                    && (w[i + 1].equals("hundred") || w[i + 1].equals("thousand"))) {
+                s = "one";
+            }
+            if (out.length() > 0) out.append(' ');
+            out.append(s);
+        }
+        return out.toString();
     }
 
     /** The character edit distance of two words over the longer length (0 to 1). */
@@ -105,31 +280,25 @@ final class Accuracy {
         return (double) prev[b.length()] / Math.max(a.length(), b.length());
     }
 
-    /** The normalized words of a text. */
-    static List<String> normalize(String text) {
-        List<String> pieces = new ArrayList<>();
-        if (text == null) return pieces;
-        for (String raw : text.toLowerCase(Locale.ROOT).split("[\\s\\p{Z}]+")) {
-            if (isAddress(raw)) {
-                pieces.add(trim(raw));
-                continue;
-            }
-            for (String part : raw.split("\\p{Pd}+")) {
-                if (part.equals("%")) {
-                    pieces.add("percent");
+    /** The tokens of a text; "9am" is "9" and "am". */
+    private static List<Token> tokens(String text) {
+        List<Token> out = new ArrayList<>();
+        if (text == null) return out;
+        for (String raw : text.replace('\u2019', '\'').split("[\\s\\p{Z}]+")) {
+            boolean whole = isAddress(raw) || raw.matches(".*\\d.*");
+            for (String part : whole ? new String[] {raw} : raw.split("\\p{Pd}+")) {
+                String w = trim(part);
+                Matcher m = AM_PM.matcher(w.toLowerCase(Locale.ROOT));
+                if (m.matches()) {
+                    out.add(new Token(m.group(1)));
+                    out.add(new Token(m.group(2)));
                     continue;
                 }
-                String w = clean(part);
-                int n = w.length();
-                if (n > 2 && (w.endsWith("am") || w.endsWith("pm")) && isDigit(w.charAt(n - 3))) {
-                    pieces.add(w.substring(0, n - 2)); // "9am" = "9 am"
-                    pieces.add(w.substring(n - 2));
-                } else if (!w.isEmpty()) {
-                    pieces.add(w);
-                }
+                Token t = new Token(w);
+                if (!t.plain.isEmpty()) out.add(t);
             }
         }
-        return merge(pieces);
+        return out;
     }
 
     /** Whether a word is an email or a URL. */
@@ -137,99 +306,159 @@ final class Accuracy {
         return w.contains("://") || w.startsWith("www.") || w.matches(".*\\w@\\w.*\\.\\w.*");
     }
 
-    /** A word without punctuation at its start and end (a URL keeps its last "/"). */
+    /**
+     * A word without punctuation at its start (but "$") and end (but "%",
+     * and the last "." of "a.m.").
+     */
     private static String trim(String w) {
         int a = 0;
         int b = w.length();
-        while (a < b && !Character.isLetterOrDigit(w.charAt(a))) a++;
-        while (b > a && !Character.isLetterOrDigit(w.charAt(b - 1)) && w.charAt(b - 1) != '/') b--;
+        while (a < b && !Character.isLetterOrDigit(w.charAt(a)) && w.charAt(a) != '$') a++;
+        while (b > a && !Character.isLetterOrDigit(w.charAt(b - 1)) && w.charAt(b - 1) != '%') b--;
+        boolean dotted = w.substring(a, b).matches("\\p{L}(\\.\\p{L})+");
+        if (dotted && b < w.length() && w.charAt(b) == '.') b++;
         return w.substring(a, b);
     }
 
-    /**
-     * A word with only its letters and digits, a "." or ":" between digits
-     * and a "%" after a digit; a "," between digits is dropped ("1,000").
-     */
-    private static String clean(String w) {
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < w.length(); ) {
-            int c = w.codePointAt(i);
-            int next = i + Character.charCount(c);
-            boolean afterDigit = out.length() > 0 && isDigit(out.charAt(out.length() - 1));
-            boolean beforeDigit = next < w.length() && isDigit(w.charAt(next));
-            if (Character.isLetterOrDigit(c)
-                    || ((c == '.' || c == ':') && afterDigit && beforeDigit)
-                    || (c == '%' && afterDigit)) {
-                out.appendCodePoint(c);
-            }
-            i = next;
+    /** The spoken forms of a written token. */
+    private static List<String> spoken(String written) {
+        String w = written.toLowerCase(Locale.ROOT);
+        List<String> out = new ArrayList<>();
+        if (w.matches("[\\p{L}']+")) {
+            String plain = w.replace("'", "");
+            out.add(plain);
+            String[] abbreviation = ABBREVIATIONS.get(plain);
+            if (abbreviation != null) Collections.addAll(out, abbreviation);
+            if (written.matches("\\p{Lu}{2,5}")) out.add(spelled(plain)); // "PDF" = "p d f"
+            return out;
         }
-        return out.toString();
+        Matcher m;
+        if ((m = MONEY.matcher(w)).matches()) {
+            String units = m.group(1).replace(",", "");
+            String d = cardinal(units) + (units.matches("0*1") ? " dollar" : " dollars");
+            String cents = m.group(2);
+            if (cents == null || cents.equals("00")) {
+                out.add(d);
+            } else {
+                String c = cardinal(cents);
+                out.add(d + " " + c + (cents.equals("01") ? " cent" : " cents"));
+                out.add(d + " " + c);
+            }
+        } else if ((m = PERCENT.matcher(w)).matches()) {
+            for (String n : spoken(m.group(1))) out.add(n + " percent");
+        } else if ((m = ORDINAL.matcher(w)).matches()) {
+            out.add(ordinal(cardinal(m.group(1))));
+        } else if ((m = TIME.matcher(w)).matches()) {
+            String h = cardinal(m.group(1));
+            int minutes = Integer.parseInt(m.group(2));
+            if (minutes == 0) {
+                out.add(h);
+                out.add(h + " oclock");
+            } else {
+                out.add(h + (minutes < 10 ? " oh " : " ") + cardinal(m.group(2)));
+            }
+        } else if ((m = DECIMAL.matcher(w)).matches()) {
+            for (String n : numbers(m.group(1))) out.add(n + " point " + digits(m.group(2)));
+        } else if (w.matches("\\d{1,3}(,\\d{3})+")) {
+            out.addAll(numbers(w.replace(",", "")));
+        } else if (w.matches("\\d+(-\\d+)+")) {
+            out.add(digits(w.replace("-", ""))); // "555-0148"
+        } else if (w.matches("\\d+")) {
+            out.addAll(numbers(w));
+        } else { // letters, numbers and symbols: "example.com", "f1"
+            out.add("");
+            for (int i = 0; i < w.length(); ) {
+                int j = i + 1;
+                char c = w.charAt(i);
+                if (Character.isLetter(c) || isDigit(c)) {
+                    boolean digit = isDigit(c);
+                    while (j < w.length() && (digit ? isDigit(w.charAt(j))
+                            : Character.isLetter(w.charAt(j)))) {
+                        j++;
+                    }
+                    String run = w.substring(i, j);
+                    out = product(out, digit ? numbers(run) : Collections.singletonList(run));
+                } else if (SYMBOLS.containsKey(c)) {
+                    out = product(out, Collections.singletonList(SYMBOLS.get(c)));
+                }
+                i = j;
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The spoken forms of a numeral: its cardinal, and for 4 digits the
+     * year forms ("nineteen thirteen", "nineteen hundred thirteen"); digit
+     * by digit with a leading zero or more than 6 digits.
+     */
+    private static List<String> numbers(String numeral) {
+        List<String> out = new ArrayList<>();
+        if ((numeral.length() > 1 && numeral.charAt(0) == '0') || numeral.length() > 6) {
+            out.add(digits(numeral));
+            return out;
+        }
+        int n = Integer.parseInt(numeral);
+        Set<String> forms = new LinkedHashSet<>();
+        forms.add(cardinal(n));
+        if (numeral.length() == 4) {
+            int hi = n / 100;
+            int lo = n % 100;
+            String rest = lo == 0 ? "" : " " + cardinal(lo);
+            if (hi % 10 != 0) forms.add(cardinal(hi) + " hundred" + rest);
+            if (lo != 0) forms.add(cardinal(hi) + (lo < 10 ? " oh" : "") + rest);
+        }
+        out.addAll(forms);
+        return out;
+    }
+
+    /** The cardinal words of a numeral, digit by digit above 6 digits. */
+    private static String cardinal(String numeral) {
+        return numeral.length() > 6 ? digits(numeral) : cardinal(Integer.parseInt(numeral));
+    }
+
+    /** The cardinal words of 0 to 999999. */
+    private static String cardinal(int n) {
+        if (n < 20) return UNITS[n];
+        if (n < 100) return TENS[n / 10] + (n % 10 > 0 ? " " + UNITS[n % 10] : "");
+        if (n < 1000) {
+            return UNITS[n / 100] + " hundred" + (n % 100 > 0 ? " " + cardinal(n % 100) : "");
+        }
+        return cardinal(n / 1000) + " thousand" + (n % 1000 > 0 ? " " + cardinal(n % 1000) : "");
+    }
+
+    /** Cardinal words with the last as an ordinal ("twenty first"). */
+    private static String ordinal(String cardinal) {
+        int space = cardinal.lastIndexOf(' ');
+        String last = cardinal.substring(space + 1);
+        String o = ORDINALS.get(last);
+        if (o == null) {
+            o = last.endsWith("y") ? last.substring(0, last.length() - 1) + "ieth" : last + "th";
+        }
+        return cardinal.substring(0, space + 1) + o;
     }
 
     private static boolean isDigit(char c) {
         return c >= '0' && c <= '9';
     }
 
-    /**
-     * The words with each run of number words as digits, a spoken hour 1 to
-     * 12 and spoken minutes 10 to 59 as "9:30", "percent" after a number as
-     * "%" and a whole hour "9:00" as "9".
-     */
-    private static List<String> merge(List<String> pieces) {
-        List<String> out = new ArrayList<>();
-        List<Boolean> spoken = new ArrayList<>(); // whether a word was number words
-        long thousands = 0;
-        long rest = 0;
-        int last = -1; // value of the previous number word; -1 = no number open
-        for (int k = 0; k <= pieces.size(); k++) {
-            String w = k < pieces.size() ? pieces.get(k) : null;
-            Integer v = w != null ? NUMBERS.get(w) : null;
-            if (last >= 0 && (v == null || !continues(v, last, rest, thousands))) {
-                long value = thousands + rest;
-                int n = out.size();
-                long hour = n > 0 && spoken.get(n - 1) ? Long.parseLong(out.get(n - 1)) : 0;
-                if (value >= 10 && value <= 59 && hour >= 1 && hour <= 12) {
-                    out.set(n - 1, hour + ":" + value);
-                    spoken.set(n - 1, false);
-                } else {
-                    out.add(Long.toString(value));
-                    spoken.add(true);
-                }
-                thousands = 0;
-                rest = 0;
-                last = -1;
-            }
-            if (w == null) break;
-            if (v == null) {
-                int n = out.size();
-                if (w.equals("percent") && n > 0 && out.get(n - 1).matches("[0-9.]+")) {
-                    out.set(n - 1, out.get(n - 1) + "%");
-                    spoken.set(n - 1, false);
-                } else {
-                    out.add(w.matches("[0-9]{1,2}:00") ? w.substring(0, w.length() - 3) : w);
-                    spoken.add(false);
-                }
-                continue;
-            }
-            if (v == 1000) {
-                thousands = Math.max(rest, 1) * 1000;
-                rest = 0;
-            } else if (v == 100) {
-                rest = Math.max(rest, 1) * 100;
-            } else {
-                rest += v;
-            }
-            last = v;
+    /** Each digit as a word. */
+    private static String digits(String numeral) {
+        StringBuilder out = new StringBuilder();
+        for (char c : numeral.toCharArray()) {
+            if (out.length() > 0) out.append(' ');
+            out.append(UNITS[c - '0']);
         }
-        return out;
+        return out.toString();
     }
 
-    /** Whether number word {@code v} continues the number read so far. */
-    private static boolean continues(int v, int last, long rest, long thousands) {
-        if (v < 10) return last >= 20;                 // "twenty five", "hundred five"
-        if (v < 100) return last >= 100;               // "hundred twelve", "thousand twenty"
-        if (v == 100) return last < 100 && rest < 100; // "five hundred", not "hundred hundred"
-        return last != 1000 && thousands == 0;         // "two thousand", not "thousand thousand"
+    /** Each letter apart. */
+    private static String spelled(String letters) {
+        StringBuilder out = new StringBuilder();
+        for (char c : letters.toCharArray()) {
+            if (out.length() > 0) out.append(' ');
+            out.append(c);
+        }
+        return out.toString();
     }
 }

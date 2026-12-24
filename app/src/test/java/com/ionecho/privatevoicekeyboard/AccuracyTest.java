@@ -3,9 +3,16 @@ package com.ionecho.privatevoicekeyboard;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.Test;
 
 public class AccuracyTest {
@@ -44,53 +51,109 @@ public class AccuracyTest {
 
     @Test
     public void identicalAfterNormalizationCostsZero() {
-        assertEquals(0.0, Accuracy.cost(CLIP, "in 1913 when anthony patch was 25 two years"
-                + " were already gone since irony the holy ghost of this later day had"
+        assertEquals(0.0, Accuracy.cost(CLIP, "in 1913 when anthony patch was twenty five two"
+                + " years were already gone since irony the holy ghost of this later day had"
                 + " theoretically at least descended upon him"), EPS);
-        assertEquals(0.0, Accuracy.cost("Don't stop, well-known", "dont stop well known"), EPS);
+        assertEquals(0.0, Accuracy.cost("Stop, well-known", "stop well known"), EPS);
         assertEquals(0.0, Accuracy.cost("a\u2014b", "a b"), EPS);
         assertEquals(0.0, Accuracy.cost("caf\u00e9", "CAF\u00c9"), EPS);
-        assertEquals(0.0, Accuracy.cost("At 9:00 a.m.", "at nine am"), EPS);
-        assertEquals(0.0, Accuracy.cost("at 9:30 p.m.", "At 9:30pm."), EPS);
-        assertEquals(0.0, Accuracy.cost("It costs 1,000 dollars.", "it costs one thousand dollars"),
-                EPS);
+        assertEquals(0.0, Accuracy.cost("Don\u2019t", "don't"), EPS);
+        assertEquals(0.0, Accuracy.cost("at 9:30 pm", "At 9:30pm."), EPS);
         assertEquals(100.0, Accuracy.percent(CLIP, CLIP), EPS);
     }
 
     @Test
-    public void numberWordsBecomeDigits() {
-        assertEquals(words("25"), Accuracy.normalize("twenty-five"));
-        assertEquals(words("25"), Accuracy.normalize("twenty five"));
-        assertEquals(words("1913"), Accuracy.normalize("one thousand nine hundred thirteen"));
-        assertEquals(words("19", "13"), Accuracy.normalize("nineteen thirteen"));
-        assertEquals(words("112"), Accuracy.normalize("one hundred twelve"));
-        assertEquals(words("500000"), Accuracy.normalize("five hundred thousand"));
-        assertEquals(words("25", "2", "years"), Accuracy.normalize("twenty-five, two years"));
-        assertEquals(words("1", "2"), Accuracy.normalize("one two"));
-        assertEquals(words("3.5"), Accuracy.normalize("3.5."));
+    public void tokens() {
+        assertEquals(words("555-0148", "sign", "in"), Accuracy.normalize("555-0148, sign-in"));
+        assertEquals(words("9", "am", "a.m.", "dr"), Accuracy.normalize("9am a.m., Dr."));
+        assertEquals(words("$12.50", "20%", "3.5"), Accuracy.normalize("($12.50) 20%! 3.5."));
+        assertEquals(words("1,250", "14th"), Accuracy.normalize("1,250 14th"));
     }
 
     @Test
-    public void spokenTimesBecomeClockTimes() {
-        assertEquals(words("9:30"), Accuracy.normalize("nine thirty"));
-        assertEquals(words("12:25", "pm"), Accuracy.normalize("twelve twenty-five p.m."));
-        assertEquals(words("10:15", "am"), Accuracy.normalize("ten fifteen AM"));
-        assertEquals(words("9", "am"), Accuracy.normalize("9am"));
-        assertEquals(words("9"), Accuracy.normalize("9:00"));
-        // Not an hour 1 to 12, or not minutes 10 to 59: plain numbers.
-        assertEquals(words("19", "13"), Accuracy.normalize("nineteen thirteen"));
-        assertEquals(words("9", "5"), Accuracy.normalize("nine five"));
-        assertEquals(0.0, Accuracy.cost("Meet at 9:30.", "meet at nine thirty"), EPS);
+    public void writtenFormIsFullCredit() {
+        for (String w : new String[] {"9:30", "555-0148", "example.com", "14th", "a.m.",
+                "$12.50", "3.7", "20%"}) {
+            assertEquals(w, 0.0, Accuracy.cost("at " + w + " now", "At " + w + ", now"), EPS);
+        }
     }
 
     @Test
-    public void percentBecomesASign() {
-        assertEquals(words("25%"), Accuracy.normalize("25%"));
-        assertEquals(words("25%"), Accuracy.normalize("twenty five percent"));
-        assertEquals(words("25%"), Accuracy.normalize("25 %"));
-        assertEquals(words("3.5%"), Accuracy.normalize("3.5 percent"));
-        assertEquals(words("a", "percent"), Accuracy.normalize("a percent"));
-        assertEquals(0.0, Accuracy.cost("Up 25%.", "up twenty-five percent"), EPS);
+    public void lostPunctuationOrSpacingIsThreeQuarterCredit() {
+        String[][] pairs = {{"9:30", "930"}, {"555-0148", "5550148"},
+                {"example.com", "examplecom"}, {"a.m.", "am"}, {"a.m.", "a m"},
+                {"14th", "14 th"}, {"$12.50", "1250"}, {"20%", "20"}, {"Don't", "dont"}};
+        for (String[] p : pairs) {
+            assertEquals(p[1], 0.25, Accuracy.cost("at " + p[0] + " now", "at " + p[1] + " now"),
+                    EPS);
+        }
+    }
+
+    @Test
+    public void spokenFormIsHalfCredit() {
+        String[][] pairs = {{"9:30", "nine thirty"}, {"9:30", "nine-thirty"},
+                {"555-0148", "five five five zero one four eight"},
+                {"555-0148", "five five five oh one four eight"},
+                {"example.com", "example dot com"},
+                {"mike.chen@example.com", "mike dot chen at example dot com"},
+                {"example.com/rsvp", "example dot com slash rsvp"},
+                {"14th", "fourteenth"}, {"2nd", "second"}, {"21st", "twenty-first"},
+                {"2027", "twenty twenty seven"}, {"2027", "two thousand twenty-seven"},
+                {"1913", "nineteen thirteen"}, {"3.7", "three point seven"},
+                {"$12.50", "twelve dollars and fifty cents"}, {"$12.50", "twelve dollars fifty"},
+                {"$342.50", "three hundred and forty-two dollars and fifty cents"},
+                {"20%", "twenty percent"}, {"Dr.", "doctor"}, {"PDF", "p d f"},
+                {"120", "a hundred and twenty"}, {"1,250", "one thousand two hundred fifty"},
+                {"1,250", "twelve fifty"}, {"9:00", "nine"}, {"9:05", "nine oh five"},
+                {"F1", "f one"}, {"METI", "m e t i"}, {"Twentieth", "20th"}};
+        for (String[] p : pairs) {
+            assertEquals(p[1], 0.5, Accuracy.cost("at " + p[0] + " now", "at " + p[1] + " now"),
+                    EPS);
+        }
+        // One token for several reference words: half of each.
+        assertEquals(1.0, Accuracy.cost("A full 20 percent of", "a full 20% of"), EPS);
+        assertEquals(1.0, Accuracy.cost("twenty-five years", "25 years"), EPS);
+        // An "and" at an end is no part of a number.
+        assertEquals(1.5, Accuracy.cost("a 3 b", "a three and b"), EPS);
+    }
+
+    @Test
+    public void otherFormsAreTheCharacterDistance() {
+        assertEquals(Accuracy.substitution("9:30", "9:31"), Accuracy.cost("9:30", "9:31"), EPS);
+        assertEquals(Accuracy.substitution("a.m.", "pm"), Accuracy.cost("a.m.", "pm"), EPS);
+    }
+
+    /** The recording script as written, one string per sentence. */
+    private static List<String> script() throws IOException {
+        String xml = new String(Files.readAllBytes(
+                Paths.get("src/main/res/values/recording_script.xml")), StandardCharsets.UTF_8);
+        List<String> out = new ArrayList<>();
+        Matcher m = Pattern.compile("<item>(.*?)</item>").matcher(xml);
+        while (m.find()) out.add(m.group(1).replace("\\'", "'"));
+        return out;
+    }
+
+    @Test
+    public void recordingScript() throws IOException {
+        String script = String.join(" ", script());
+        assertEquals(100.0, Accuracy.percent(script, script), EPS);
+        String spoken = "Hi Siobhan, it's Mike. Confirming Tuesday, March fourteenth, twenty"
+                + " twenty seven, at nine thirty a m on the second floor, three point seven miles"
+                + " past exit twelve. Can you bring the projector, two cords, the sign-in sheet,"
+                + " and markers? Doctor Lopez's team says they're coming too, so expect one"
+                + " hundred twenty people, down from twelve hundred fifty last year. Their order"
+                + " of fifteen pizzas came to three hundred forty two dollars and fifty cents,"
+                + " about twenty percent under budget! It's seventy two degrees, so it won't get"
+                + " too warm. The door locks at five p m, and its alarm resets in three to five"
+                + " minutes. Call five five five zero one four eight, read the p d f at example"
+                + " dot com slash rsvp, or email mike dot chen at example dot com. Let's plan a"
+                + " half-hour follow-up there.";
+        int n = Accuracy.words(script);
+        // 22 tokens read aloud: "a m" and "p m" at 0.25, the others at 0.5.
+        assertEquals(20 * 0.5 + 2 * 0.25, Accuracy.cost(script, spoken), EPS);
+        double percent = Accuracy.percent(script, spoken);
+        assertTrue(percent > 100 * (1 - 0.5 * 22 / n));
+        assertTrue(percent < 100 * (1 - 0.25 * 22 / n));
     }
 
     @Test
@@ -104,12 +167,12 @@ public class AccuracyTest {
 
     @Test
     public void testClip() {
-        assertEquals(28, Accuracy.words(CLIP));
-        // The year in words: 1913 for 19 (2 of 4 letters) and 13 inserted.
-        assertEquals(1.5, Accuracy.cost(CLIP, CLIP.replace("1913", "nineteen thirteen")), EPS);
+        assertEquals(29, Accuracy.words(CLIP));
+        // The year in words: half of one word.
+        assertEquals(0.5, Accuracy.cost(CLIP, CLIP.replace("1913", "nineteen thirteen")), EPS);
         // One letter pair swapped: 2 of 5 letters.
         assertEquals(0.4, Accuracy.cost(CLIP, CLIP.replace("Patch", "Pacht")), EPS);
-        assertEquals(100 * (1 - 0.4 / 28), Accuracy.percent(CLIP, CLIP.replace("Patch", "Pacht")),
+        assertEquals(100 * (1 - 0.4 / 29), Accuracy.percent(CLIP, CLIP.replace("Patch", "Pacht")),
                 EPS);
     }
 
@@ -118,8 +181,8 @@ public class AccuracyTest {
         List<String[]> clips = Arrays.asList(
                 new String[] {"a b c d", "a c d"},                // cost 1, 4 words
                 new String[] {"at 930", "at 9:30"},               // cost 0.25, 2 words
-                new String[] {"one two three four", "1 2 3 4"});  // cost 0, 4 words
-        assertEquals(100 * (1 - 1.25 / 10), Accuracy.percent(clips), EPS);
+                new String[] {"one two three four", "1 2 3 4"});  // cost 2, 4 words
+        assertEquals(100 * (1 - 3.25 / 10), Accuracy.percent(clips), EPS);
         assertEquals(Accuracy.percent("a b", "a b"),
                 Accuracy.percent(Collections.singletonList(new String[] {"a b", "a b"})), EPS);
         // A clip without reference words adds only its cost.
