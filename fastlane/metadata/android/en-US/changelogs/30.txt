@@ -1,0 +1,2 @@
+- Fix: Re-test kept the old result, so models showed Accuracy Low (0%).
+- A model waiting for its test shows "Queued for testing...".
