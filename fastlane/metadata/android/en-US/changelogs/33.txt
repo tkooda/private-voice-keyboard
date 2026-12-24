@@ -1,0 +1,5 @@
+- Every model test runs to the end, so slow models also get an accuracy.
+- Silence no longer produces text, and letters of another script are dropped when a Spoken language is set.
+- A new install starts with the device language as the Spoken language.
+- Cards show Accuracy, Speed, RAM in that order.
+- Re-test all tests from the top of the list down.
