@@ -1,0 +1,1 @@
+- With a batch model, a key typed while you dictate now goes after the words you said before it. Listening goes on.
