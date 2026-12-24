@@ -144,6 +144,16 @@ final class ModelTest {
         return Math.max(ESTIMATE_MS, audioMs);
     }
 
+    /**
+     * The run time the countdown expects of a test of {@code audioMs} of
+     * audio by a model of {@code times} x speech (measured, else estimated):
+     * the audio length / times; without a speed, {@link #estimateMs}.
+     */
+    static long expectedMs(long audioMs, double times) {
+        return times > 0 && !Double.isInfinite(times) ? Math.round(audioMs / times)
+                : estimateMs(audioMs);
+    }
+
     /** The time after its start at which a test of {@code audioMs} of audio is given up. */
     static long watchdogMs(long audioMs) {
         return Math.max(WATCHDOG_MS, WATCHDOG_TIMES * audioMs + WATCHDOG_EXTRA_MS);
@@ -447,13 +457,15 @@ final class ModelTest {
         /** The model file under test. */
         final String path;
         private final long startMs;
-        /** The expected run time: {@link #estimateMs}. */
+        /** The expected run time: {@link #expectedMs}. */
         private final long estimateMs;
         /** When the test is given up: {@link #watchdogMs}. */
         private final long watchdogMs;
         /** When the first progress came, or -1: the timed run starts then. */
         private long firstMs = -1;
         private int percent = -1;
+        /** When the countdown reached 0, or -1: the overrun counts from then. */
+        private long overMs = -1;
 
         Run(String path, long nowMs) {
             this(path, nowMs, 0);
@@ -461,9 +473,14 @@ final class ModelTest {
 
         /** A test of {@code audioMs} of audio. */
         Run(String path, long nowMs, long audioMs) {
+            this(path, nowMs, audioMs, 0);
+        }
+
+        /** A test of {@code audioMs} of audio by a model of {@code times} x speech. */
+        Run(String path, long nowMs, long audioMs, double times) {
             this.path = path;
             startMs = nowMs;
-            estimateMs = estimateMs(audioMs);
+            estimateMs = expectedMs(audioMs, times);
             watchdogMs = watchdogMs(audioMs);
         }
 
@@ -484,14 +501,20 @@ final class ModelTest {
         }
 
         /**
-         * The seconds left ({@link #remainingSeconds}; a model that reports
-         * its percent streams), or -1 before the timed run and once the
-         * estimate is spent.
+         * The countdown at {@code nowMs}: the seconds left
+         * ({@link #remainingSeconds}; a model that reports its percent
+         * streams) in {@code left} ("%ds"), then the seconds since it
+         * reached 0 in {@code over} ("+%ds"); "" before the timed run.
          */
-        long secondsLeft(long nowMs) {
-            if (firstMs < 0) return -1;
+        String countdown(long nowMs, String left, String over) {
+            if (firstMs < 0) return "";
             long s = remainingSeconds(percent >= 0, percent, nowMs - firstMs, estimateMs);
-            return s <= 0 ? -1 : s;
+            if (s > 0) {
+                overMs = -1;
+                return String.format(left, s);
+            }
+            if (overMs < 0) overMs = nowMs;
+            return String.format(over, (nowMs - overMs) / 1000);
         }
     }
 

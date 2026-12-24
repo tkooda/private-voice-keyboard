@@ -982,6 +982,12 @@ public class MainActivity extends AppCompatActivity {
         }, "model-estimate").start();
     }
 
+    /** The speed estimate of {@code file} of {@link #speedEstimates} in x speech, or 0. */
+    double speedEstimate(File file) {
+        double[] estimate = speedEstimates.get(file.getPath() + " " + file.length());
+        return estimate != null ? estimate[0] : 0;
+    }
+
     /** Shows a speed estimate of {@link #speedEstimates}; none (null or 0) leaves the line. */
     private void setSpeedEstimate(View row, double[] estimate) {
         if (estimate == null || estimate[0] <= 0) return;
@@ -1104,9 +1110,10 @@ public class MainActivity extends AppCompatActivity {
      * waits to start, "Queued for testing...".
      */
     private void showTesting(View row, ModelTest.Run run) {
-        long left = run != null ? run.secondsLeft(SystemClock.elapsedRealtime()) : -1;
         setStatus(row, getString(run != null ? R.string.model_testing : R.string.model_test_queued),
-                left < 0 ? "" : getString(R.string.auto_stop_seconds, left),
+                run != null ? run.countdown(SystemClock.elapsedRealtime(),
+                        getString(R.string.auto_stop_seconds), getString(R.string.test_overrun_seconds))
+                        : "",
                 run != null ? run.percent() : -1, false);
     }
 

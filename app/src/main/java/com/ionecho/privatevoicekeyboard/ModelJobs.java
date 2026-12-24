@@ -693,7 +693,11 @@ final class ModelJobs {
             }
             audioMs = Recording.audioMs(clips);
         }
-        test = new ModelTest.Run(model.getPath(), SystemClock.elapsedRealtime(), audioMs);
+        // The countdown expects the measured speed, else the estimate of the card.
+        ModelInfo info = ModelInfo.read(ModelInfo.file(model));
+        double times = info != null ? info.times() : 0;
+        if (!(times > 0) && screen != null) times = screen.speedEstimate(model);
+        test = new ModelTest.Run(model.getPath(), SystemClock.elapsedRealtime(), audioMs, times);
         if (tester == null) tester = new ModelTester();
         MAIN.postDelayed(TICK, TICK_MS);
         tester.start(app, model.getPath(), files);
