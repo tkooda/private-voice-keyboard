@@ -777,9 +777,11 @@ public class MainActivity extends AppCompatActivity {
         setInfo(kind, R.string.model_kind_label, type);
 
         List<String> references = clipReferences();
-        // A test of other audio than the test clip stored its accuracy.
-        double percent = info.audio.isEmpty() ? ModelTest.clipsPercent(references, info.text)
-                : info.accuracy;
+        // A test of other audio than the test clip stored its accuracy. A result
+        // of an earlier test clip, of another length, is not rated.
+        double percent = !info.audio.isEmpty() ? info.accuracy
+                : info.audioMs == ModelTest.TEST_CLIP_MS
+                        ? ModelTest.clipsPercent(references, info.text) : -1;
         ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(this);
         int[] levels = ModelTest.lineLevels(info, ModelTest.words(ModelTest.references(info,
                 references, Arrays.asList(Recording.sentences(this)))), percent,
