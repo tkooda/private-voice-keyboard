@@ -399,13 +399,17 @@ fn finalize(shared: Arc<Endpoint>, stream: Arc<Mutex<Option<SendStream>>>) {
 
 /// Whether the engine is loaded and current, loading it if needed.
 fn ensure_engine(shared: &Endpoint) -> bool {
+    if engine::is_current() {
+        return true;
+    }
     // Loaded through the service (a Context); the session still gets the error.
-    engine::is_current()
-        || SERVICE
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .clone()
-            .is_some_and(|s| engine::ensure_loaded_from_thread(&shared.jvm, &s).is_ok())
+    // Cloned in its own statement: the lock must not be held during the load,
+    // or initNative and destroyNative block the main thread until it ends.
+    let service = SERVICE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone();
+    service.is_some_and(|s| engine::ensure_loaded_from_thread(&shared.jvm, &s).is_ok())
 }
 
 /// Transcribes the rest of the recording and delivers the results or error.
