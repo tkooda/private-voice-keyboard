@@ -201,10 +201,11 @@ final class ModelTest {
     /**
      * The least share of its CPU a run must get to measure the speed of its
      * model: process CPU time over run time x threads. Below it, other apps,
-     * the system or a slow core took much of the CPU the threads waited for;
-     * half leaves room for the waits of the threads at each step of a model.
+     * the system or a slow core took much of the CPU the threads waited for:
+     * a run whose test threads got less than 75% of the expected CPU time
+     * counts as disturbed.
      */
-    static final double MIN_CPU_SHARE = 0.5;
+    static final double MIN_CPU_SHARE = 0.75;
 
     /**
      * Whether a run of {@code runMs} with {@code threads} threads got less

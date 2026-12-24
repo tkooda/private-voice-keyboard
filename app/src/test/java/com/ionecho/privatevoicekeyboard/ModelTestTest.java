@@ -559,10 +559,10 @@ public class ModelTestTest {
     }
 
     @Test
-    public void cpuStarvedBelowHalfOfTheThreads() {
-        // 4 threads for 1 s ask for 4 s of CPU; below 2 s is starved.
-        assertTrue(ModelTest.cpuStarved(1999, 1000, 4));
-        assertFalse(ModelTest.cpuStarved(2000, 1000, 4));
+    public void cpuStarvedBelowThreeQuartersOfTheThreads() {
+        // 4 threads for 1 s ask for 4 s of CPU; below 3 s is starved.
+        assertTrue(ModelTest.cpuStarved(2999, 1000, 4));
+        assertFalse(ModelTest.cpuStarved(3000, 1000, 4));
         assertFalse(ModelTest.cpuStarved(3900, 1000, 4));
         // Not known: not starved.
         assertFalse(ModelTest.cpuStarved(-1, 1000, 4));
