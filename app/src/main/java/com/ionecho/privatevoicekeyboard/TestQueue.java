@@ -54,6 +54,15 @@ final class TestQueue {
         return true;
     }
 
+    /**
+     * The running test could not start because the test before it still
+     * ends: it waits first in line again, and is stopped until it ends.
+     */
+    void retry() {
+        if (running() != null) waiting.add(0, running);
+        stopped = true;
+    }
+
     /** The running test that is not stopped, or null. */
     String running() {
         return stopped ? null : running;

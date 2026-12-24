@@ -742,14 +742,22 @@ final class ModelJobs {
     /**
      * Ends the running test of {@code path}. The test of an import deletes
      * the model when it can't load. A Re-test keeps
-     * its result, or notes a failure in the row. A busy error, the watchdog
-     * or unreadable test audio measures nothing and keeps the model and its
+     * its result, or notes a failure in the row. A test that found the
+     * test before still running waits first and runs again. A busy error,
+     * the watchdog (noted in tick) or unreadable test audio measures nothing and keeps the model and its
      * result with the note "Test failed (...)"; a test that Stop tests
      * stopped, or no result at all, keeps them with no note. A failure shows
      * {@code reason} (a string with the model type {@code type}; 0: none). Then the next test starts.
      */
     private static void testDone(String path, String info, String error, int reason, String type) {
         if (running(path) == null) return;
+        if (ModelTest.TEST_RUNNING.equals(error)) {
+            // The test before still ends natively: this one waits first and runs then.
+            queue.retry();
+            endTest();
+            MAIN.postDelayed(ModelJobs::startNext, TICK_MS);
+            return;
+        }
         String why = reason != 0 ? app.getString(reason, type) : null;
         List<String> refs = references;
         boolean imported = importTests.remove(path);
@@ -830,8 +838,15 @@ final class ModelJobs {
         long now = SystemClock.elapsedRealtime();
         if (test.timedOut(now)) {
             Log.w(TAG, "No model test result in time: " + test.path);
+            // The native test may still run: the next starts once it ends.
+            File model = new File(test.path);
+            importTests.remove(test.path);
+            if (queue.skip(test.path) && model.exists()) {
+                notes.put(model.getName(), R.string.model_test_timeout);
+                reasons.remove(model.getName());
+            }
             stop();
-            testDone(test.path, "", ModelTest.TIMEOUT, 0, "");
+            changed();
             return;
         }
         progress();

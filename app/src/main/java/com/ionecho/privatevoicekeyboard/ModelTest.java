@@ -33,8 +33,10 @@ final class ModelTest {
      * model: another test runs, or a dictation holds the active model
      * (src/model_test.rs).
      */
-    private static final String[] BUSY = {"a model test is already running",
+    private static final String[] BUSY = {ModelTest.TEST_RUNNING,
             "the active model is in use"};
+    /** The busy error while the test before still ends: the test waits and runs again. */
+    static final String TEST_RUNNING = "a model test is already running";
 
     /*
      * The rating scales of the measured lines. Each has 5 steps, 0 (best) to

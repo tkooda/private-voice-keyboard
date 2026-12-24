@@ -107,6 +107,34 @@ public class TestQueueTest {
     }
 
     @Test
+    public void aBusyTestRunsAgainAfterTheTestBefore() {
+        // I008: a timed-out test still ends natively; the next ones must not fail busy.
+        TestQueue q = new TestQueue();
+        q.add("a");
+        q.add("b");
+        q.add("c");
+        q.start();
+        // The watchdog gives up "a": it is stopped and holds the queue until it ends.
+        assertTrue(q.skip("a"));
+        assertNull(q.start());
+        assertTrue(q.end());
+        assertEquals("b", q.start());
+        // "b" still got the busy error of the test before: it waits first and runs again.
+        q.retry();
+        assertNull(q.running());
+        assertTrue(q.waits("b"));
+        assertTrue(q.end());
+        assertEquals("b", q.start());
+        assertFalse(q.end());
+        assertEquals("c", q.start());
+        // A stopped test is not queued again.
+        q.skip("c");
+        q.retry();
+        assertTrue(q.end());
+        assertFalse(q.busy());
+    }
+
+    @Test
     public void importTestsFollowCardOrder() {
         assertEquals(java.util.Arrays.asList("c", "a"), TestQueue.inOrder(
                 java.util.Arrays.asList("c", "b", "a"), java.util.Arrays.asList("a", "c", "gone")));
