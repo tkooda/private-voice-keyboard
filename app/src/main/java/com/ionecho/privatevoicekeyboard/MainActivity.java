@@ -1121,7 +1121,7 @@ public class MainActivity extends AppCompatActivity {
             Drawable icon = ContextCompat.getDrawable(this, R.drawable.ic_help).mutate();
             icon.setTint(MaterialColors.getColor(accuracy,
                     com.google.android.material.R.attr.colorOnSurfaceVariant));
-            int size = Math.round(accuracy.getTextSize() * 1.4f); // 20dp at 14sp text
+            int size = Math.round(accuracy.getTextSize()); // 14dp at 14sp text
             icon.setBounds(0, 0, size, size);
             SpannableStringBuilder text = new SpannableStringBuilder(accuracy.getText());
             text.append("\u00a0?");
