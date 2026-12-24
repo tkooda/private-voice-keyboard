@@ -691,8 +691,7 @@ public class RustInputMethodService extends InputMethodService {
             String committed = queued ? "" : dictation.finalText(result);
             if (committed == null || committed.isEmpty()) {
                 updateRecordButtonUI(false);
-                if (statusView != null) statusView.setText(noText != 0 ? noText
-                        : committed != null ? R.string.ime_tap_to_record : R.string.voice_no_speech);
+                if (statusView != null) statusView.setText(noText != 0 ? noText : R.string.ime_tap_to_record);
                 Dictation.showHint(statusView, hintView);
                 tintRecordButton(Dictation.MIC_IDLE);
                 releaseAudioFocus();
