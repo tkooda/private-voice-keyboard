@@ -64,12 +64,6 @@ final class ModelTester {
         }, "model-test-start").start();
     }
 
-    // Called from Rust with the engine status while it loads the active model
-    // again after the tests (loadActiveModelNative).
-    public void onStatusUpdate(String status) {
-        Log.d(TAG, "engine: " + status);
-    }
-
     // Called from Rust while a model test runs: the percent of the clip done,
     // -1 when not known (batch model). The first call marks the start of the
     // timed run.
@@ -92,6 +86,9 @@ final class ModelTester {
     /** Stops test {@code id}, also one whose native test has not started yet. */
     native void cancelModelTestNative(long id);
 
-    /** Loads the active model again, unless it is loaded, on its own thread. */
-    native void loadActiveModelNative();
+    /**
+     * Loads the active model again, unless it is loaded, on its own thread;
+     * the engine reads the files of {@code app} and reports to it (App.onStatusUpdate).
+     */
+    native void loadActiveModelNative(Context app);
 }

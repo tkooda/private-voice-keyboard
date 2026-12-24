@@ -3,6 +3,7 @@ package com.ionecho.privatevoicekeyboard;
 import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
+import android.util.Log;
 
 import com.google.android.material.color.DynamicColors;
 
@@ -13,6 +14,7 @@ import com.google.android.material.color.DynamicColors;
  * Counts the started activities, for the model tests.
  */
 public class App extends Application {
+    private static final String TAG = "App";
     /** The number of started activities of this process; main thread only. */
     private static int started;
 
@@ -53,5 +55,11 @@ public class App extends Application {
         });
         ModelJobs.init(this);
         SettingsActivity.initLanguage(this);
+    }
+
+    // Called from Rust with the engine status while it loads the active model
+    // again after the model tests (ModelTester.loadActiveModelNative).
+    public void onStatusUpdate(String status) {
+        Log.d(TAG, "engine: " + status);
     }
 }

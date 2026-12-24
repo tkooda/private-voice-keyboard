@@ -609,7 +609,7 @@ final class ModelJobs {
         // After the last test only: the tests of a queue load their own models.
         if (test == null && unloaded) {
             unloaded = false;
-            tester.loadActiveModelNative();
+            tester.loadActiveModelNative(app);
         }
         changed();
     }

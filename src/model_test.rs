@@ -126,18 +126,21 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_ModelTester_
 /// Loads the active model on its own thread, unless it is loaded; one that
 /// a test holds loads after the test. ModelJobs calls it when no test runs
 /// or waits any more, so the tests of a queue do not load it between them.
+/// `context`: the application, whose files the engine reads and which gets
+/// its status (`onStatusUpdate`).
 #[no_mangle]
 pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_ModelTester_loadActiveModelNative(
     env: JNIEnv,
-    tester: JObject,
+    _tester: JObject,
+    context: JObject,
 ) {
-    let (Ok(vm), Ok(tester_ref)) = (env.get_java_vm(), env.new_global_ref(&tester)) else {
+    let (Ok(vm), Ok(context_ref)) = (env.get_java_vm(), env.new_global_ref(&context)) else {
         return;
     };
     let _ = std::thread::Builder::new()
         .name("model-reload".to_string())
         .spawn(move || {
-            let _ = engine::ensure_loaded_from_thread(&Arc::new(vm), &tester_ref);
+            let _ = engine::ensure_loaded_from_thread(&Arc::new(vm), &context_ref);
         });
 }
 
