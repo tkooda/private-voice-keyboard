@@ -325,9 +325,10 @@ public class ModelTestTest {
         assertEquals(10, run.secondsLeft(2000));
         assertEquals(1, run.secondsLeft(11000));
         assertFalse(run.stopNow(12000));
+        assertEquals(-1, run.secondsLeft(12000));
         assertTrue(run.stopNow(12001));
         assertFalse(run.stopNow(13000));
-        assertEquals(0, run.secondsLeft(13000));
+        assertEquals(-1, run.secondsLeft(13000));
     }
 
     @Test

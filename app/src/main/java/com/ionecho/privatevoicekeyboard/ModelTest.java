@@ -260,10 +260,13 @@ final class ModelTest {
 
         /**
          * The seconds left ({@link #remainingSeconds}; a model that reports
-         * its percent streams), or -1 before the timed run.
+         * its percent streams), or -1 before the timed run and once the
+         * estimate is spent or a stop was decided.
          */
         long secondsLeft(long nowMs) {
-            return firstMs < 0 ? -1 : remainingSeconds(percent >= 0, percent, nowMs - firstMs);
+            if (firstMs < 0 || stopping) return -1;
+            long s = remainingSeconds(percent >= 0, percent, nowMs - firstMs);
+            return s <= 0 ? -1 : s;
         }
     }
 
