@@ -1,0 +1,4 @@
+- Untested models show estimated speed and RAM with "~", and "Not tested yet" for accuracy.
+- Accuracy gives partial credit for other forms of the same text: "930" or "nine thirty" for "9:30".
+- Models are sorted by a mix of accuracy, speed and RAM.
+- Each file waiting to import shows a "Queued for import..." card.
