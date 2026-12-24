@@ -123,6 +123,16 @@ pub fn pause_cut(speech_ms: u64, silence_ms: u64) -> bool {
     speech_ms >= CUT_MIN_SPEECH_MS && silence_ms >= CUT_PAUSE_MS
 }
 
+/// A recording is held in RAM until it ends (about 230 MB an hour), so one
+/// without speech for this long is stopped and transcribed.
+const NO_SPEECH_STOP_MS: u64 = 10 * 60 * 1000;
+
+/// Whether to stop the recording now: `silence_ms` of quiet came since the
+/// last speech, or since the start if none ([`Endpointer::silence_ms`]).
+pub fn long_silence(silence_ms: u64) -> bool {
+    silence_ms >= NO_SPEECH_STOP_MS
+}
+
 pub struct Endpointer {
     partial: Vec<f32>,
     /// Smoothed frame energies (dB) of the floor window.
@@ -280,6 +290,24 @@ mod tests {
         assert!(ep.silence_ms() >= 600);
         ep.mark_cut();
         assert_eq!(ep.speech_ms_since_cut(), 0);
+    }
+
+    #[test]
+    fn ten_minutes_without_speech_stop_the_recording() {
+        let mut ep = Endpointer::new();
+        ep.push(&vec![0.0005; 16_000]);
+        for _ in 0..3 {
+            ep.push(&tone(300, 0.1));
+            ep.push(&vec![0.0005; 1600]);
+        }
+        // Nine minutes of room noise after the speech, then one more.
+        ep.push(&vec![0.0005; 9 * 60 * 16_000]);
+        assert!(!long_silence(ep.silence_ms()));
+        ep.push(&vec![0.0005; 60 * 16_000]);
+        assert!(long_silence(ep.silence_ms()));
+        // Speech again restarts the count.
+        ep.push(&tone(300, 0.1));
+        assert!(!long_silence(ep.silence_ms()));
     }
 
     #[test]

@@ -196,7 +196,8 @@ pub fn init_session(env: JNIEnv, target: JObject) -> Option<VoiceSessionState> {
 /// Begin microphone capture. With `auto_stop_ms` above 0, a monitor thread
 /// watches for that much trailing silence after speech (or a no-speech
 /// timeout) and invokes the Java-side `onAutoStop()` callback, which is
-/// expected to stop the recording the same way a manual tap would.
+/// expected to stop the recording the same way a manual tap would. It also
+/// does so after a long time without speech ([`endpoint::long_silence`]).
 ///
 /// With `live_partials` and a streaming model, the text so far is also
 /// reported via the Java-side `onPartialText(String)` callback while recording.
@@ -249,12 +250,9 @@ pub fn start_recording(
     state.live = live_tx.clone();
 
     let pause_cuts = pause_cuts && live_tx.is_none();
-    let endpoint = if auto_stop_ms > 0 || pause_cuts {
-        Some(Arc::new(Mutex::new(Endpointer::new())))
-    } else {
-        None
-    };
-    state.cut_endpoint = endpoint.clone().filter(|_| pause_cuts);
+    // Always on: a recording without speech for long is stopped (long_silence).
+    let endpoint = Arc::new(Mutex::new(Endpointer::new()));
+    state.cut_endpoint = Some(endpoint.clone()).filter(|_| pause_cuts);
 
     let jvm = state.jvm.clone();
     let target_ref = state.target_ref.clone();
@@ -280,9 +278,7 @@ pub fn start_recording(
             let rms = (sum / (data.len().max(1) as f32)).sqrt();
             let level = (rms * 6.0).clamp(0.0, 1.0);
 
-            if let Some(ep) = &endpoint_cb {
-                ep.lock().unwrap().push(data);
-            }
+            endpoint_cb.lock().unwrap().push(data);
 
             // throttle updates
             let mut last = last_sent.lock().unwrap();
@@ -325,7 +321,8 @@ pub fn start_recording(
                 });
             }
 
-            if let Some(ep) = endpoint {
+            {
+                let ep = endpoint;
                 let jvm = state.jvm.clone();
                 let target_ref = state.target_ref.clone();
                 let started_at = Instant::now();
@@ -356,11 +353,10 @@ pub fn start_recording(
                             );
                         }
                     }
-                    if auto_stop_ms == 0 {
-                        continue;
-                    }
-                    let done = (speech && silence_ms >= auto_stop_ms)
+                    let auto_stop = (speech && silence_ms >= auto_stop_ms)
                         || (!speech && started_at.elapsed() >= Duration::from_millis(no_speech_ms));
+                    let done =
+                        endpoint::long_silence(silence_ms) || (auto_stop_ms > 0 && auto_stop);
                     if done {
                         // Claim the session so a simultaneous manual stop and
                         // this monitor can't both fire.
