@@ -178,15 +178,15 @@ public class AccuracyTest {
                 Paths.get("src/main/res/values/recording_script.xml")), StandardCharsets.UTF_8);
         List<String> out = new ArrayList<>();
         Matcher m = Pattern.compile("<item>(.*?)</item>").matcher(xml);
-        while (m.find()) out.add(m.group(1).replace("\\'", "'"));
+        while (m.find()) out.add(m.group(1).replace("\\'", "'").replace("\\u00B0", "\u00b0"));
         return out;
     }
 
     @Test
     public void recordingScript() throws IOException {
         String script = String.join(" ", script());
-        // "20 percent" and "72 degrees" as said, not written: half of a word each.
-        assertEquals(1.0, Accuracy.cost(script, script), EPS);
+        // The script is in written form, so it matches itself exactly.
+        assertEquals(0.0, Accuracy.cost(script, script), EPS);
         String spoken = "Hi Siobhan, it's Mike. Confirming Tuesday, March fourteenth, twenty"
                 + " twenty seven, at nine thirty a m on the second floor, three point seven miles"
                 + " past exit twelve. Can you bring the projector, two cords, the sign-in sheet,"
