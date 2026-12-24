@@ -104,6 +104,8 @@ public class MainActivity extends AppCompatActivity {
     private List<String> order;
     /** Whether the file picker of Import shows: its return keeps the card order. */
     private boolean picking;
+    /** Whether Settings shows: its return sorts the cards even while tests run. */
+    private boolean inSettings;
     /** The tag of the import row; a model row has its model file. */
     private static final Object IMPORT_ROW = new Object();
     /** The reference texts of the clips of the test clip, once read. */
@@ -126,6 +128,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btn_settings).setOnClickListener(v -> {
             try {
                 startActivity(new Intent(this, SettingsActivity.class));
+                inSettings = true;
             } catch (ActivityNotFoundException e) {
                 Log.w(TAG, "Cannot open the settings", e);
             }
@@ -142,12 +145,14 @@ public class MainActivity extends AppCompatActivity {
         super.onStart();
         // The cards are sorted when the screen opens, but not on the return
         // from the file picker or while imports or tests run: the cards must
-        // not move meanwhile.
+        // not move meanwhile. The return from Settings sorts them while tests
+        // run, but not while imports run.
         if (!picking && !ModelJobs.importing() && ModelJobs.waitingImports().isEmpty()
-                && !ModelJobs.busy()) {
+                && (inSettings || !ModelJobs.busy())) {
             order = null;
         }
         picking = false;
+        inSettings = false;
         // The model tests outlive this activity: their changes come here while it shows.
         ModelJobs.attach(this);
     }
