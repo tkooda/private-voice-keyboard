@@ -1,0 +1,1 @@
+- After you re-record a sentence, a model test runs only the changed sentences and keeps the rest.
