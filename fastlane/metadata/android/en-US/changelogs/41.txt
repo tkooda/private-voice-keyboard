@@ -1,0 +1,4 @@
+- Fix: importing many models could crash the app.
+- Faster return from Settings.
+- Accuracy measured with other test audio shows "~" until you re-test.
+- Speed of a disturbed test (app left, screen off, heat, battery saver, busy CPU) shows "~" with "(interrupted)" in Details.
