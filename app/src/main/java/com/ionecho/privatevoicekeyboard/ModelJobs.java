@@ -692,6 +692,14 @@ final class ModelJobs {
         tester.start(app, model.getPath(), files);
     }
 
+    /** The clip lengths of the test audio, on the thread that read it, before its first progress. */
+    static void onTestClips(String path, int[] lengths) {
+        MAIN.post(() -> {
+            ModelTest.Run run = running(path);
+            if (run != null) run.clips(lengths);
+        });
+    }
+
     /** onModelTestProgress of the native test, on its thread. */
     static void onTestProgress(String path, int percent) {
         long now = SystemClock.elapsedRealtime();

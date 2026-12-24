@@ -163,8 +163,24 @@ final class ModelTest {
      * {@code percent} is -1 when the progress is not known (batch model).
      */
     static boolean shouldStop(int percent, long elapsedMs, long stopMs) {
-        return elapsedMs > stopMs
-                || (percent >= PROJECT_PERCENT && elapsedMs * 100 / percent > stopMs);
+        return shouldStop(percent, elapsedMs, stopMs, 0);
+    }
+
+    /**
+     * {@link #shouldStop(int, long, long)}, with no projection before
+     * {@code firstPercent}, the share of the first clip: the start of the
+     * model does not count as slowness.
+     */
+    static boolean shouldStop(int percent, long elapsedMs, long stopMs, int firstPercent) {
+        return elapsedMs > stopMs || (percent >= Math.max(PROJECT_PERCENT, firstPercent)
+                && elapsedMs * 100 / percent > stopMs);
+    }
+
+    /** The percent of the audio in the first of the clips of {@code lengths}, rounded down. */
+    static int firstClipPercent(int[] lengths) {
+        long total = 0;
+        for (int length : lengths) total += length;
+        return total > 0 ? (int) (lengths[0] * 100L / total) : 0;
     }
 
     /** {@link #remainingSeconds(boolean, int, long, long)} at STOP_MS. */
@@ -477,6 +493,8 @@ final class ModelTest {
         /** When the first progress came, or -1: the timed run starts then. */
         private long firstMs = -1;
         private int percent = -1;
+        /** The share of the first clip: {@link #firstClipPercent}. */
+        private int firstPercent;
         private boolean stopping;
 
         Run(String path, long nowMs) {
@@ -496,9 +514,15 @@ final class ModelTest {
             return stopNow(nowMs);
         }
 
+        /** The clip lengths of the test audio, known once it is read. */
+        void clips(int[] lengths) {
+            firstPercent = firstClipPercent(lengths);
+        }
+
         /** True once, when the timed run reaches the stop decision. */
         boolean stopNow(long nowMs) {
-            if (stopping || firstMs < 0 || !shouldStop(percent, nowMs - firstMs, stopMs)) {
+            if (stopping || firstMs < 0
+                    || !shouldStop(percent, nowMs - firstMs, stopMs, firstPercent)) {
                 return false;
             }
             stopping = true;

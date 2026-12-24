@@ -431,6 +431,27 @@ public class ModelTestTest {
     }
 
     @Test
+    public void noProjectionBeforeTheFirstClipEnds() {
+        assertEquals(25, ModelTest.firstClipPercent(new int[] {1, 3}));
+        assertEquals(33, ModelTest.firstClipPercent(new int[] {1, 2}));
+        assertEquals(100, ModelTest.firstClipPercent(new int[] {5}));
+        assertEquals(0, ModelTest.firstClipPercent(new int[] {0}));
+        // A slow start: 20% after 5 s projects 25 s, but the first clip is 25%.
+        assertFalse(ModelTest.shouldStop(20, 5000, 10000, 25));
+        assertTrue(ModelTest.shouldStop(25, 5000, 10000, 25));
+        assertFalse(ModelTest.shouldStop(25, 2500, 10000, 25));
+        // A short first clip: the projection starts at PROJECT_PERCENT.
+        assertTrue(ModelTest.shouldStop(10, 1001, 10000, 5));
+        // The stop time holds before the first clip ends.
+        assertTrue(ModelTest.shouldStop(20, 10001, 10000, 25));
+        ModelTest.Run run = new ModelTest.Run("m", 0, 10000);
+        run.clips(new int[] {1, 3});
+        assertFalse(run.progress(0, 0));
+        assertFalse(run.progress(20, 5000));
+        assertTrue(run.progress(25, 5000));
+    }
+
+    @Test
     public void stopTimeFollowsLongAudio() {
         assertEquals(ModelTest.STOP_MS, ModelTest.stopMs(5000));
         assertEquals(45000, ModelTest.stopMs(45000));
