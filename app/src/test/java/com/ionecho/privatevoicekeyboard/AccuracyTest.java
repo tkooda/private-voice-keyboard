@@ -81,7 +81,7 @@ public class AccuracyTest {
     @Test
     public void lostPunctuationOrSpacingIsThreeQuarterCredit() {
         String[][] pairs = {{"9:30", "930"}, {"555-0148", "5550148"},
-                {"example.com", "examplecom"}, {"a.m.", "am"}, {"a.m.", "a m"},
+                {"example.com", "examplecom"}, {"a.m.", "a m"}, {"p.m.", "p m"},
                 {"14th", "14 th"}, {"$12.50", "1250"}, {"20%", "20"}, {"Don't", "dont"}};
         for (String[] p : pairs) {
             assertEquals(p[1], 0.25, Accuracy.cost("at " + p[0] + " now", "at " + p[1] + " now"),
@@ -105,16 +105,43 @@ public class AccuracyTest {
                 {"20%", "twenty percent"}, {"Dr.", "doctor"}, {"PDF", "p d f"},
                 {"120", "a hundred and twenty"}, {"1,250", "one thousand two hundred fifty"},
                 {"1,250", "twelve fifty"}, {"9:00", "nine"}, {"9:05", "nine oh five"},
-                {"F1", "f one"}, {"METI", "m e t i"}, {"Twentieth", "20th"}};
+                {"F1", "f one"}, {"METI", "m e t i"}, {"72\u00b0", "seventy-two degrees"},
+                {"20%", "20 percent"}};
         for (String[] p : pairs) {
             assertEquals(p[1], 0.5, Accuracy.cost("at " + p[0] + " now", "at " + p[1] + " now"),
                     EPS);
         }
-        // One token for several reference words: half of each.
-        assertEquals(1.0, Accuracy.cost("A full 20 percent of", "a full 20% of"), EPS);
-        assertEquals(1.0, Accuracy.cost("twenty-five years", "25 years"), EPS);
         // An "and" at an end is no part of a number.
         assertEquals(1.5, Accuracy.cost("a 3 b", "a three and b"), EPS);
+    }
+
+    @Test
+    public void writtenFormForSpokenReferenceIsFullCredit() {
+        String[][] pairs = {{"20 percent", "20%"}, {"twenty percent", "20%"},
+                {"Twentieth", "20th"}, {"fourteenth", "14th"}, {"twenty-five", "25"},
+                {"two", "2"}, {"72 degrees", "72\u00b0"}, {"twelve dollars", "$12"},
+                {"12 dollars and 50 cents", "$12.50"}, {"nine thirty", "9:30"},
+                {"example dot com", "example.com"}};
+        for (String[] p : pairs) {
+            assertEquals(p[1], 0.0, Accuracy.cost("at " + p[0] + " now", "at " + p[1] + " now"),
+                    EPS);
+        }
+        assertEquals(100.0, Accuracy.percent("A full 20 percent of", "a full 20% of"), EPS);
+        // A spoken form that is only letters keeps its credit.
+        assertEquals(0.5, Accuracy.cost("doctor", "Dr."), EPS);
+    }
+
+    @Test
+    public void amAndPmWithOrWithoutDotsAreFullCredit() {
+        for (String ref : new String[] {"a.m.", "p.m."}) {
+            String bare = ref.replace(".", "");
+            for (String hyp : new String[] {bare, bare.toUpperCase(), ref.toUpperCase(), ref}) {
+                assertEquals(hyp, 0.0, Accuracy.cost("at 9 " + ref, "at 9 " + hyp), EPS);
+            }
+            assertEquals(0.25, Accuracy.cost("at 9 " + ref, "at 9 " + bare.charAt(0) + " m"),
+                    EPS);
+        }
+        assertEquals(0.0, Accuracy.cost("by 11:35 pm.", "by 11:35 p.m."), EPS);
     }
 
     @Test
@@ -181,8 +208,8 @@ public class AccuracyTest {
         List<String[]> clips = Arrays.asList(
                 new String[] {"a b c d", "a c d"},                // cost 1, 4 words
                 new String[] {"at 930", "at 9:30"},               // cost 0.25, 2 words
-                new String[] {"one two three four", "1 2 3 4"});  // cost 2, 4 words
-        assertEquals(100 * (1 - 3.25 / 10), Accuracy.percent(clips), EPS);
+                new String[] {"one two three four", "1 2 3 4"});  // cost 0, 4 words
+        assertEquals(100 * (1 - 1.25 / 10), Accuracy.percent(clips), EPS);
         assertEquals(Accuracy.percent("a b", "a b"),
                 Accuracy.percent(Collections.singletonList(new String[] {"a b", "a b"})), EPS);
         // A clip without reference words adds only its cost.
@@ -247,7 +274,7 @@ public class AccuracyTest {
         ops = Accuracy.ops("twenty-five years", "25 years");
         assertEquals("twenty five", ops.get(0).ref);
         assertEquals(2, ops.get(0).words);
-        assertEquals(1.0, ops.get(0).cost, EPS);
+        assertEquals(0.0, ops.get(0).cost, EPS);
     }
 
     @Test

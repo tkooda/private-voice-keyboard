@@ -17,15 +17,18 @@ import java.util.regex.Pattern;
  * Word accuracy of transcripts against reference texts, for the Accuracy
  * line of a model test. Both texts are split into tokens at spaces, and at
  * dashes in tokens without digits; a token is lowercased and loses the
- * punctuation at its ends ("$" and "%" stay, and the last "." of "a.m.").
- * The tokens are then aligned. A hypothesis that writes a reference token
- * the same way costs 0; with the same letters and digits but other
- * punctuation or spacing ("930" for "9:30", "a m" for "a.m.") 0.25; as the
- * same spoken words ("nine thirty", "example dot com", "doctor" for "Dr.")
- * 0.5; else, for one word, the character edit distance of the two over the
- * longer length (0 to 1). Several hypothesis words can so stand for one
- * reference token, and one hypothesis token for several reference words (at
- * that cost per reference word). An insertion or deletion costs 1.
+ * punctuation at its ends ("$", "%" and a degree sign stay, and the last "."
+ * of "a.m."). The tokens are then aligned. A hypothesis that writes a
+ * reference token the same way costs 0, and so does "am" or "pm" with or
+ * without dots, and a written form with digits or symbols for reference
+ * words that say it ("20%" for "20 percent", "14th" for "fourteenth"); with
+ * the same letters and digits but other punctuation or spacing ("930" for
+ * "9:30", "a m" for "a.m.") 0.25; as the same spoken words ("nine thirty",
+ * "example dot com", "doctor" for "Dr.") 0.5; else, for one word, the
+ * character edit distance of the two over the longer length (0 to 1).
+ * Several hypothesis words can so stand for one reference token, and one
+ * hypothesis token for several reference words (at that cost per reference
+ * word). An insertion or deletion costs 1.
  */
 final class Accuracy {
 
@@ -65,6 +68,7 @@ final class Accuracy {
     private static final Pattern AM_PM = Pattern.compile("(\\d[\\d:.]*)([ap]m)");
     private static final Pattern MONEY = Pattern.compile("\\$([\\d,]+)(?:\\.(\\d\\d))?");
     private static final Pattern PERCENT = Pattern.compile("([\\d.,]+)%");
+    private static final Pattern DEGREES = Pattern.compile("([\\d.,]+)\u00b0");
     private static final Pattern ORDINAL = Pattern.compile("(\\d+)(?:st|nd|rd|th)");
     private static final Pattern TIME = Pattern.compile("(\\d{1,2}):(\\d\\d)");
     private static final Pattern DECIMAL = Pattern.compile("(\\d+)\\.(\\d+)");
@@ -90,6 +94,8 @@ final class Accuracy {
         /** The places in {@code plain} where punctuation or a letter-digit change was. */
         final BitSet breaks = new BitSet();
         final List<String> spoken;
+        /** Whether the token is only letters, as spoken words are. */
+        final boolean letters;
 
         Token(String written) {
             this.written = written;
@@ -110,6 +116,7 @@ final class Accuracy {
             }
             plain = p.toString();
             spoken = spoken(written);
+            letters = LETTERS.matcher(exact).matches();
         }
     }
 
@@ -120,12 +127,15 @@ final class Accuracy {
         /** A token's breaks, or the places between the tokens of several. */
         final BitSet breaks;
         final Set<String> spoken;
+        /** Whether one token is only letters; false for several. */
+        final boolean letters;
 
-        Span(String exact, String plain, BitSet breaks, Set<String> spoken) {
+        Span(String exact, String plain, BitSet breaks, Set<String> spoken, boolean letters) {
             this.exact = exact;
             this.plain = plain;
             this.breaks = breaks;
             this.spoken = spoken;
+            this.letters = letters;
         }
     }
 
@@ -290,19 +300,23 @@ final class Accuracy {
     /**
      * The cost of {@code many} (a span of {@code words} reference words, or
      * of hypothesis words when {@code words} is 1) for the one token
-     * {@code one}; infinite when several tokens do not match.
+     * {@code one}; infinite when several tokens do not match. A written
+     * hypothesis token with digits or symbols for reference words that say
+     * it costs 0.
      */
     private static double match(Span one, Span many, int words) {
-        if (many.exact != null) { // one token each
+        if (many.exact != null) { // one token each: one is the reference
             if (one.exact.equals(many.exact)) return 0;
-            if (one.plain.equals(many.plain)) return 0.25;
-            if (meet(one.spoken, many.spoken)) return 0.5;
+            if (one.plain.equals(many.plain)) {
+                return one.plain.equals("am") || one.plain.equals("pm") ? 0 : 0.25;
+            }
+            if (meet(one.spoken, many.spoken)) return one.letters && !many.letters ? 0 : 0.5;
             return substitution(one.exact, many.exact);
         }
         BitSet cuts = (BitSet) many.breaks.clone();
         cuts.andNot(one.breaks);
         if (cuts.isEmpty() && one.plain.equals(many.plain)) return 0.25 * words;
-        if (meet(one.spoken, many.spoken)) return 0.5 * words;
+        if (meet(one.spoken, many.spoken)) return words > 1 && !one.letters ? 0 : 0.5 * words;
         return Double.POSITIVE_INFINITY;
     }
 
@@ -335,7 +349,7 @@ final class Accuracy {
                     }
                 }
                 out[k][len - 1] = new Span(several ? null : t.exact, plain.toString(),
-                        several ? (BitSet) cuts.clone() : t.breaks, spoken);
+                        several ? (BitSet) cuts.clone() : t.breaks, spoken, !several && t.letters);
             }
         }
         return out;
@@ -419,14 +433,17 @@ final class Accuracy {
     }
 
     /**
-     * A word without punctuation at its start (but "$") and end (but "%",
-     * and the last "." of "a.m.").
+     * A word without punctuation at its start (but "$") and end (but "%", a
+     * degree sign, and the last "." of "a.m.").
      */
     private static String trim(String w) {
         int a = 0;
         int b = w.length();
         while (a < b && !Character.isLetterOrDigit(w.charAt(a)) && w.charAt(a) != '$') a++;
-        while (b > a && !Character.isLetterOrDigit(w.charAt(b - 1)) && w.charAt(b - 1) != '%') b--;
+        while (b > a && !Character.isLetterOrDigit(w.charAt(b - 1)) && w.charAt(b - 1) != '%'
+                && w.charAt(b - 1) != '\u00b0') {
+            b--;
+        }
         boolean dotted = DOTTED.matcher(w.substring(a, b)).matches();
         if (dotted && b < w.length() && w.charAt(b) == '.') b++;
         return w.substring(a, b);
@@ -458,6 +475,9 @@ final class Accuracy {
             }
         } else if ((m = PERCENT.matcher(w)).matches()) {
             for (String n : spoken(m.group(1))) out.add(n + " percent");
+        } else if ((m = DEGREES.matcher(w)).matches()) {
+            String d = ONE.matcher(m.group(1)).matches() ? " degree" : " degrees";
+            for (String n : spoken(m.group(1))) out.add(n + d);
         } else if ((m = ORDINAL.matcher(w)).matches()) {
             out.add(ordinal(cardinal(m.group(1))));
         } else if ((m = TIME.matcher(w)).matches()) {
