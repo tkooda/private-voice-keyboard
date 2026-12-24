@@ -38,6 +38,11 @@ final class SegmentQueue<K> {
         entries.add(new Entry<>(null, false));
     }
 
+    /** The recording stopped and its rest is transcribing: keys typed now wait behind it. */
+    void addFinal() {
+        addSegment();
+    }
+
     /** Queues {@code key}; false if nothing waits, so it may be typed now. */
     boolean addKey(K key) {
         if (entries.isEmpty()) return false;

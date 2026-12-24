@@ -277,8 +277,8 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void finishCapture() {
         awaitingResult = true;
-        // Keys typed while the rest transcribes wait behind it too.
-        if (!segments.isEmpty()) segments.addSegment();
+        // Keys typed while the rest transcribes wait behind it.
+        segments.addFinal();
         stopRecording();
         releaseAudioFocus();
         updateRecordButtonUI(false);

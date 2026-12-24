@@ -138,4 +138,18 @@ public class SegmentQueueTest {
         assertTrue(q.isEmpty());
         assertTrue(q.takeTexts().isEmpty());
     }
+
+    @Test
+    public void keyAfterStopWaitsForTheFinalText() {
+        SegmentQueue<String> q = new SegmentQueue<>();
+        Typed typed = new Typed();
+        q.addFinal(); // Stop with no segment cut
+        assertTrue(q.addKey("\n"));
+        q.drain(typed);
+        assertTrue(typed.out.isEmpty());
+        assertTrue(q.setText("last words"));
+        q.drain(typed);
+        assertEquals(List.of("t:last words", "k:\n"), typed.out);
+        assertTrue(q.isEmpty());
+    }
 }
