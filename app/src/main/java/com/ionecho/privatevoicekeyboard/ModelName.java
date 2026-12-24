@@ -34,15 +34,24 @@ final class ModelName {
                 ? fileName.substring(0, fileName.length() - ".gguf".length()) : fileName;
     }
 
-    /** The general.name of a header, on one line, or the file name without ".gguf". */
+    /** A file name base without a trailing duplicate-download suffix: "x (2)" is "x". */
+    private static String withoutCopy(String base) {
+        String s = base.replaceAll("\\s*\\(\\d+\\)$", "");
+        return s.isEmpty() ? base : s;
+    }
+
+    /**
+     * The general.name of a header, on one line, or the file name without
+     * ".gguf" and without a duplicate-download suffix ("(2)").
+     */
     static String of(String ggufName, String fileName) {
         String name = ggufName == null ? "" : ggufName.replaceAll("\\s+", " ").trim();
-        return name.isEmpty() ? base(fileName) : name;
+        return name.isEmpty() ? withoutCopy(base(fileName)) : name;
     }
 
     /** The name of a model from its header; null header = the file name alone. */
     static ModelName of(GgufInfo header, String fileName) {
-        return header == null ? new ModelName(base(fileName), "")
+        return header == null ? new ModelName(withoutCopy(base(fileName)), "")
                 : new ModelName(of(header.name, fileName), header.quantization(fileName));
     }
 
@@ -91,7 +100,9 @@ final class ModelName {
     static ModelName read(File model) {
         File f = file(model);
         if (f.length() > MAX_FILE) return null;
-        return parse(TextRules.readFile(f));
+        ModelName kept = parse(TextRules.readFile(f));
+        return kept != null && kept.name.equals(base(model.getName()))
+                ? new ModelName(withoutCopy(kept.name), kept.quantization) : kept;
     }
 
     void write(File model) {

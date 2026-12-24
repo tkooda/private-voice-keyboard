@@ -88,4 +88,19 @@ public class ModelNameTest {
         ModelName.file(model).delete();
         dir.delete();
     }
+
+    @Test
+    public void duplicateDownloadSuffixIsDropped() throws Exception {
+        assertEquals("x-Q8_0", ModelName.of("", "x-Q8_0(2).gguf"));
+        assertEquals("x-Q8_0", ModelName.of("", "x-Q8_0 (12).gguf"));
+        assertEquals("x", ModelName.of((GgufInfo) null, "x (2).gguf").name);
+        assertEquals("(2)", ModelName.of("", "(2).gguf"));
+        assertEquals("G (2)", ModelName.of("G (2)", "x.gguf"));
+        File dir = Files.createTempDirectory("names").toFile();
+        File model = new File(dir, "m(2).gguf");
+        new ModelName("m(2)", "Q4_K_M").write(model);
+        assertEquals("m", ModelName.read(model).name);
+        ModelName.file(model).delete();
+        dir.delete();
+    }
 }
