@@ -1357,7 +1357,7 @@ public class MainActivity extends AppCompatActivity {
                         percent, false);
             } else if (phase == ModelJobs.FAILED) {
                 setStatus(row, ModelJobs.importError(this), "", -1, true);
-                setReason(row, ModelJobs.importReason());
+                setReason(row, null);
                 return;
             } else {
                 setStatus(row, null, "", -1, false);
@@ -1438,16 +1438,6 @@ public class MainActivity extends AppCompatActivity {
         ModelName shown = ModelName.read(new File(ModelStore.modelsDir(this), name));
         snackbar(getString(R.string.models_import_done,
                 shown != null ? shown.name : ModelName.base(name)));
-        String before = ModelStore.activeModel(this);
-        refreshList();
-        updateSetup();
-        if (!before.equals(ModelStore.activeModel(this))) {
-            reloadModelNative(this);
-        }
-    }
-
-    /** An imported model that can't load was deleted: another one may become active. */
-    void onModelRemoved() {
         String before = ModelStore.activeModel(this);
         refreshList();
         updateSetup();

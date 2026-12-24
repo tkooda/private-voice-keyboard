@@ -27,10 +27,8 @@ import java.io.InputStream;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -95,8 +93,6 @@ final class ModelJobs {
     private static final Map<String, String> reasons = new HashMap<>();
     /** The file names of the models imported since the copies began whose tests join the queue after them. */
     private static final List<String> copiedImports = new ArrayList<>();
-    /** The paths of the imported models whose test waits or runs: one that can't load is deleted. */
-    private static final Set<String> importTests = new HashSet<>();
 
     private static int phase = NONE;
     /** The name of the import row: the stored file name, or the picked name when it is not one. */
@@ -125,8 +121,6 @@ final class ModelJobs {
     /** The error string of a failed import, and the size it names (0 = none). */
     private static int error;
     private static long errorBytes;
-    /** The reason of a failed import test, or null; shown when {@code error} is model_cant_load. */
-    private static String errorReason;
     /** The picked document of the import, and whether its provider can delete it. */
     private static Uri picked;
     private static boolean pickedDeletable;
@@ -315,11 +309,6 @@ final class ModelJobs {
         return percent;
     }
 
-    /** The reason under the error of a failed import, or null. */
-    static String importReason() {
-        return phase == FAILED && error == R.string.model_cant_load ? errorReason : null;
-    }
-
     /** The error text of a failed import. */
     static String importError(Context ctx) {
         return errorBytes > 0 ? ctx.getString(error, ModelImport.sizeText(errorBytes))
@@ -365,7 +354,6 @@ final class ModelJobs {
         for (String fileName : TestQueue.inOrder(MainActivity.cardOrder(app), copiedImports)) {
             String path = new File(ModelStore.modelsDir(app), fileName).getPath();
             queue.add(path);
-            importTests.add(path);
         }
         copiedImports.clear();
         startNext();
@@ -589,10 +577,8 @@ final class ModelJobs {
             if (!model.exists()) {
                 // Deleted while its test waited.
                 queue.end();
-                importTests.remove(path);
             } else if (!enoughMemory(app, model)) {
                 queue.end();
-                importTests.remove(path);
                 notes.put(model.getName(), R.string.model_test_no_memory);
             } else {
                 startTest(model);
@@ -719,7 +705,6 @@ final class ModelJobs {
         if (phase == COPYING) untested = true;
         for (Pick pick : picks) pick.untested = true;
         copiedImports.clear();
-        importTests.clear();
         queue.stop();
         if (test != null) stop();
         startNext();
@@ -730,7 +715,6 @@ final class ModelJobs {
      * or it stops as by Stop tests and its result goes; the next test starts.
      */
     static void skip(String path) {
-        importTests.remove(path);
         copiedImports.remove(new File(path).getName());
         if (queue.skip(path) && test != null) stop();
         startNext();
@@ -833,8 +817,7 @@ final class ModelJobs {
     }
 
     /**
-     * Ends the running test of {@code path}. The test of an import deletes
-     * the model when it can't load. A Re-test keeps
+     * Ends the running test of {@code path}. A test keeps
      * its result, or notes a failure in the row. A test that found the
      * test before still running waits first and runs again. A busy error,
      * the watchdog (noted in tick) or unreadable test audio measures nothing and keeps the model and its
@@ -856,7 +839,6 @@ final class ModelJobs {
         List<String> refs = references;
         String tested = audio;
         boolean slowed = disturbed;
-        boolean imported = importTests.remove(path);
         if (endTest()) {
             startNext();
             return;
@@ -877,9 +859,7 @@ final class ModelJobs {
         File model = new File(path);
         // A model deleted during its test gets no side files.
         if (model.exists()) {
-            if (failed && imported) {
-                removeImport(model, why);
-            } else if (failed) {
+            if (failed) {
                 notes.put(model.getName(), R.string.model_cant_load);
                 if (why != null) {
                     reasons.put(model.getName(), why);
@@ -917,31 +897,6 @@ final class ModelJobs {
         });
     }
 
-    /**
-     * Deletes an imported model that can't load, with its side files: the
-     * import row shows why, or a toast while a copy runs.
-     */
-    private static void removeImport(File model, String why) {
-        String fileName = model.getName();
-        model.delete();
-        ModelInfo.file(model).delete();
-        ModelName.file(model).delete();
-        ModelImport.hashFile(model).delete();
-        new File(model.getPath() + ModelStore.TRANSLATE_SUFFIX).delete();
-        notes.remove(fileName);
-        reasons.remove(fileName);
-        if (originals.remove(fileName) != null) saveOriginals();
-        if (screen != null) screen.onModelRemoved();
-        if (importing()) {
-            Toast.makeText(app, fileName + ": " + app.getString(R.string.model_cant_load),
-                    Toast.LENGTH_LONG).show();
-            return;
-        }
-        name = fileName;
-        errorReason = why;
-        fail(R.string.model_cant_load, 0);
-    }
-
     /** Ends the running test: true when Stop tests stopped it. */
     private static boolean endTest() {
         test = null;
@@ -963,7 +918,6 @@ final class ModelJobs {
             Log.w(TAG, "No model test result in time: " + test.path);
             // The native test may still run: the next starts once it ends.
             File model = new File(test.path);
-            importTests.remove(test.path);
             if (queue.skip(test.path) && model.exists()) {
                 notes.put(model.getName(), R.string.model_test_timeout);
                 reasons.remove(model.getName());
