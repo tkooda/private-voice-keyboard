@@ -465,6 +465,7 @@ public class RustInputMethodService extends InputMethodService {
             keepListening = ModelStore.hasMarker(this, ListeningService.KEEP_LISTENING);
             noText = 0;
             mainHandler.removeCallbacks(clearNoText);
+            segments.clear();
         }
         isRecording = recording;
         // Started while the keyboard is on screen, as Android requires.
@@ -563,6 +564,21 @@ public class RustInputMethodService extends InputMethodService {
         });
     }
 
+    /**
+     * Keeps the texts the recording's app could not take as pending text
+     * (flushPendingText), so they never go into another app; the keys are dropped.
+     */
+    private void keepUndrained() {
+        String joined = "";
+        for (String text : segments.takeTexts()) {
+            joined = Dictation.join(joined, dictation.finalText(text));
+        }
+        if (joined.isEmpty()) return;
+        pendingCommitText = joined + " ";
+        pendingPackage = recordPackage;
+        pendingAt = android.os.SystemClock.elapsedRealtime();
+    }
+
     // Called from Rust
     public void onStatusUpdate(String status) {
         mainHandler.post(() -> {
@@ -583,6 +599,7 @@ public class RustInputMethodService extends InputMethodService {
                 if (!isRecording) {
                     segments.failAll();
                     drainSegments();
+                    keepUndrained();
                 }
             }
             if ("Canceled".equals(status)) {
@@ -667,7 +684,10 @@ public class RustInputMethodService extends InputMethodService {
             updateUiState();
             // Segments were cut: the text goes in after them (drainSegments).
             boolean queued = segments.setText(result);
-            if (queued) drainSegments();
+            if (queued) {
+                drainSegments();
+                keepUndrained();
+            }
             String committed = queued ? "" : dictation.finalText(result);
             if (committed == null || committed.isEmpty()) {
                 updateRecordButtonUI(false);

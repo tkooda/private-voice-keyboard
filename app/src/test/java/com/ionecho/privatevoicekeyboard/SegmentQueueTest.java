@@ -122,4 +122,20 @@ public class SegmentQueueTest {
         assertTrue(q.isEmpty());
         assertFalse(q.setText("late"));
     }
+
+    @Test
+    public void takeTextsGivesTheTextsInOrderAndDropsTheKeys() {
+        SegmentQueue<String> q = new SegmentQueue<>();
+        q.addSegment();
+        q.addKey("enter");
+        q.addSegment();
+        q.addKey("backspace");
+        q.addSegment();
+        q.setText("one");
+        q.setText(null);
+        q.setText("three");
+        assertEquals(List.of("one", "three"), q.takeTexts());
+        assertTrue(q.isEmpty());
+        assertTrue(q.takeTexts().isEmpty());
+    }
 }

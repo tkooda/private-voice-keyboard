@@ -1,6 +1,8 @@
 package com.ionecho.privatevoicekeyboard;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The order of a batch recording cut into segments at each key press: the
@@ -74,5 +76,15 @@ final class SegmentQueue<K> {
 
     void clear() {
         entries.clear();
+    }
+
+    /** Takes the texts in order and clears the queue; the keys are dropped. */
+    List<String> takeTexts() {
+        List<String> texts = new ArrayList<>();
+        for (Entry<K> e : entries) {
+            if (e.key == null && e.text != null) texts.add(e.text);
+        }
+        entries.clear();
+        return texts;
     }
 }
