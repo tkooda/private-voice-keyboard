@@ -579,7 +579,7 @@ final class ModelJobs {
         List<Recording.Clip> clips = Recording.selected(app)
                 ? Recording.clips(app) : new ArrayList<>();
         List<File> files = null;
-        long stopMs = ModelTest.STOP_MS;
+        long stopMs = ModelTest.stopMs(ModelTest.TEST_CLIP_MS);
         references = null;
         if (!clips.isEmpty()) {
             files = new ArrayList<>();

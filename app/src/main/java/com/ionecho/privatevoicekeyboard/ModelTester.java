@@ -27,7 +27,7 @@ final class ModelTester {
     }
 
     /**
-     * Tests a model file with the test clip, or with the WAV files
+     * Tests a model file with the clips of the test clip, or with the WAV files
      * {@code clips} when not null. The audio is read on its own thread.
      */
     void start(Context app, String path, List<File> clips) {
@@ -36,12 +36,12 @@ final class ModelTester {
             try {
                 if (clips == null) {
                     try (InputStream in = app.getAssets().open(TEST_CLIP)) {
-                        parts.add(Recording.samples(Recording.readAll(in), TEST_CLIP));
+                        parts.addAll(Recording.clipSamples(Recording.readAll(in)));
                     }
                 } else {
                     for (File clip : clips) parts.add(Recording.read(clip));
                 }
-            } catch (IOException | RuntimeException e) {
+            } catch (IOException | RuntimeException | Recording.BadFile e) {
                 Log.e(TAG, "Failed to read the test audio", e);
                 // No result: the row leaves the testing state.
                 ModelJobs.onTestResult(path, "", "");

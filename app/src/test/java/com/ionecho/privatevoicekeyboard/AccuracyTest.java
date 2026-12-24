@@ -10,7 +10,7 @@ import org.junit.Test;
 
 public class AccuracyTest {
 
-    /** The text of the test clip (assets/bench_clip.txt). */
+    /** The text of the former test clip. */
     private static final String CLIP = "In 1913, when Anthony Patch was twenty-five, two years"
             + " were already gone since irony, the Holy Ghost of this later day, had,"
             + " theoretically at least, descended upon him.";

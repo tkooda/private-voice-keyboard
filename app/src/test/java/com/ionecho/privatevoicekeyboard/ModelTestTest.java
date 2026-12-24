@@ -11,6 +11,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -381,5 +383,22 @@ public class ModelTestTest {
         // A missing transcript counts as empty: half the words missed.
         assertEquals(50, ModelTest.clipsPercent(refs, "one two"), 1e-9);
         assertEquals(50, ModelTest.clipsPercent(refs, "\tthree four"), 1e-9);
+    }
+
+    @Test
+    public void testClipHasOneTranscriptPerClip() throws Exception {
+        byte[] wav = Files.readAllBytes(new File("src/main/assets/bench_clip.wav").toPath());
+        List<String> texts = new ArrayList<>();
+        for (String line : Files.readAllLines(new File("src/main/assets/bench_clip.txt").toPath(),
+                StandardCharsets.UTF_8)) {
+            if (!line.trim().isEmpty()) texts.add(line);
+        }
+        List<float[]> clips = Recording.clipSamples(wav);
+        assertEquals(7, texts.size());
+        assertEquals(texts.size(), clips.size());
+        long samples = 0;
+        for (float[] clip : clips) samples += clip.length;
+        assertEquals(ModelTest.TEST_CLIP_MS, samples * 1000 / Recording.RATE);
+        assertTrue(ModelTest.words(texts) > 0);
     }
 }

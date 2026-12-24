@@ -222,8 +222,11 @@ final class Recording {
     static float[] samples(byte[] bytes, String name) throws IOException {
         int[] data = chunk(bytes, "data");
         if (data == null) throw new IOException("no data chunk in " + name);
-        int start = data[0];
-        int count = data[1] / 2;
+        return samples(bytes, data[0], data[1] / 2);
+    }
+
+    /** The float samples of {@code count} 16-bit PCM samples from {@code start}. */
+    static float[] samples(byte[] bytes, int start, int count) {
         float[] samples = new float[count];
         for (int i = 0; i < count; i++) {
             int lo = bytes[start + 2 * i] & 0xff;
@@ -402,6 +405,24 @@ final class Recording {
             pcm.add(Arrays.copyOfRange(bytes, from, from + length[i] * 2));
         }
         return pcm;
+    }
+
+    /**
+     * The clips of the test clip file {@code wav}: one WAV with a cue point
+     * at the start of each clip and {@link #GAP} of silence between.
+     */
+    static List<float[]> clipSamples(byte[] wav) throws BadFile {
+        List<float[]> clips = new ArrayList<>();
+        for (byte[] pcm : importWav(wav, cueCount(wav))) {
+            clips.add(samples(pcm, 0, pcm.length / 2));
+        }
+        return clips;
+    }
+
+    /** The number of cue points of a WAV file; 0 without a "cue " chunk. */
+    static int cueCount(byte[] bytes) {
+        int[] cue = chunk(bytes, "cue ");
+        return cue != null && cue[1] >= 4 ? int32(bytes, cue[0]) : 0;
     }
 
     /**

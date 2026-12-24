@@ -72,7 +72,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String SETUP_HIDDEN = "setup_hidden";
     /** The default speech recognition service, a Settings.Secure key Android does not publish. */
     private static final String VOICE_RECOGNITION_SERVICE = "voice_recognition_service";
-    /** The reference text of the test clip of the model test (assets). */
+    /** The reference texts of the clips of the test clip of the model test, one per line (assets). */
     private static final String TEST_CLIP_TEXT = "bench_clip.txt";
 
     /** The line, the details and the title of each Setup step, in step order. */
@@ -101,8 +101,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean naming;
     /** The tag of the import row; a model row has its model file. */
     private static final Object IMPORT_ROW = new Object();
-    /** The reference text of the test clip, once read. */
-    private static String clipText;
+    /** The reference texts of the clips of the test clip, once read. */
+    private static List<String> clipTexts;
     /** True while the speed score runs for "Download other models". */
     private boolean checkingSpeed;
 
@@ -775,12 +775,12 @@ public class MainActivity extends AppCompatActivity {
                 0, type.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         setInfo(kind, R.string.model_kind_label, type);
 
-        String reference = clipReference();
+        List<String> references = clipReferences();
         // A test of other audio than the test clip stored its accuracy.
-        double percent = info.audio.isEmpty() ? Accuracy.percent(reference, info.text)
+        double percent = info.audio.isEmpty() ? ModelTest.clipsPercent(references, info.text)
                 : info.accuracy;
         ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(this);
-        int[] levels = ModelTest.lineLevels(info, Accuracy.words(reference), percent,
+        int[] levels = ModelTest.lineLevels(info, ModelTest.words(references), percent,
                 memory != null ? memory.totalMem : 0);
         setInfo(speed, R.string.model_speed_label, levels[0] < 0 ? null
                 : colored(ModelTest.speedText(info, rating(R.array.rating_speed, levels[0]),
@@ -833,19 +833,23 @@ public class MainActivity extends AppCompatActivity {
         return text;
     }
 
-    /** The reference text of the test clip; "" when it can't be read. */
-    private String clipReference() {
-        if (clipText == null) {
+    /** The reference texts of the clips of the test clip; none when they can't be read. */
+    private List<String> clipReferences() {
+        if (clipTexts == null) {
+            List<String> texts = new ArrayList<>();
             try (BufferedReader in = new BufferedReader(new InputStreamReader(
                     getAssets().open(TEST_CLIP_TEXT), StandardCharsets.UTF_8))) {
-                String line = in.readLine();
-                clipText = line != null ? line.trim() : "";
+                String line;
+                while ((line = in.readLine()) != null) {
+                    if (!line.trim().isEmpty()) texts.add(line.trim());
+                }
             } catch (IOException e) {
                 Log.e(TAG, "Failed to read the test clip text", e);
-                return "";
+                return new ArrayList<>();
             }
+            clipTexts = texts;
         }
-        return clipText;
+        return clipTexts;
     }
 
     /**

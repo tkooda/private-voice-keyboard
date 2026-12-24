@@ -16,6 +16,8 @@ final class ModelTest {
     static final long STOP_MS = 10000;
     /** The progress in percent from which the run time is projected. */
     static final int PROJECT_PERCENT = 10;
+    /** The length in ms of the speech of the clips of the test clip (assets/bench_clip.wav). */
+    static final long TEST_CLIP_MS = 51500;
     /** A test without a result this long after its start is given up. */
     static final long WATCHDOG_MS = 90000;
 
@@ -233,6 +235,13 @@ final class ModelTest {
         int i = 0;
         while (i < ACCURACY_LIMITS.length && percent < ACCURACY_LIMITS[i]) i++;
         return i;
+    }
+
+    /** The number of words of the texts {@code texts}, counted by Accuracy.words. */
+    static int words(List<String> texts) {
+        int words = 0;
+        for (String text : texts) words += Accuracy.words(text);
+        return words;
     }
 
     /**
