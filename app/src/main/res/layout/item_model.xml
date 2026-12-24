@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The card of a model under Your models: the name with Active or Use at
-     its end, then the Type, Speed, Accuracy and RAM lines and Details. A tap
+     its end, then the Type, Accuracy, Speed and RAM lines and Details. A tap
      shows the details read from the file and Delete and Re-test. The cards
      have the style of the other cards of the screen, 8dp apart.
      MainActivity fills it. -->
@@ -95,14 +95,14 @@
                         android:visibility="gone"/>
 
                     <TextView
-                        android:id="@+id/txt_model_speed"
+                        android:id="@+id/txt_model_accuracy"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:visibility="gone"/>
 
                     <TextView
-                        android:id="@+id/txt_model_accuracy"
+                        android:id="@+id/txt_model_speed"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:textAppearance="?attr/textAppearanceBodyMedium"
