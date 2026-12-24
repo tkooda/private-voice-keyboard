@@ -79,6 +79,7 @@
     <string name="recording_import_not_mine">Pas un fichier Mon enregistrement</string>
     <string name="recording_import_other_script">Enregistrement d\'un autre texte</string>
     <string name="recording_import_format">Pas un audio mono 16 kHz 16 bits</string>
+    <string name="recording_import_testing">Attendez la fin du test du modèle</string>
     <string name="recording_file_error">Impossible d\'utiliser le fichier</string>
     <string name="setting_retest_all">Retester tous les modèles</string>
     <string name="recording_check">Vérifiez votre enregistrement</string>

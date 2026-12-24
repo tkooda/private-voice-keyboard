@@ -79,6 +79,7 @@
     <string name="recording_import_not_mine">Keine Datei von Meine Aufnahme</string>
     <string name="recording_import_other_script">Aufnahme ist für einen anderen Text</string>
     <string name="recording_import_format">Kein 16-kHz-Mono-16-Bit-Audio</string>
+    <string name="recording_import_testing">Erst nach dem Modelltest möglich</string>
     <string name="recording_file_error">Datei nicht nutzbar</string>
     <string name="setting_retest_all">Alle Modelle neu testen</string>
     <string name="recording_check">Aufnahme prüfen</string>

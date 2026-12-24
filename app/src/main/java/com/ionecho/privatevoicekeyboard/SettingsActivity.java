@@ -341,9 +341,16 @@ public class SettingsActivity extends AppCompatActivity {
                 }).start();
             });
 
-    /** Writes the sentences of an import and shows them in the row. */
+    /**
+     * Writes the sentences of an import and shows them in the row; not
+     * while a model test runs, which may read them.
+     */
     private void saveImport(List<byte[]> pcm) {
         Context app = getApplicationContext();
+        if (ModelJobs.testing()) {
+            Toast.makeText(app, R.string.recording_import_testing, Toast.LENGTH_SHORT).show();
+            return;
+        }
         new Thread(() -> {
             int message = R.string.recording_imported;
             try {

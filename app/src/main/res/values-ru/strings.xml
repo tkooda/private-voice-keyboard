@@ -79,6 +79,7 @@
     <string name="recording_import_not_mine">Это не файл «Моя запись»</string>
     <string name="recording_import_other_script">Запись для другого текста</string>
     <string name="recording_import_format">Не аудио 16 кГц, моно, 16 бит</string>
+    <string name="recording_import_testing">Дождитесь окончания теста модели</string>
     <string name="recording_file_error">Не удалось использовать файл</string>
     <string name="setting_retest_all">Повторить тест всех моделей</string>
     <string name="recording_check">Проверьте запись</string>

@@ -87,6 +87,7 @@
     <string name="recording_import_not_mine">Not a My recording file</string>
     <string name="recording_import_other_script">Recording is for a different script</string>
     <string name="recording_import_format">Not 16 kHz mono 16-bit audio</string>
+    <string name="recording_import_testing">Wait for the model test to end</string>
     <string name="recording_file_error">Could not use the file</string>
     <string name="setting_retest_all">Re-test all models</string>
     <string name="recording_check">Check your recording</string>

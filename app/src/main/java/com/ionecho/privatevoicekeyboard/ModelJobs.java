@@ -134,6 +134,11 @@ final class ModelJobs {
         return queue.busy();
     }
 
+    /** Whether a test runs, stopped or not: it may read the test audio. */
+    static boolean testing() {
+        return test != null;
+    }
+
     /** Whether the test of the model file at {@code path} waits for its turn. */
     static boolean waits(String path) {
         return queue.waits(path);
