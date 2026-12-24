@@ -73,6 +73,10 @@ final class ModelTest {
     private static final double SCORE_ACC_MIN = 90;
     private static final double SCORE_RAM_MB = 1500;
 
+    /** The error of a test the watchdog gave up, and of a test whose audio could not be read. */
+    static final String TIMEOUT = "the model test timed out";
+    static final String NO_AUDIO = "the test audio could not be read";
+
     private ModelTest() {}
 
     /** Whether a test error only says that the test could not run now. */
@@ -81,6 +85,24 @@ final class ModelTest {
             if (busy.equals(error)) return true;
         }
         return false;
+    }
+
+    /**
+     * The string after "Test failed" of a test that measured nothing for a
+     * reason not of the model: a busy error, the watchdog or unreadable test
+     * audio; 0 for any other error.
+     */
+    static int failNote(String error) {
+        if (isBusy(error)) return R.string.model_test_busy;
+        if (TIMEOUT.equals(error)) return R.string.model_test_timeout;
+        if (NO_AUDIO.equals(error)) return R.string.model_test_no_audio;
+        return 0;
+    }
+
+    /** Whether a note of a model row is a {@link #failNote}. */
+    static boolean isFailNote(int note) {
+        return note == R.string.model_test_busy || note == R.string.model_test_timeout
+                || note == R.string.model_test_no_audio;
     }
 
     /** The status code at the end of an engine error: "... gguf load error (status 4)". */

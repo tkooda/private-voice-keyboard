@@ -239,6 +239,10 @@
     <string name="model_reason_type">Tipo di modello non supportato: %1$s</string>
     <string name="model_reason_damaged">File danneggiato o incompleto</string>
     <string name="model_reason_memory">Memoria insufficiente</string>
+    <string name="model_test_failed">Test non riuscito %1$s</string>
+    <string name="model_test_timeout">(tempo scaduto)</string>
+    <string name="model_test_busy">(occupato)</string>
+    <string name="model_test_no_audio">(audio di test illeggibile)</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Nessun modello vocale installato</string>
     <string name="btn_download_recommended">Scarica il modello consigliato (473 MB)</string>

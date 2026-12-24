@@ -43,8 +43,7 @@ final class ModelTester {
                 }
             } catch (IOException | RuntimeException | Recording.BadFile e) {
                 Log.e(TAG, "Failed to read the test audio", e);
-                // No result: the row leaves the testing state.
-                ModelJobs.onTestResult(path, "", "");
+                ModelJobs.onTestResult(path, "", ModelTest.NO_AUDIO);
                 return;
             }
             int[] lengths = new int[parts.size()];

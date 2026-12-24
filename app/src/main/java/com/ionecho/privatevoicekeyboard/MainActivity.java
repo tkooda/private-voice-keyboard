@@ -1034,7 +1034,8 @@ public class MainActivity extends AppCompatActivity {
         if (run != null || ModelJobs.waits(file.getPath())) {
             showTesting(row, run);
         } else {
-            setStatus(row, note != 0 ? getString(note) : null, "", -1, true);
+            setStatus(row, note == 0 ? null : ModelTest.isFailNote(note)
+                    ? getString(R.string.model_test_failed, getString(note)) : getString(note), "", -1, true);
         }
         setReason(row, run == null && note == R.string.model_cant_load ? ModelJobs.reason(file.getName()) : null);
     }

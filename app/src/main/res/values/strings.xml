@@ -251,6 +251,10 @@
     <string name="model_reason_type">Unsupported model type: %1$s</string>
     <string name="model_reason_damaged">File is damaged or incomplete</string>
     <string name="model_reason_memory">Not enough memory</string>
+    <string name="model_test_failed">Test failed %1$s</string>
+    <string name="model_test_timeout">(timeout)</string>
+    <string name="model_test_busy">(busy)</string>
+    <string name="model_test_no_audio">(test audio unreadable)</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">No speech model installed</string>
     <string name="btn_download_recommended">Download recommended model (473 MB)</string>

@@ -711,7 +711,7 @@ final class ModelJobs {
     static void onTestResult(String path, String info, String error) {
         // The header of a model that failed gives the reason; read here, off the main thread.
         File model = new File(path);
-        boolean failed = error != null && !error.isEmpty() && !ModelTest.isBusy(error);
+        boolean failed = error != null && !error.isEmpty() && ModelTest.failNote(error) == 0;
         GgufInfo header = failed ? GgufInfo.read(model) : null;
         int reason = failed ? ModelTest.loadReason(error, header, model.length()) : 0;
         String type = header != null ? ModelTest.modelType(header) : "";
@@ -721,10 +721,11 @@ final class ModelJobs {
     /**
      * Ends the running test of {@code path}. The test of an import keeps the
      * copy as the model, or deletes it when the test failed. A Re-test keeps
-     * its result, or notes a failure in the row. A busy error, or no result
-     * at all, measures nothing and keeps the model, so does a test that Stop
-     * tests stopped. A failure shows {@code reason} (a string with the model
-     * type {@code type}; 0: none). Then the next test starts.
+     * its result, or notes a failure in the row. A busy error, the watchdog
+     * or unreadable test audio measures nothing and keeps the model and its
+     * result with the note "Test failed (...)"; a test that Stop tests
+     * stopped, or no result at all, keeps them with no note. A failure shows
+     * {@code reason} (a string with the model type {@code type}; 0: none). Then the next test starts.
      */
     private static void testDone(String path, String info, String error, int reason, String type) {
         if (running(path) == null) return;
@@ -736,7 +737,8 @@ final class ModelJobs {
             return;
         }
         boolean noError = error == null || error.isEmpty();
-        boolean failed = !noError && !ModelTest.isBusy(error);
+        int failNote = ModelTest.failNote(error);
+        boolean failed = !noError && failNote == 0;
         ModelInfo result = noError ? ModelInfo.parse(info) : null;
         if (result != null && refs != null) {
             result = result.scored(Recording.SCRIPT_ID, ModelTest.clipsPercent(refs, result.text));
@@ -749,7 +751,7 @@ final class ModelJobs {
                 errorReason = why;
                 fail(R.string.model_cant_load, 0);
             } else {
-                keepImport(result, 0);
+                keepImport(result, failNote);
             }
             startNext();
             return;
@@ -763,6 +765,9 @@ final class ModelJobs {
                 } else {
                     reasons.remove(model.getName());
                 }
+            } else if (failNote != 0) {
+                notes.put(model.getName(), failNote);
+                reasons.remove(model.getName());
             } else if (result != null) {
                 File file = ModelInfo.file(model);
                 ModelInfo.merge(ModelInfo.read(file), result).write(file);
@@ -791,7 +796,7 @@ final class ModelJobs {
         if (test.timedOut(now)) {
             Log.w(TAG, "No model test result in time: " + test.path);
             stop();
-            testDone(test.path, "", "", 0, "");
+            testDone(test.path, "", ModelTest.TIMEOUT, 0, "");
             return;
         }
         if (test.stopNow(now)) stop();

@@ -235,6 +235,10 @@
     <string name="model_reason_type">Nicht unterstützter Modelltyp: %1$s</string>
     <string name="model_reason_damaged">Datei ist beschädigt oder unvollständig</string>
     <string name="model_reason_memory">Nicht genug Speicher</string>
+    <string name="model_test_failed">Test fehlgeschlagen %1$s</string>
+    <string name="model_test_timeout">(Zeitüberschreitung)</string>
+    <string name="model_test_busy">(belegt)</string>
+    <string name="model_test_no_audio">(Testaudio unlesbar)</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Kein Sprachmodell installiert</string>
     <string name="btn_download_recommended">Empfohlenes Modell herunterladen (473 MB)</string>

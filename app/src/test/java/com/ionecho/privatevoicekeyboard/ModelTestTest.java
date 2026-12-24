@@ -290,6 +290,20 @@ public class ModelTestTest {
         assertFalse(ModelTest.isBusy("the model test failed unexpectedly"));
     }
 
+    @Test
+    public void failNoteOfATestThatMeasuredNothing() {
+        assertEquals(R.string.model_test_busy, ModelTest.failNote("a model test is already running"));
+        assertEquals(R.string.model_test_busy, ModelTest.failNote("the active model is in use"));
+        assertEquals(R.string.model_test_timeout, ModelTest.failNote(ModelTest.TIMEOUT));
+        assertEquals(R.string.model_test_no_audio, ModelTest.failNote(ModelTest.NO_AUDIO));
+        assertEquals(0, ModelTest.failNote(null));
+        assertEquals(0, ModelTest.failNote(""));
+        assertEquals(0, ModelTest.failNote("the model test failed unexpectedly"));
+        assertTrue(ModelTest.isFailNote(R.string.model_test_timeout));
+        assertFalse(ModelTest.isFailNote(R.string.model_cant_load));
+        assertFalse(ModelTest.isFailNote(0));
+    }
+
     /** Little-endian bytes of a GGUF field: an int is a u32, a long a u64, a String a GGUF string. */
     private static void put(ByteArrayOutputStream out, Object v) {
         if (v instanceof String) {
