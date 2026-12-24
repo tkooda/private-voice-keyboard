@@ -216,6 +216,8 @@
     <string name="model_memory_label">RAM:</string>
     <!-- The Speed line of a model row before its first test. -->
     <string name="model_not_tested">Not tested</string>
+    <!-- The Accuracy line of a model row with no measured accuracy. -->
+    <string name="model_accuracy_not_tested">Not tested yet</string>
     <string name="model_details">Details</string>
     <!-- The 5 rating steps, best to worst; the words are those of the website models page. -->
     <string-array name="rating_speed">

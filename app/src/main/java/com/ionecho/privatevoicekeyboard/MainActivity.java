@@ -605,7 +605,7 @@ public class MainActivity extends AppCompatActivity {
             showDetails(shown, file, info);
         });
         showDetails(row, file, info);
-        showInfo(row, info);
+        showInfo(row, file, info);
         showStatus(row);
         showOriginal(row, ModelJobs.original(fileName));
     }
@@ -753,20 +753,25 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * The info lines of a row: Type (Streaming in green, Batch in blue), then
-     * Speed, Accuracy and RAM of the test result {@code info} with their
-     * rating words; "Speed: Not tested" alone before the first test. A line
-     * without a value is hidden.
+     * Speed, Accuracy and RAM of the test result {@code info} of model
+     * {@code file} with their rating words. Before the first test, Speed and
+     * RAM show estimates ("~") and Accuracy "Not tested yet". A line without
+     * a value is hidden.
      */
-    private void showInfo(View row, ModelInfo info) {
+    private void showInfo(View row, File file, ModelInfo info) {
         TextView kind = row.findViewById(R.id.txt_model_kind);
         TextView speed = row.findViewById(R.id.txt_model_speed);
         TextView accuracy = row.findViewById(R.id.txt_model_accuracy);
         TextView ram = row.findViewById(R.id.txt_model_ram);
+        ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(this);
+        long totalMem = memory != null ? memory.totalMem : 0;
         if (info == null) {
             setInfo(kind, R.string.model_kind_label, null);
             setInfo(speed, R.string.model_speed_label, getString(R.string.model_not_tested));
-            setInfo(accuracy, R.string.model_accuracy_label, null);
-            setInfo(ram, R.string.model_memory_label, null);
+            showSpeedEstimate(row, file);
+            setInfo(accuracy, R.string.model_accuracy_label,
+                    getString(R.string.model_accuracy_not_tested));
+            showRamEstimate(ram, file, totalMem);
             return;
         }
         SpannableString type = new SpannableString(getString(info.streaming
@@ -782,23 +787,87 @@ public class MainActivity extends AppCompatActivity {
         double percent = !info.audio.isEmpty() ? info.accuracy
                 : info.audioMs == ModelTest.TEST_CLIP_MS
                         ? ModelTest.clipsPercent(references, info.text) : -1;
-        ActivityManager.MemoryInfo memory = ModelJobs.memoryInfo(this);
         int[] levels = ModelTest.lineLevels(info, ModelTest.words(ModelTest.references(info,
-                references, Arrays.asList(Recording.sentences(this)))), percent,
-                memory != null ? memory.totalMem : 0);
+                references, Arrays.asList(Recording.sentences(this)))), percent, totalMem);
         setInfo(speed, R.string.model_speed_label, levels[0] < 0 ? null
                 : colored(ModelTest.speedText(info, rating(R.array.rating_speed, levels[0]),
                         getString(R.string.model_speed_live),
                         getString(R.string.model_speed_wait),
                         getString(R.string.model_too_slow),
                         getString(R.string.model_too_slow_speed)), levels[0]));
-        setInfo(accuracy, R.string.model_accuracy_label, colored(ModelTest.accuracyText(info,
-                percent, rating(R.array.rating_accuracy, levels[1]),
-                getString(R.string.model_accuracy), getString(R.string.model_accuracy_na)),
-                levels[1]));
-        setInfo(ram, R.string.model_memory_label, info.memKb <= 0 ? null
-                : colored(ModelTest.ramText(info.memKb, rating(R.array.rating_memory, levels[2])),
-                        levels[2]));
+        String accuracyText = ModelTest.accuracyText(info, percent,
+                rating(R.array.rating_accuracy, levels[1]),
+                getString(R.string.model_accuracy), getString(R.string.model_accuracy_na));
+        // No accuracy measured (an earlier test clip, or none stored) is not tested yet.
+        setInfo(accuracy, R.string.model_accuracy_label, accuracyText == null && !info.stopped
+                ? getString(R.string.model_accuracy_not_tested) : colored(accuracyText, levels[1]));
+        if (info.memKb <= 0) {
+            showRamEstimate(ram, file, totalMem);
+        } else {
+            setInfo(ram, R.string.model_memory_label, colored(ModelTest.ramText(info.memKb,
+                    rating(R.array.rating_memory, levels[2])), levels[2]));
+        }
+    }
+
+    /** The RAM line with the estimate from the size of model {@code file} ({@link ModelTest#estimatedMemKb}). */
+    private void showRamEstimate(TextView ram, File file, long totalMem) {
+        long kb = ModelTest.estimatedMemKb(file.length());
+        int level = totalMem > 0 ? ModelTest.memoryLevel(kb, totalMem) : -1;
+        setInfo(ram, R.string.model_memory_label, colored(ModelTest.ramText(kb,
+                rating(R.array.rating_memory, level), true), level));
+    }
+
+    /**
+     * The speed estimates of untested models by file path and size: the
+     * speed in x speech (0: none) and 1 for a streaming model; null while
+     * the header is read.
+     */
+    private final Map<String, double[]> speedEstimates = new HashMap<>();
+
+    /**
+     * The Speed line of an untested model {@code file} with its estimate
+     * ({@link ModelTest#estimatedTimes}), from its header read off the main
+     * thread once; "Not tested" meanwhile and without an estimate.
+     */
+    private void showSpeedEstimate(View row, File file) {
+        String key = file.getPath() + " " + file.length();
+        if (speedEstimates.containsKey(key)) {
+            setSpeedEstimate(row, speedEstimates.get(key));
+            return;
+        }
+        speedEstimates.put(key, null);
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            GgufInfo header = GgufInfo.read(file);
+            double[] estimate = {0, 0};
+            if (header != null) {
+                String name = header.name + " " + header.variant + " " + file.getName();
+                boolean streaming = ModelTest.estimatedStreaming(header.architecture, name);
+                int score = SpeedScore.best(0, ModelStore.readConfig(app, SpeedScore.FILE),
+                        Build.FINGERPRINT);
+                estimate = new double[] {ModelTest.estimatedTimes(file.length(),
+                        header.architecture, streaming, name, score), streaming ? 1 : 0};
+            }
+            double[] result = estimate;
+            runOnUiThread(() -> {
+                speedEstimates.put(key, result);
+                if (file.equals(row.getTag()) && ModelInfo.read(ModelInfo.file(file)) == null) {
+                    setSpeedEstimate(row, result);
+                }
+            });
+        }, "model-estimate").start();
+    }
+
+    /** Shows a speed estimate of {@link #speedEstimates}; none (null or 0) leaves the line. */
+    private void setSpeedEstimate(View row, double[] estimate) {
+        if (estimate == null || estimate[0] <= 0) return;
+        boolean streaming = estimate[1] > 0;
+        int level = ModelTest.speedLevel(estimate[0], streaming);
+        setInfo(row.findViewById(R.id.txt_model_speed), R.string.model_speed_label,
+                colored(ModelTest.estimatedSpeedText(estimate[0], streaming,
+                        rating(R.array.rating_speed, level),
+                        getString(R.string.model_speed_live),
+                        getString(R.string.model_speed_wait)), level));
     }
 
     /** The colors of the rating steps of ModelTest, best to worst. */

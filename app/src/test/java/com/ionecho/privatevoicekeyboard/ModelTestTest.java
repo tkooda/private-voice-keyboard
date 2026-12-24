@@ -99,6 +99,62 @@ public class ModelTestTest {
         // GB with one decimal from 1000 MB.
         assertEquals("Large (1.2 GB)", ModelTest.ramText(1250000, "Large"));
         assertEquals("1.0 GB", ModelTest.ramText(1024000, null));
+        // An estimate has "~" before the size.
+        assertEquals("Small (~1.3 GB)", ModelTest.ramText(1411891, "Small", true));
+        assertEquals("~289 MB", ModelTest.ramText(295936, null, true));
+    }
+
+    @Test
+    public void estimatedMemKb() {
+        // 1.2 times the file size + 150 MB.
+        assertEquals(1411891, ModelTest.estimatedMemKb(1L << 30));
+        assertEquals(153600, ModelTest.estimatedMemKb(0));
+    }
+
+    @Test
+    public void estimatedStreaming() {
+        assertTrue(ModelTest.estimatedStreaming("moonshine_streaming", "Moonshine"));
+        assertTrue(ModelTest.estimatedStreaming("parakeet", "Nemotron ASR Streaming 0.6B"));
+        assertFalse(ModelTest.estimatedStreaming("parakeet", "Parakeet TDT 0.6B v3"));
+        assertFalse(ModelTest.estimatedStreaming("", null));
+    }
+
+    @Test
+    public void estimatedTimes() {
+        // parakeet-tdt-0.6b-v3 Q4_K_M, measured 7.2x on a device of score 27.
+        assertEquals(6.88, ModelTest.estimatedTimes(512000000, "parakeet", false, "", 0), 0.01);
+        assertEquals(6.88, ModelTest.estimatedTimes(512000000, "parakeet", false, "", 27), 0.01);
+        assertEquals(13.76, ModelTest.estimatedTimes(512000000, "parakeet", false, "", 54), 0.01);
+        // An autoregressive arch costs 4 times: whisper turbo Q8_0 at 1x.
+        assertEquals(1.0, ModelTest.estimatedTimes(880875000, "whisper", false, "", 0), 0.01);
+        // Live dictation: 0.6 of the offline speed, 0.17 for a "unified" model.
+        assertEquals(4.47, ModelTest.estimatedTimes(473000000, "parakeet", true, "x", 0), 0.01);
+        assertEquals(1.27, ModelTest.estimatedTimes(473000000, "parakeet", true, "Unified", 0),
+                0.01);
+        assertEquals(0, ModelTest.estimatedTimes(0, "parakeet", false, "", 0), 0);
+    }
+
+    @Test
+    public void speedLevelOfEstimate() {
+        assertEquals(0, ModelTest.speedLevel(6.0, true));
+        assertEquals(1, ModelTest.speedLevel(5.9, true));
+        assertEquals(1, ModelTest.speedLevel(3.0, true));
+        assertEquals(2, ModelTest.speedLevel(2.0, true));
+        assertEquals(3, ModelTest.speedLevel(1.3, true));
+        assertEquals(4, ModelTest.speedLevel(1.2, true));
+        assertEquals(0, ModelTest.speedLevel(30, false));
+        assertEquals(1, ModelTest.speedLevel(15, false));
+        assertEquals(2, ModelTest.speedLevel(10, false));
+        assertEquals(3, ModelTest.speedLevel(4, false));
+        assertEquals(4, ModelTest.speedLevel(3.9, false));
+    }
+
+    @Test
+    public void estimatedSpeedText() {
+        assertEquals("Medium (~2.3x speech)", ModelTest.estimatedSpeedText(2.3, true, "Medium",
+                "%1$s (%2$sx speech)", "%1$s (%2$sx, ~%3$ss wait / 30s)"));
+        assertEquals("Fast (~12x, ~2.5s wait / 30s)", ModelTest.estimatedSpeedText(12, false,
+                "Fast", "%1$s (%2$sx speech)", "%1$s (%2$sx, ~%3$ss wait / 30s)"));
     }
 
     @Test

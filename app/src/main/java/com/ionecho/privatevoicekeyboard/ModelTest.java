@@ -2,6 +2,7 @@ package com.ionecho.privatevoicekeyboard;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -225,9 +226,95 @@ final class ModelTest {
      * alone when {@code rating} is null.
      */
     static String ramText(long memKb, String rating) {
+        return ramText(memKb, rating, false);
+    }
+
+    /** {@link #ramText(long, String)}, the size after "~" when {@code estimate}: "Small (~1.1 GB)". */
+    static String ramText(long memKb, String rating, boolean estimate) {
         long mb = Math.round(memKb / 1024.0);
-        String size = mb < 1000 ? mb + " MB" : String.format("%.1f GB", mb / 1024.0);
+        String size = (estimate ? "~" : "")
+                + (mb < 1000 ? mb + " MB" : String.format("%.1f GB", mb / 1024.0));
         return rating != null ? rating + " (" + size + ")" : size;
+    }
+
+    /*
+     * The estimates of a model before its first measurement, from the model
+     * file alone, as the models page of the website makes them
+     * (site/js/fit.js memoryOf and xSpeech): RAM is 1.2 times the file size
+     * + 150 MB; the speed in x speech is
+     *   SPEED_C * score / (cost * archCost) * live factor
+     * with score the device speed score (CAL_SCORE when not measured), cost
+     * the file size in bytes * 8 / Q8_0_BITS (the weight count at Q8_0),
+     * archCost 1 for the NON_AR archs and AR_COST for any other, and the
+     * live factor STREAM_CACHE_AWARE for a streaming model (STREAM_BUFFERED
+     * when its name says "unified"), 1 for a batch model. fit.js explains
+     * the data behind the numbers.
+     */
+    private static final double SPEED_C = 1.2e8;
+    private static final int CAL_SCORE = 27;
+    private static final double Q8_0_BITS = 8.7;
+    private static final int AR_COST = 4;
+    private static final String[] NON_AR = {"parakeet", "sensevoice", "gigaam", "medasr",
+            "granite_speech5_ctc", "granite_speech_nar"};
+    private static final double STREAM_CACHE_AWARE = 0.6;
+    private static final double STREAM_BUFFERED = 0.17;
+    /** Architectures that stream; other models stream when their name says "streaming". */
+    private static final String[] STREAMING_ARCHS = {"moonshine_streaming", "voxtral_realtime"};
+
+    /** The estimated RAM in kB to run a model file of {@code fileSize} bytes. */
+    static long estimatedMemKb(long fileSize) {
+        return (fileSize + fileSize / 5 + 150 * ModelImport.MB) / 1024;
+    }
+
+    /**
+     * Whether a model of architecture {@code arch} streams: a STREAMING_ARCHS
+     * one, or one whose {@code name} (its name, variant and file name) says
+     * "streaming".
+     */
+    static boolean estimatedStreaming(String arch, String name) {
+        for (String a : STREAMING_ARCHS) {
+            if (a.equals(arch)) return true;
+        }
+        return name != null && name.toLowerCase(Locale.ROOT).contains("streaming");
+    }
+
+    /**
+     * The estimated speed in x speech of a model file of {@code fileSize}
+     * bytes of architecture {@code arch} on a device of speed score
+     * {@code score} (0: not measured), {@code name} as for
+     * {@link #estimatedStreaming}; 0 for an empty file.
+     */
+    static double estimatedTimes(long fileSize, String arch, boolean streaming, String name,
+            int score) {
+        if (fileSize <= 0) return 0;
+        boolean nonAr = false;
+        for (String a : NON_AR) {
+            if (a.equals(arch)) nonAr = true;
+        }
+        double cost = fileSize * 8 / Q8_0_BITS * (nonAr ? 1 : AR_COST);
+        double live = !streaming ? 1 : name != null
+                && name.toLowerCase(Locale.ROOT).contains("unified")
+                ? STREAM_BUFFERED : STREAM_CACHE_AWARE;
+        return SPEED_C * (score > 0 ? score : CAL_SCORE) / cost * live;
+    }
+
+    /** The step of the Speed line of an estimated speed {@code times}, as {@link #speedLevel(ModelInfo)}. */
+    static int speedLevel(double times, boolean streaming) {
+        double tenths = times * 10;
+        double medium = streaming ? STREAMING_MEDIUM : BATCH_MEDIUM;
+        double slow = streaming ? STREAMING_SLOW : BATCH_SLOW;
+        return tenths >= 3 * medium ? 0 : 2 * tenths >= 3 * medium ? 1
+                : tenths >= medium ? 2 : tenths >= slow ? 3 : 4;
+    }
+
+    /**
+     * The value of the Speed line of an estimated speed {@code times}, as
+     * {@link #speedText} with "~" before the number: "Medium (~2.3x speech)".
+     */
+    static String estimatedSpeedText(double times, boolean streaming, String rating, String live,
+            String wait) {
+        if (streaming) return String.format(live, rating, "~" + decimal(times));
+        return String.format(wait, rating, "~" + decimal(times), decimal(30 / times));
     }
 
     /** The step of the Accuracy line by ACCURACY_LIMITS. */

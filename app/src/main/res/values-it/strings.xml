@@ -206,6 +206,7 @@
     <string name="model_accuracy_label">Precisione:</string>
     <string name="model_memory_label">RAM:</string>
     <string name="model_not_tested">Non testato</string>
+    <string name="model_accuracy_not_tested">Non ancora testato</string>
     <string name="model_details">Dettagli</string>
     <string-array name="rating_speed">
         <item>Molto veloce</item>
