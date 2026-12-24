@@ -15,8 +15,8 @@ android {
         applicationId = "com.ionecho.privatevoicekeyboard"
         minSdk = 26
         targetSdk = 36
-        versionCode = 45
-        versionName = "0.0.45"
+        versionCode = 46
+        versionName = "0.0.46"
         ndk {
             abiFilters += targetAbis
         }

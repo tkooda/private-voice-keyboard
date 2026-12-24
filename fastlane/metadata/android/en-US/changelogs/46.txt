@@ -1,0 +1,2 @@
+- When dictation gives no text, a message says why: no speech heard, model heard nothing, removed text, or transcribing failed.
+- New "Transcribe while listening" (on): batch models type each part at a pause, so text appears as you talk and the wait at the end is short.
