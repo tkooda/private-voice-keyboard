@@ -1,0 +1,3 @@
+- Fix: the app crashed while listening (Transcribe while listening), after a key press, or when dictation gave no text.
+- Accuracy expects the written form: "20 percent" from a model now counts half.
+- Smaller (?) after Accuracy.
