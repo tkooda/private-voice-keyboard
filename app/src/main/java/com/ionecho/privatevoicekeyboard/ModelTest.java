@@ -72,9 +72,9 @@ final class ModelTest {
      * to the Very fast limit (1) of its type, plus SCORE_W_RAM * the memory
      * from SCORE_RAM_MB MB (0) to none (1).
      */
-    private static final double SCORE_W_ACC = 0.6;
-    private static final double SCORE_W_SPEED = 0.3;
-    private static final double SCORE_W_RAM = 0.1;
+    private static final double SCORE_W_ACC = 0.75;
+    private static final double SCORE_W_SPEED = 0.2;
+    private static final double SCORE_W_RAM = 0.05;
     private static final double SCORE_ACC_MIN = 90;
     private static final double SCORE_RAM_MB = 1500;
 

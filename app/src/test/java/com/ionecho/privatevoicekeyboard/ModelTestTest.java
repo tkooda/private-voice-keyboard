@@ -462,12 +462,12 @@ public class ModelTestTest {
 
     @Test
     public void scoreWeighsAccuracySpeedAndRam() {
-        assertEquals(0.9, ModelTest.score(100, 30, false, 0), 1e-9);
+        assertEquals(0.95, ModelTest.score(100, 30, false, 0), 1e-9);
         assertEquals(1.0, ModelTest.score(100, 6, true, 1), 1e-6);
         // 95%: half; batch 4x: Slow, 0; 750 MB: half.
-        assertEquals(0.6 * 0.5 + 0.1 * 0.5, ModelTest.score(95, 4, false, 750 * 1024), 1e-9);
+        assertEquals(0.75 * 0.5 + 0.05 * 0.5, ModelTest.score(95, 4, false, 750 * 1024), 1e-9);
         // sqrt of the range: half the log scale.
-        assertEquals(0.3 * 0.5, ModelTest.score(80, Math.sqrt(4 * 30), false, 2000 * 1024), 1e-9);
+        assertEquals(0.2 * 0.5, ModelTest.score(80, Math.sqrt(4 * 30), false, 2000 * 1024), 1e-9);
         assertEquals(0.0, ModelTest.score(-1, 0, false, 0), 1e-9);
     }
 

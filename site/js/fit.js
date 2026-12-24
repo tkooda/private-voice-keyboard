@@ -465,9 +465,9 @@ var Fit = (function () {
   // (0) to the Very fast limit (1) of its type, plus SCORE_W_RAM * the
   // memory from SCORE_RAM_MB MB (0) to none (1). Each part is clamped to 0..1;
   // an unknown value gives 0.
-  var SCORE_W_ACC = 0.6;
-  var SCORE_W_SPEED = 0.3;
-  var SCORE_W_RAM = 0.1;
+  var SCORE_W_ACC = 0.75;
+  var SCORE_W_SPEED = 0.2;
+  var SCORE_W_RAM = 0.05;
   var SCORE_ACC_MIN = 90;
   var SCORE_RAM_MB = 1500;
 

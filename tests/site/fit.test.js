@@ -74,15 +74,15 @@ const live = (name, acc, x, mb, o = {}) => {
   return { name, streaming, wer: 100 - acc, xSpeech: x, memBytes: mb * MIB, speedLevel: Fit.speedLevel(x, streaming), ramCls: 'small', published: true, est: false, ...o };
 };
 
-test('liveScore: 0.6 accuracy from 90%, 0.3 log speed from Slow to Very fast, 0.1 RAM under 1500 MB', () => {
+test('liveScore: 0.75 accuracy from 90%, 0.2 log speed from Slow to Very fast, 0.05 RAM under 1500 MB', () => {
   const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ~ ' + b);
-  near(Fit.liveScore(live('a', 99, 30, 0.001)), 0.6 * 0.9 + 0.3 + 0.1 * (1 - 0.001 / 1500));
-  near(Fit.liveScore(live('a', 95, 4, 750)), 0.6 * 0.5 + 0 + 0.1 * 0.5);
+  near(Fit.liveScore(live('a', 99, 30, 0.001)), 0.75 * 0.9 + 0.2 + 0.05 * (1 - 0.001 / 1500));
+  near(Fit.liveScore(live('a', 95, 4, 750)), 0.75 * 0.5 + 0 + 0.05 * 0.5);
   // The speed is on a log scale between the band ends of its type.
-  near(Fit.liveScore(live('a', 90, Math.sqrt(4 * 30), 1500)), 0.3 * 0.5);
-  near(Fit.liveScore(live('s', 90, Math.sqrt(1.3 * 6), 1500, { streaming: true })), 0.3 * 0.5);
+  near(Fit.liveScore(live('a', 90, Math.sqrt(4 * 30), 1500)), 0.2 * 0.5);
+  near(Fit.liveScore(live('s', 90, Math.sqrt(1.3 * 6), 1500, { streaming: true })), 0.2 * 0.5);
   // Clamped to 0..1; unknown values give 0.
-  near(Fit.liveScore(live('a', 80, 100, 3000)), 0.3);
+  near(Fit.liveScore(live('a', 80, 100, 3000)), 0.2);
   near(Fit.liveScore({ wer: 0, xSpeech: 0, memBytes: 0 }), 0);
 });
 
