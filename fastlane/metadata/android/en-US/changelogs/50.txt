@@ -1,4 +1,4 @@
 - Accuracy credits follow a hand-checked list for the test texts.
-- The recording script shows "20%" and "72°" as a keyboard should type them.
+- The recording script shows "20%" and the degree sign as a keyboard should type them.
 - The test countdown shows "-12s", then "+12s" past the estimate.
 - A test counts as interrupted below 75% of its expected CPU time.
