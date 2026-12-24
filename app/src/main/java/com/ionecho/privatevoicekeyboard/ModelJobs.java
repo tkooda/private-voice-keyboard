@@ -26,9 +26,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -82,9 +85,19 @@ final class ModelJobs {
     /** The language of {@link #references}, set before them. */
     private static volatile String language = Languages.ENGLISH;
     /** The test audio of the running test ({@link Recording#fingerprint}); "" for the test clip. */
-    private static String audio = "";
+    private static volatile String audio = "";
+    /** The fingerprints of the recorded sentences now, each alone; empty for the test clip. */
+    private static volatile List<String> audios = new ArrayList<>();
+    /** The fingerprints, lengths and reference texts of the sentences the running test runs. */
+    private static volatile List<String> ranAudios = new ArrayList<>();
+    private static volatile List<Long> ranAudioMs = new ArrayList<>();
+    private static volatile List<String> ranReferences = new ArrayList<>();
+    /** The fingerprint of the sentences the running test runs. */
+    private static volatile String ranAudio = "";
+    /** The model paths whose next test runs all sentences: Re-test and Re-test all. */
+    private static final Set<String> fresh = new HashSet<>();
     /** Whether something slowed the run of the running test ({@link #slowedNow}). */
-    private static boolean disturbed;
+    private static volatile boolean disturbed;
     /** The process CPU time in ms at the first progress of the running test; -1 before it. */
     private static volatile long runCpuMs = -1;
     /** The red note of a model row by model file name: a test that could not run or failed. */
@@ -580,8 +593,8 @@ final class ModelJobs {
             } else if (!enoughMemory(app, model)) {
                 queue.end();
                 notes.put(model.getName(), R.string.model_test_no_memory);
-            } else {
-                startTest(model);
+            } else if (!startTest(model)) {
+                queue.end();
             }
         }
         // After the last test only: the tests of a queue load their own models.
@@ -651,6 +664,7 @@ final class ModelJobs {
 
     /** Re-test of an imported model: its test waits for its turn, unless it waits or runs. */
     static void retest(File model) {
+        fresh.add(model.getPath());
         if (!queue.add(model.getPath())) return;
         notes.remove(model.getName());
         reasons.remove(model.getName());
@@ -662,7 +676,11 @@ final class ModelJobs {
      * turn, in the order of the cards ({@link MainActivity#cardOrder}).
      */
     static void retestAll(Context ctx) {
-        retest(ctx, MainActivity.cardOrder(ctx));
+        List<String> fileNames = MainActivity.cardOrder(ctx);
+        for (String fileName : fileNames) {
+            fresh.add(new File(ModelStore.modelsDir(ctx), fileName).getPath());
+        }
+        retest(ctx, fileNames);
     }
 
     /** Test missing: {@link #retestAll} of the models of {@link #missing} only. */
@@ -705,6 +723,7 @@ final class ModelJobs {
         if (phase == COPYING) untested = true;
         for (Pick pick : picks) pick.untested = true;
         copiedImports.clear();
+        fresh.clear();
         queue.stop();
         if (test != null) stop();
         startNext();
@@ -716,6 +735,7 @@ final class ModelJobs {
      */
     static void skip(String path) {
         copiedImports.remove(new File(path).getName());
+        fresh.remove(path);
         if (queue.skip(path) && test != null) stop();
         startNext();
     }
@@ -746,30 +766,69 @@ final class ModelJobs {
 
     /**
      * Starts the test of a model with the test audio: the recorded sentences
-     * when "My recording" is selected and has any, else the test clip.
+     * when "My recording" is selected and has any, else the test clip. Of
+     * the recorded sentences it runs those without a clean part
+     * ({@link ModelInfo#pending}), all after a Re-test; with a clean part for
+     * each it keeps their sum and runs none: false then.
      */
-    private static void startTest(File model) {
+    private static boolean startTest(File model) {
         List<Recording.Clip> clips = Recording.selected(app)
                 ? Recording.clips(app) : new ArrayList<>();
         String script = Recording.scriptId(app);
         List<File> files = null;
         long audioMs = ModelTest.TEST_CLIP_MS;
+        boolean full = fresh.remove(model.getPath());
+        ModelInfo info = ModelInfo.read(ModelInfo.file(model));
+        String all = Recording.fingerprint(script, clips);
         language = Recording.language(script);
         references = null;
+        List<String> each = new ArrayList<>();
+        List<Recording.Clip> ran = new ArrayList<>();
         if (!clips.isEmpty()) {
-            files = new ArrayList<>();
-            references = new ArrayList<>();
+            List<String> refs = new ArrayList<>();
             for (Recording.Clip clip : clips) {
-                files.add(clip.file);
-                references.add(clip.reference);
+                each.add(Recording.fingerprint(script, Collections.singletonList(clip)));
+                refs.add(clip.reference);
             }
-            audioMs = Recording.audioMs(clips);
+            List<Integer> pending = ModelInfo.pending(info, each);
+            if (!full && pending.isEmpty() && !(info != null && info.audio.equals(all))) {
+                // A clean part for each sentence: their sum is the result.
+                ModelInfo sum = ModelInfo.combine(info, null, each, all, all);
+                if (sum != null) {
+                    sum = sum.scored(all, ModelTest.clipsPercent(language, refs, sum.text));
+                    sum.write(ModelInfo.file(model));
+                    keepResult(model, sum);
+                    return false;
+                }
+            }
+            if (full || pending.isEmpty()) {
+                ran.addAll(clips);
+            } else {
+                for (int i : pending) ran.add(clips.get(i));
+            }
+            files = new ArrayList<>();
+            List<String> runAudios = new ArrayList<>();
+            List<Long> runMs = new ArrayList<>();
+            List<String> runRefs = new ArrayList<>();
+            for (Recording.Clip clip : ran) {
+                files.add(clip.file);
+                runAudios.add(each.get(clips.indexOf(clip)));
+                runMs.add(Recording.audioMs(Collections.singletonList(clip)));
+                runRefs.add(clip.reference);
+            }
+            references = refs;
+            ranAudios = runAudios;
+            ranAudioMs = runMs;
+            ranReferences = runRefs;
+            // The countdown and the watchdog count the audio that runs.
+            audioMs = Recording.audioMs(ran);
         }
-        audio = Recording.fingerprint(script, clips);
+        audios = each;
+        audio = all;
+        ranAudio = Recording.fingerprint(script, ran);
         disturbed = false;
         runCpuMs = -1;
         // The countdown expects the measured speed, else the estimate of the card.
-        ModelInfo info = ModelInfo.read(ModelInfo.file(model));
         double times = info != null ? info.times() : 0;
         if (!(times > 0) && screen != null) times = screen.speedEstimate(model);
         test = new ModelTest.Run(model.getPath(), SystemClock.elapsedRealtime(), audioMs, times);
@@ -777,6 +836,7 @@ final class ModelJobs {
         unloaded = true;
         MAIN.postDelayed(TICK, TICK_MS);
         tester.start(app, ++testId, model.getPath(), files);
+        return true;
     }
 
     /** onModelTestProgress of the native test, on its thread. */
@@ -803,17 +863,31 @@ final class ModelJobs {
         GgufInfo header = failed ? GgufInfo.read(model) : null;
         int reason = failed ? ModelTest.loadReason(error, header, model.length()) : 0;
         String type = header != null ? ModelTest.modelType(header) : "";
-        // The accuracy of My recording, scored here too: scoring is slow. The
-        // references were set before this test started; a result of another
-        // test is dropped by testDone.
+        // The result of My recording, its parts and accuracy, here too: scoring is
+        // slow. The state of the test was set before it started; a result of
+        // another test is dropped by testDone.
         List<String> refs = references;
         String lang = language;
         ModelInfo parsed = refs != null && (error == null || error.isEmpty())
                 ? ModelInfo.parse(info) : null;
-        double percent = parsed != null ? ModelTest.clipsPercent(lang, refs, parsed.text) : -1;
         long cpuStart = runCpuMs;
         long cpuMs = cpuStart >= 0 ? Process.getElapsedCpuTime() - cpuStart : -1;
-        MAIN.post(() -> testDone(path, info, error, reason, type, percent, cpuMs));
+        ModelInfo combined = null;
+        if (parsed != null) {
+            // Each sentence of this run keeps the RAM and slowdown of this run.
+            ModelInfo run = parsed.testedAt(System.currentTimeMillis());
+            if (disturbed || ModelTest.cpuStarved(cpuMs, run.runMs, run.threads)) {
+                run = run.disturbed();
+            }
+            String all = audio;
+            combined = ModelInfo.combine(ModelInfo.read(ModelInfo.file(model)),
+                    run.split(ranAudios, ranAudioMs), audios, all, ranAudio);
+            List<String> scoredRefs = combined.audio.equals(all) ? refs : ranReferences;
+            combined = combined.scored(combined.audio,
+                    ModelTest.clipsPercent(lang, scoredRefs, combined.text));
+        }
+        ModelInfo result = combined;
+        MAIN.post(() -> testDone(path, info, error, reason, type, result, cpuMs));
     }
 
     /**
@@ -823,10 +897,12 @@ final class ModelJobs {
      * the watchdog (noted in tick) or unreadable test audio measures nothing and keeps the model and its
      * result with the note "Test failed (...)"; a test that Stop tests
      * stopped, or no result at all, keeps them with no note. A failure shows
-     * {@code reason} (a string with the model type {@code type}; 0: none). Then the next test starts.
+     * {@code reason} (a string with the model type {@code type}; 0: none).
+     * {@code combined}: the result of My recording (onTestResult), else null.
+     * Then the next test starts.
      */
     private static void testDone(String path, String info, String error, int reason, String type,
-            double percent, long cpuMs) {
+            ModelInfo combined, long cpuMs) {
         if (running(path) == null) return;
         if (ModelTest.TEST_RUNNING.equals(error)) {
             // The test before still ends natively: this one waits first and runs then.
@@ -836,8 +912,6 @@ final class ModelJobs {
             return;
         }
         String why = reason != 0 ? app.getString(reason, type) : null;
-        List<String> refs = references;
-        String tested = audio;
         boolean slowed = disturbed;
         if (endTest()) {
             startNext();
@@ -848,9 +922,6 @@ final class ModelJobs {
         boolean failed = !noError && failNote == 0;
         ModelInfo result = noError ? ModelInfo.parse(info) : null;
         if (result != null) result = result.testedAt(System.currentTimeMillis());
-        if (result != null && refs != null) {
-            result = result.scored(tested, percent);
-        }
         // Something slowed the run, or it got too little CPU: its speed shows with "~".
         if (result != null
                 && (slowed || ModelTest.cpuStarved(cpuMs, result.runMs, result.threads))) {
@@ -871,7 +942,8 @@ final class ModelJobs {
                 reasons.remove(model.getName());
             } else if (result != null) {
                 File file = ModelInfo.file(model);
-                ModelInfo merged = ModelInfo.merge(ModelInfo.read(file), result);
+                ModelInfo merged = combined != null ? combined
+                        : ModelInfo.merge(ModelInfo.read(file), result);
                 merged.write(file);
                 keepResult(model, merged);
             }
