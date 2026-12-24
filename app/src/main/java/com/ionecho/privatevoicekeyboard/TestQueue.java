@@ -43,6 +43,17 @@ final class TestQueue {
         stopped = running != null;
     }
 
+    /**
+     * Drops the test of one model: it waits no more, or it runs and is
+     * stopped (its result is dropped); true in that case.
+     */
+    boolean skip(String path) {
+        waiting.remove(path);
+        if (!path.equals(running())) return false;
+        stopped = true;
+        return true;
+    }
+
     /** The running test that is not stopped, or null. */
     String running() {
         return stopped ? null : running;

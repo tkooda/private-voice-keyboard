@@ -243,8 +243,9 @@ final class ModelJobs {
         return reasons.get(fileName);
     }
 
-    /** A deleted model loses its notes. */
+    /** A deleted model loses its notes, and its test stops or waits no more. */
     static void modelDeleted(String fileName) {
+        skip(new File(ModelStore.modelsDir(app), fileName).getPath());
         notes.remove(fileName);
         reasons.remove(fileName);
         if (originals.remove(fileName) != null) saveOriginals();
@@ -648,6 +649,15 @@ final class ModelJobs {
         for (Pick pick : picks) pick.untested = true;
         queue.stop();
         if (test != null) stop();
+        startNext();
+    }
+
+    /**
+     * Drops the test of the model file at {@code path}: it waits no more,
+     * or it stops as by Stop tests and its result goes; the next test starts.
+     */
+    static void skip(String path) {
+        if (queue.skip(path) && test != null) stop();
         startNext();
     }
 

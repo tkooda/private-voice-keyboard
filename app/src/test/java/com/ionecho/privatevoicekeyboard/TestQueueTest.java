@@ -69,4 +69,40 @@ public class TestQueueTest {
         assertNull(q.start());
         assertFalse(q.end());
     }
+
+    @Test
+    public void skipStopsOnlyTheRunningTest() {
+        TestQueue q = new TestQueue();
+        q.add("a");
+        q.add("b");
+        q.add("c");
+        q.start();
+        assertTrue(q.skip("a"));
+        assertNull(q.running());
+        assertTrue(q.waits("b"));
+        assertTrue(q.waits("c"));
+        // The stopped test ends with no result, then the next one starts.
+        assertNull(q.start());
+        assertTrue(q.end());
+        assertEquals("b", q.start());
+        assertFalse(q.end());
+        assertEquals("c", q.start());
+    }
+
+    @Test
+    public void skipDropsAWaitingTest() {
+        TestQueue q = new TestQueue();
+        q.add("a");
+        q.add("b");
+        q.add("c");
+        q.start();
+        assertFalse(q.skip("b"));
+        assertFalse(q.waits("b"));
+        assertEquals("a", q.running());
+        assertFalse(q.end());
+        assertEquals("c", q.start());
+        // A model with no test changes nothing.
+        assertFalse(q.skip("x"));
+        assertEquals("c", q.running());
+    }
 }
