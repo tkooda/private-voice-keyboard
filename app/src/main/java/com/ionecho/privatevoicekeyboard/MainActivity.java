@@ -102,6 +102,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean naming;
     /** The model file names in card order; null: sorted at the next list. */
     private List<String> order;
+    /** The card order the list last showed, or null: Re-test all models follows it. */
+    private static List<String> shownOrder;
     /** Whether the file picker of Import shows: its return keeps the card order. */
     private boolean picking;
     /** Whether Settings shows: its return sorts the cards even while tests run. */
@@ -510,7 +512,7 @@ public class MainActivity extends AppCompatActivity {
         String active = ModelStore.ensureValidSelection(this);
         List<String> imported = ModelStore.importedModels(this);
         if (order == null) {
-            order = sorted(imported);
+            order = sorted(this, imported);
         } else if (!new HashSet<>(order).equals(new HashSet<>(imported))) {
             List<ModelTest.Rank> ranks = new ArrayList<>();
             for (String fileName : imported) {
@@ -520,6 +522,7 @@ public class MainActivity extends AppCompatActivity {
             order = ModelTest.keepOrder(order, ranks);
         }
         List<String> names = order;
+        shownOrder = order;
         boolean importRow = ModelJobs.phase() != ModelJobs.NONE;
         findViewById(R.id.text_no_models).setVisibility(
                 names.isEmpty() && !importRow ? View.VISIBLE : View.GONE);
@@ -544,12 +547,32 @@ public class MainActivity extends AppCompatActivity {
         for (ModelJobs.Pick pick : ModelJobs.waitingImports()) addQueuedImportRow(pick);
     }
 
+    /**
+     * The imported models in the order of the cards: as the list last showed
+     * them, then any others as the list sorts them ({@link #sorted}).
+     */
+    static List<String> cardOrder(Context ctx) {
+        List<String> imported = ModelStore.importedModels(ctx);
+        List<String> out = new ArrayList<>();
+        if (shownOrder != null) {
+            for (String name : shownOrder) {
+                if (imported.contains(name)) out.add(name);
+            }
+        }
+        if (out.size() < imported.size()) {
+            for (String name : sorted(ctx, imported)) {
+                if (!out.contains(name)) out.add(name);
+            }
+        }
+        return out;
+    }
+
     /** Model file names in card order ({@link ModelTest#CARD_ORDER}) by their test results. */
-    private List<String> sorted(List<String> fileNames) {
-        List<String> references = clipReferences();
+    private static List<String> sorted(Context ctx, List<String> fileNames) {
+        List<String> references = clipReferences(ctx);
         List<ModelTest.Rank> ranks = new ArrayList<>();
         for (String fileName : fileNames) {
-            File file = new File(ModelStore.modelsDir(this), fileName);
+            File file = new File(ModelStore.modelsDir(ctx), fileName);
             ModelInfo info = ModelInfo.read(ModelInfo.file(file));
             double percent = info != null ? accuracyPercent(info, references) : -1;
             double score = Double.NaN;
@@ -857,7 +880,7 @@ public class MainActivity extends AppCompatActivity {
                 0, type.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         setInfo(kind, R.string.model_kind_label, type);
 
-        List<String> references = clipReferences();
+        List<String> references = clipReferences(this);
         double percent = accuracyPercent(info, references);
         int[] levels = ModelTest.lineLevels(info, ModelTest.words(ModelTest.references(info,
                 references, Arrays.asList(Recording.sentences(this)))), percent, totalMem);
@@ -990,11 +1013,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** The reference texts of the clips of the test clip; none when they can't be read. */
-    private List<String> clipReferences() {
+    private static List<String> clipReferences(Context ctx) {
         if (clipTexts == null) {
             List<String> texts = new ArrayList<>();
             try (BufferedReader in = new BufferedReader(new InputStreamReader(
-                    getAssets().open(TEST_CLIP_TEXT), StandardCharsets.UTF_8))) {
+                    ctx.getAssets().open(TEST_CLIP_TEXT), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = in.readLine()) != null) {
                     if (!line.trim().isEmpty()) texts.add(line.trim());

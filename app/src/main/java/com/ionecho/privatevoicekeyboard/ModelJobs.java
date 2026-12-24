@@ -625,9 +625,12 @@ final class ModelJobs {
         startNext();
     }
 
-    /** Re-test all models: the test of each imported model waits for its turn. */
+    /**
+     * Re-test all models: the test of each imported model waits for its
+     * turn, in the order of the cards ({@link MainActivity#cardOrder}).
+     */
     static void retestAll(Context ctx) {
-        for (String fileName : ModelStore.importedModels(ctx)) {
+        for (String fileName : MainActivity.cardOrder(ctx)) {
             if (!queue.add(new File(ModelStore.modelsDir(ctx), fileName).getPath())) continue;
             notes.remove(fileName);
             reasons.remove(fileName);
