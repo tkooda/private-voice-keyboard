@@ -1,0 +1,1 @@
+- Test results are kept by the model file's fingerprint, also after you delete the model. Importing the same file again shows its result at once and skips the test, unless the test audio changed.
