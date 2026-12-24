@@ -71,6 +71,16 @@
     <string name="recording_none">Pas encore enregistré</string>
     <string name="recording_edit">Modifier...</string>
     <string name="setting_retest_all">Retester tous les modèles</string>
+    <string name="recording_check">Vérifiez votre enregistrement</string>
+    <string name="recording_sentence">Phrase %1$d sur %2$d</string>
+    <string name="recording_stop_hint">Enregistrement... touchez pour arrêter</string>
+    <string name="recording_play">Lire</string>
+    <string name="recording_rerecord">Réenregistrer</string>
+    <string name="recording_previous">Précédent</string>
+    <string name="recording_next">Suivant</string>
+    <string name="recording_play_all">Tout lire</string>
+    <string name="recording_pause">Pause</string>
+    <string name="recording_saved">Enregistrement sauvegardé</string>
     <string name="setting_first_letter">Majuscule de la première lettre</string>
     <string name="setting_first_letter_desc">À chaque dictée</string>
     <string name="first_letter_unchanged">Inchangé</string>

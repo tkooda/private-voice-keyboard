@@ -71,6 +71,16 @@
     <string name="recording_none">Aún sin grabar</string>
     <string name="recording_edit">Editar...</string>
     <string name="setting_retest_all">Probar todos de nuevo</string>
+    <string name="recording_check">Revisa tu grabación</string>
+    <string name="recording_sentence">Frase %1$d de %2$d</string>
+    <string name="recording_stop_hint">Grabando... toca para parar</string>
+    <string name="recording_play">Reproducir</string>
+    <string name="recording_rerecord">Volver a grabar</string>
+    <string name="recording_previous">Anterior</string>
+    <string name="recording_next">Siguiente</string>
+    <string name="recording_play_all">Reproducir todo</string>
+    <string name="recording_pause">Pausa</string>
+    <string name="recording_saved">Grabación guardada</string>
     <string name="setting_first_letter">Mayúscula de la primera letra</string>
     <string name="setting_first_letter_desc">En cada dictado</string>
     <string name="first_letter_unchanged">Sin cambios</string>

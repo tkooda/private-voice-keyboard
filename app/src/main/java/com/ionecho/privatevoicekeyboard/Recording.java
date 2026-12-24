@@ -77,6 +77,46 @@ final class Recording {
         for (int i = 0; i < n; i++) delete(ctx, i);
     }
 
+    /** Which sentences have audio. */
+    static boolean[] recorded(Context ctx) {
+        boolean[] has = new boolean[sentences(ctx).length];
+        for (int i = 0; i < has.length; i++) has[i] = has(ctx, i);
+        return has;
+    }
+
+    /** The first sentence without audio, or -1 when all have audio. */
+    static int firstMissing(boolean[] has) {
+        return nextMissing(has, -1);
+    }
+
+    /**
+     * The sentence the recorder goes to after sentence {@code i}: the next
+     * one without audio, from the start again after the last; -1 when all
+     * have audio (the review).
+     */
+    static int nextMissing(boolean[] has, int i) {
+        for (int k = 1; k <= has.length; k++) {
+            int j = (i + k + has.length) % has.length;
+            if (!has[j]) return j;
+        }
+        return -1;
+    }
+
+    /**
+     * The level of {@code len} bytes of 16-bit little-endian PCM on the scale
+     * of the engine level (rms * 6, at most 1), for {@link MicLevelView}.
+     */
+    static float level(byte[] pcm, int len) {
+        int n = len / 2;
+        if (n == 0) return 0f;
+        double sum = 0;
+        for (int i = 0; i < n; i++) {
+            float s = (short) ((pcm[2 * i] & 0xff) | (pcm[2 * i + 1] << 8)) / 32768f;
+            sum += s * s;
+        }
+        return (float) Math.min(1.0, Math.sqrt(sum / n) * 6);
+    }
+
     /** The recorded sentences in order, each a {reference text, file}. */
     static List<Clip> clips(Context ctx) {
         String[] script = sentences(ctx);

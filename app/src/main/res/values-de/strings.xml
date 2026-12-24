@@ -71,6 +71,16 @@
     <string name="recording_none">Noch nicht aufgenommen</string>
     <string name="recording_edit">Bearbeiten...</string>
     <string name="setting_retest_all">Alle Modelle neu testen</string>
+    <string name="recording_check">Aufnahme prüfen</string>
+    <string name="recording_sentence">Satz %1$d von %2$d</string>
+    <string name="recording_stop_hint">Aufnahme... zum Beenden tippen</string>
+    <string name="recording_play">Abspielen</string>
+    <string name="recording_rerecord">Neu aufnehmen</string>
+    <string name="recording_previous">Zurück</string>
+    <string name="recording_next">Weiter</string>
+    <string name="recording_play_all">Alle abspielen</string>
+    <string name="recording_pause">Pause</string>
+    <string name="recording_saved">Aufnahme gespeichert</string>
     <string name="setting_first_letter">Großschreibung des ersten Buchstabens</string>
     <string name="setting_first_letter_desc">Bei jedem Diktat</string>
     <string name="first_letter_unchanged">Unverändert</string>

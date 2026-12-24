@@ -81,4 +81,36 @@ public class RecordingTest {
             f.delete();
         }
     }
+
+    @Test
+    public void nextMissingWrapsAndEndsAtReview() {
+        boolean[] none = new boolean[9];
+        assertEquals(0, Recording.firstMissing(none));
+        assertEquals(1, Recording.nextMissing(none, 0));
+        boolean[] some = {true, true, true, false, true, false, true, true, true};
+        assertEquals(3, Recording.firstMissing(some));
+        // Re-recorded sentence 2: on to the next missing one.
+        assertEquals(3, Recording.nextMissing(some, 1));
+        assertEquals(5, Recording.nextMissing(some, 3));
+        // After the last sentence: from the start again.
+        assertEquals(3, Recording.nextMissing(some, 8));
+        boolean[] all = new boolean[9];
+        Arrays.fill(all, true);
+        assertEquals(-1, Recording.firstMissing(all));
+        assertEquals(-1, Recording.nextMissing(all, 4));
+    }
+
+    @Test
+    public void levelOfPcm() {
+        assertEquals(0f, Recording.level(new byte[0], 0), 0f);
+        assertEquals(0f, Recording.level(new byte[100], 100), 0f);
+        // Full scale clamps to 1; 1/12 of full scale (rms 1/12) gives 0.5.
+        byte[] loud = {0, (byte) 0x80, (byte) 0xff, 0x7f};
+        assertEquals(1f, Recording.level(loud, 4), 0f);
+        short q = (short) Math.round(32768 / 12.0);
+        byte[] half = {(byte) q, (byte) (q >> 8), (byte) -q, (byte) (-q >> 8)};
+        assertEquals(0.5f, Recording.level(half, 4), 0.001f);
+        // Only len bytes count.
+        assertEquals(0f, Recording.level(loud, 1), 0f);
+    }
 }

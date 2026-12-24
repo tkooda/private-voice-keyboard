@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Play and Re-record of one recorded sentence, in the recorder and under
+     the selected sentence of the review. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_play"
+        style="@style/Widget.Material3.Button.TextButton.Icon"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/recording_play"
+        app:icon="@drawable/ic_play"/>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_rerecord"
+        style="@style/Widget.Material3.Button.TextButton.Icon"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:text="@string/recording_rerecord"
+        app:icon="@drawable/ic_record_dot"
+        app:iconTint="@color/record_red"/>
+</LinearLayout>

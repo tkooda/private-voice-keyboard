@@ -71,6 +71,16 @@
     <string name="recording_none">Non ancora registrata</string>
     <string name="recording_edit">Modifica...</string>
     <string name="setting_retest_all">Ripeti test di tutti i modelli</string>
+    <string name="recording_check">Controlla la registrazione</string>
+    <string name="recording_sentence">Frase %1$d di %2$d</string>
+    <string name="recording_stop_hint">Registrazione... tocca per fermare</string>
+    <string name="recording_play">Riproduci</string>
+    <string name="recording_rerecord">Registra di nuovo</string>
+    <string name="recording_previous">Indietro</string>
+    <string name="recording_next">Avanti</string>
+    <string name="recording_play_all">Riproduci tutto</string>
+    <string name="recording_pause">Pausa</string>
+    <string name="recording_saved">Registrazione salvata</string>
     <string name="setting_first_letter">Maiuscola della prima lettera</string>
     <string name="setting_first_letter_desc">Per ogni dettatura</string>
     <string name="first_letter_unchanged">Invariato</string>

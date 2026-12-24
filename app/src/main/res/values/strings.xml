@@ -79,6 +79,16 @@
     <string name="recording_none">Not recorded yet</string>
     <string name="recording_edit">Edit...</string>
     <string name="setting_retest_all">Re-test all models</string>
+    <string name="recording_check">Check your recording</string>
+    <string name="recording_sentence">Sentence %1$d of %2$d</string>
+    <string name="recording_stop_hint">Recording... tap to stop</string>
+    <string name="recording_play">Play</string>
+    <string name="recording_rerecord">Re-record</string>
+    <string name="recording_previous">Previous</string>
+    <string name="recording_next">Next</string>
+    <string name="recording_play_all">Play all</string>
+    <string name="recording_pause">Pause</string>
+    <string name="recording_saved">Recording saved</string>
 
     <string name="setting_first_letter">First letter capitalization</string>
     <string name="setting_first_letter_desc">Of each dictation</string>
