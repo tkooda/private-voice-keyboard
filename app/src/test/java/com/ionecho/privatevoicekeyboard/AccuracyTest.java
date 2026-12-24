@@ -549,4 +549,11 @@ public class AccuracyTest {
         assertTrue(Accuracy.cost("en", "$1", "one dollars") > 0.5);
         assertTrue(Accuracy.cost("en", "$2", "two dollar") > 0.5);
     }
+
+    @Test
+    public void moneyWithNoDigitBeforeTheDotIsScored() {
+        // Threw NumberFormatException on Integer.parseInt("").
+        double percent = Accuracy.percent("en", "fifty cents", "$,.50");
+        assertTrue(percent >= 0 && percent <= 100);
+    }
 }

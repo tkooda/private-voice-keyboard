@@ -78,7 +78,7 @@ final class Accuracy {
     }
 
     private static final Pattern AM_PM = Pattern.compile("(\\d[\\d:.]*)([ap]m)");
-    private static final Pattern MONEY = Pattern.compile("\\$([\\d,]+)(?:\\.(\\d\\d))?");
+    private static final Pattern MONEY = Pattern.compile("\\$(\\d[\\d,]*)(?:\\.(\\d\\d))?");
     private static final Pattern PERCENT = Pattern.compile("([\\d.,]+)%");
     private static final Pattern DEGREES = Pattern.compile("([\\d.,]+)\u00b0");
     private static final Pattern ORDINAL = Pattern.compile("(\\d+)(?:st|nd|rd|th)");
