@@ -1,0 +1,4 @@
+- A test counts down from its expected time, then counts up the overrun ("+12s").
+- Skip moves on to the next test sooner.
+- Untested models show their Type.
+- Fix: Re-test was cut off on some cards.
