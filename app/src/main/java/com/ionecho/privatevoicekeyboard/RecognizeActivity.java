@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.RecognizerIntent;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
@@ -66,8 +67,13 @@ public class RecognizeActivity extends AppCompatActivity {
     private boolean donePending = false;
     // Sent, or left without sending: late callbacks change nothing.
     private boolean closed = false;
-    /** A toast said why the last recording gave no text (onNoText). */
-    private boolean noTextShown = false;
+    /** Why the last recording gave no text (onNoText), shown as the status for a while. */
+    private int noText = 0;
+    private final Runnable clearNoText = () -> {
+        boolean shown = noText != 0 && TextUtils.equals(status.getText(), getString(noText));
+        noText = 0;
+        if (shown) showState();
+    };
     private boolean nativeStarted = false;
     private MicLevelView micLevel;
     // The text so far, edited by the dictation code through its own connection.
@@ -163,7 +169,8 @@ public class RecognizeActivity extends AppCompatActivity {
             nativeStarted = true;
         }
         isRecording = true;
-        noTextShown = false;
+        noText = 0;
+        status.removeCallbacks(clearNoText);
         showState();
         if (isPauseAudioEnabled()) {
             audioPauser.request(this);
@@ -222,7 +229,7 @@ public class RecognizeActivity extends AppCompatActivity {
         if (text.isEmpty()) {
             // Nothing was recognized (e.g. auto-stop after silence only).
             // Say so: otherwise the panel just vanishes as if it broke.
-            if (!noTextShown) Toast.makeText(getApplicationContext(), R.string.voice_no_speech,
+            Toast.makeText(getApplicationContext(), noText != 0 ? noText : R.string.voice_no_speech,
                     Toast.LENGTH_SHORT).show();
             setResult(Activity.RESULT_CANCELED);
             finish();
@@ -268,7 +275,8 @@ public class RecognizeActivity extends AppCompatActivity {
             hint.setText(null);
             tint(Dictation.MIC_LISTENING);
         } else {
-            status.setText(busy ? R.string.voice_processing : R.string.ime_tap_to_record);
+            status.setText(busy ? R.string.voice_processing
+                    : noText != 0 ? noText : R.string.ime_tap_to_record);
             hint.setText(R.string.ime_tap_to_record);
             tint(busy ? Dictation.MIC_BUSY : Dictation.MIC_IDLE);
             micLevel.setLevel(0f);
@@ -384,8 +392,9 @@ public class RecognizeActivity extends AppCompatActivity {
     public void onNoText(int reason) {
         runOnUiThread(() -> {
             if (closed) return;
-            noTextShown = true;
-            Dictation.showNoText(getApplicationContext(), reason);
+            noText = Dictation.noTextMessage(reason);
+            status.removeCallbacks(clearNoText);
+            if (noText != 0) status.postDelayed(clearNoText, Dictation.NO_TEXT_MS);
         });
     }
 
@@ -404,7 +413,7 @@ public class RecognizeActivity extends AppCompatActivity {
                 return;
             }
             showState();
-            if (committed == null) status.setText(R.string.voice_no_speech);
+            if (committed == null && noText == 0) status.setText(R.string.voice_no_speech);
             Dictation.showHint(status, hint);
         });
     }

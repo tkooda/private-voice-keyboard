@@ -425,7 +425,7 @@ final class Dictation {
     }
 
     /**
-     * The toast for a recording that gave no text, by the reason code the
+     * The message for a recording that gave no text, by the reason code the
      * native side sends (engine::NoText); 0 for an unknown code.
      */
     static int noTextMessage(int reason) {
@@ -437,6 +437,9 @@ final class Dictation {
             default: return 0;
         }
     }
+
+    /** How long the keyboard shows that message as its status. */
+    static final long NO_TEXT_MS = 4000;
 
     /** Shows the toast of {@link #noTextMessage}, if any. */
     static void showNoText(Context ctx, int reason) {

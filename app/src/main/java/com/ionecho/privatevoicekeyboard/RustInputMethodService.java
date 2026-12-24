@@ -62,6 +62,13 @@ public class RustInputMethodService extends InputMethodService {
     // native call would crash the keyboard.
     private boolean nativeReady = false;
     private String lastStatus = "Initializing...";
+    // Why the last recording gave no text (Dictation.noTextMessage), shown
+    // as the status until the next recording or Dictation.NO_TEXT_MS.
+    private int noText = 0;
+    private final Runnable clearNoText = () -> {
+        noText = 0;
+        updateUiState();
+    };
     private final AudioFocusPauser audioPauser = new AudioFocusPauser();
     private boolean pauseAudioActive = false;
     // Whether an editor is currently focused/started for input. Tracked via
@@ -456,6 +463,8 @@ public class RustInputMethodService extends InputMethodService {
     private void updateRecordButtonUI(boolean recording) {
         if (recording && !isRecording) {
             keepListening = ModelStore.hasMarker(this, ListeningService.KEEP_LISTENING);
+            noText = 0;
+            mainHandler.removeCallbacks(clearNoText);
         }
         isRecording = recording;
         // Started while the keyboard is on screen, as Android requires.
@@ -611,7 +620,7 @@ public class RustInputMethodService extends InputMethodService {
             } else if (noModel) {
                 statusView.setText(R.string.no_model_title);
             } else {
-                statusView.setText(R.string.ime_tap_to_record);
+                statusView.setText(noText != 0 ? noText : R.string.ime_tap_to_record);
             }
             tintRecordButton(look);
         }
@@ -644,7 +653,11 @@ public class RustInputMethodService extends InputMethodService {
 
     // Called from Rust: the recording gave no text, and why (Dictation.noTextMessage).
     public void onNoText(int reason) {
-        mainHandler.post(() -> Dictation.showNoText(getApplicationContext(), reason));
+        mainHandler.post(() -> {
+            noText = Dictation.noTextMessage(reason);
+            mainHandler.removeCallbacks(clearNoText);
+            if (noText != 0) mainHandler.postDelayed(clearNoText, Dictation.NO_TEXT_MS);
+        });
     }
 
     // Called from Rust
@@ -658,8 +671,8 @@ public class RustInputMethodService extends InputMethodService {
             String committed = queued ? "" : dictation.finalText(result);
             if (committed == null || committed.isEmpty()) {
                 updateRecordButtonUI(false);
-                if (statusView != null) statusView.setText(
-                        committed != null ? R.string.ime_tap_to_record : R.string.voice_no_speech);
+                if (statusView != null) statusView.setText(noText != 0 ? noText
+                        : committed != null ? R.string.ime_tap_to_record : R.string.voice_no_speech);
                 Dictation.showHint(statusView, hintView);
                 tintRecordButton(Dictation.MIC_IDLE);
                 releaseAudioFocus();
