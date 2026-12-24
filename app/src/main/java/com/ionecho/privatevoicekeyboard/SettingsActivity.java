@@ -263,7 +263,14 @@ public class SettingsActivity extends AppCompatActivity {
         TextView status = row.findViewById(R.id.txt_setting_desc);
         TextView edit = row.findViewById(R.id.btn_setting);
         edit.setText(R.string.recording_edit);
-        edit.setOnClickListener(v -> open(RecordActivity.class));
+        edit.setOnClickListener(v -> {
+            // Not while a model test runs, which may read the sentences.
+            if (ModelJobs.testing()) {
+                Toast.makeText(this, R.string.recording_import_testing, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            open(RecordActivity.class);
+        });
         ViewGroup line = (ViewGroup) edit.getParent();
         View files = getLayoutInflater().inflate(R.layout.recording_file_buttons, line, false);
         line.addView(files, line.indexOfChild(edit));
