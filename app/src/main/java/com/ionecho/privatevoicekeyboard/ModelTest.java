@@ -372,6 +372,28 @@ final class ModelTest {
     };
 
     /**
+     * The card order kept while models come and go: the cards of {@code order}
+     * that are still in {@code current} keep their places, and the new ones
+     * follow in import order.
+     */
+    static List<String> keepOrder(List<String> order, List<Rank> current) {
+        List<String> out = new ArrayList<>();
+        List<Rank> added = new ArrayList<>();
+        for (Rank rank : current) {
+            if (!order.contains(rank.name)) added.add(rank);
+        }
+        for (String name : order) {
+            for (Rank rank : current) {
+                if (rank.name.equals(name)) out.add(name);
+            }
+        }
+        added.sort((a, b) -> a.added != b.added ? Long.compare(a.added, b.added)
+                : a.name.compareTo(b.name));
+        for (Rank rank : added) out.add(rank.name);
+        return out;
+    }
+
+    /**
      * The value of the Speed line of an estimated speed {@code times}, as
      * {@link #speedText} with "~" before the number: "Medium (~2.3x speech)".
      */

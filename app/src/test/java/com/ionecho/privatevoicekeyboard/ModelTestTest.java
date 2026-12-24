@@ -499,4 +499,17 @@ public class ModelTestTest {
         assertEquals(Arrays.asList("high", "tie-old", "tie-a", "tie-b", "low", "untested-old",
                 "untested-new"), names);
     }
+
+    @Test
+    public void keepOrderKeepsPlacesAndAppendsNewInImportOrder() {
+        List<String> order = Arrays.asList("b", "a", "gone", "c");
+        List<ModelTest.Rank> current = Arrays.asList(
+                new ModelTest.Rank("a", 0.9, 1),
+                new ModelTest.Rank("new2", 0.99, 30),
+                new ModelTest.Rank("b", 0.1, 2),
+                new ModelTest.Rank("c", Double.NaN, 3),
+                new ModelTest.Rank("new1", 0.5, 20));
+        assertEquals(Arrays.asList("b", "a", "c", "new1", "new2"),
+                ModelTest.keepOrder(order, current));
+    }
 }

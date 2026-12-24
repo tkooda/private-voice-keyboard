@@ -102,6 +102,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean naming;
     /** The model file names in card order; null: sorted at the next list. */
     private List<String> order;
+    /** Whether the file picker of Import shows: its return keeps the card order. */
+    private boolean picking;
     /** The tag of the import row; a model row has its model file. */
     private static final Object IMPORT_ROW = new Object();
     /** The reference texts of the clips of the test clip, once read. */
@@ -138,7 +140,14 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        order = null; // the cards are sorted when the screen opens
+        // The cards are sorted when the screen opens, but not on the return
+        // from the file picker or while imports or tests run: the cards must
+        // not move meanwhile.
+        if (!picking && !ModelJobs.importing() && ModelJobs.waitingImports().isEmpty()
+                && !ModelJobs.busy()) {
+            order = null;
+        }
+        picking = false;
         // The model tests outlive this activity: their changes come here while it shows.
         ModelJobs.attach(this);
     }
@@ -488,15 +497,22 @@ public class MainActivity extends AppCompatActivity {
     // --- Your models card ---------------------------------------------------
 
     /**
-     * Lists the imported models, sorted when the screen opens or a model is
-     * added or deleted, then the import; a deleted active model falls back to
-     * another one.
+     * Lists the imported models, sorted when the screen opens; an added model
+     * goes last, a deleted one just goes. Then the import; a deleted active
+     * model falls back to another one.
      */
     private void refreshList() {
         String active = ModelStore.ensureValidSelection(this);
         List<String> imported = ModelStore.importedModels(this);
-        if (order == null || !new HashSet<>(order).equals(new HashSet<>(imported))) {
+        if (order == null) {
             order = sorted(imported);
+        } else if (!new HashSet<>(order).equals(new HashSet<>(imported))) {
+            List<ModelTest.Rank> ranks = new ArrayList<>();
+            for (String fileName : imported) {
+                File file = new File(ModelStore.modelsDir(this), fileName);
+                ranks.add(new ModelTest.Rank(fileName, Double.NaN, file.lastModified()));
+            }
+            order = ModelTest.keepOrder(order, ranks);
         }
         List<String> names = order;
         boolean importRow = ModelJobs.phase() != ModelJobs.NONE;
@@ -1215,6 +1231,7 @@ public class MainActivity extends AppCompatActivity {
                 "com.android.providers.downloads.documents", "downloads"));
         try {
             startActivityForResult(intent, REQ_PICK_MODEL);
+            picking = true;
         } catch (RuntimeException e) {
             Log.w(TAG, "Cannot open the file picker", e);
             snackbar(getString(R.string.setup_not_available));
