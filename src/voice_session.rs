@@ -260,6 +260,9 @@ pub fn start_recording(
     let target_ref = state.target_ref.clone();
     let last_sent = state.last_level_sent.clone();
     let endpoint_cb = endpoint.clone();
+    let err_jvm = state.jvm.clone();
+    let err_target = state.target_ref.clone();
+    let err_active = session_active.clone();
 
     let stream = device.build_input_stream(
         &config,
@@ -293,7 +296,16 @@ pub fn start_recording(
                 }
             }
         },
-        |e| log::error!("Stream err: {}", e),
+        move |e| {
+            log::error!("Stream err: {}", e);
+            // The mic gives no more audio: stop as the auto-stop does, so the
+            // recording so far is transcribed and the mic look ends.
+            if err_active.swap(false, Ordering::SeqCst) {
+                if let Ok(mut env) = err_jvm.attach_current_thread() {
+                    crate::call_back(&mut env, err_target.as_obj(), "onAutoStop", "()V", &[]);
+                }
+            }
+        },
         None,
     );
 
