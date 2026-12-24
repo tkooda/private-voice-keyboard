@@ -151,7 +151,7 @@ public class AccuracyTest {
         assertEquals(50.0, Accuracy.percent("12 dollars and 50 cents", "twelve dollars fifty"),
                 EPS);
         assertEquals(50.0, Accuracy.percent("twenty first", "twenty-first"), EPS);
-        assertEquals(0.25, Accuracy.cost("at 9 a m", "at 9 a m"), EPS);
+        assertEquals(2.0, Accuracy.cost("at 9 a m", "at 9 a m"), EPS);
         assertEquals(0.0, Accuracy.cost("at 9 a m", "at 9 AM"), EPS);
         // Plain cardinals stay as they are.
         assertEquals(0.0, Accuracy.cost("two cords", "two cords"), EPS);
@@ -171,7 +171,8 @@ public class AccuracyTest {
             for (String hyp : new String[] {bare, bare.toUpperCase(), ref.toUpperCase(), ref}) {
                 assertEquals(hyp, 0.0, Accuracy.cost("at 9 " + ref, "at 9 " + hyp), EPS);
             }
-            assertEquals(0.25, Accuracy.cost("at 9 " + ref, "at 9 " + bare.charAt(0) + " m"),
+            // A spaced one is no credit for the time (timeWithAmPmInMixedCaseOrSpacedIsNoCredit).
+            assertEquals(2.0, Accuracy.cost("at 9 " + ref, "at 9 " + bare.charAt(0) + " m"),
                     EPS);
         }
         assertEquals(0.0, Accuracy.cost("by 11:35 pm.", "by 11:35 p.m."), EPS);
@@ -320,8 +321,8 @@ public class AccuracyTest {
                 {"planet's", "planet s", "25"},
                 {"11:35 pm", "11:35 Pm", "25"},
                 {"11:35 pm", "11:35 P.m.", "25"},
-                {"11:35 pm", "11:35 pM", "25"},
-                {"11:35 pm", "11:35 p.M.", "25"},
+                {"11:35 pm", "11:35 pM", "0"},
+                {"11:35 pm", "11:35 p.M.", "0"},
                 {"11:35 pm", "11.35 pm", "50"},
                 {"11:35 pm", "1135 pm", "50"},
                 {"11:35 pm", "11 35 pm", "25"},
@@ -354,13 +355,13 @@ public class AccuracyTest {
                 {"2027", "'27", "25"},
                 {"9:30 a.m.", "9:30 Am", "25"},
                 {"9:30 a.m.", "9:30 A.m.", "25"},
-                {"9:30 a.m.", "9:30 aM", "25"},
-                {"9:30 a.m.", "9:30 a.M.", "25"},
+                {"9:30 a.m.", "9:30 aM", "0"},
+                {"9:30 a.m.", "9:30 a.M.", "0"},
                 {"9:30 a.m.", "930 am", "25"},
                 {"9:30 a.m.", "9 30 am", "25"},
                 {"9:30 a.m.", "9.30 am", "25"},
-                {"9:30 a.m.", "9:30 a m", "25"},
-                {"9:30 a.m.", "9:30 A m", "25"},
+                {"9:30 a.m.", "9:30 a m", "0"},
+                {"9:30 a.m.", "9:30 A m", "0"},
                 {"9:30 a.m.", "nine thirty a.m.", "0"},
                 {"9:30 a.m.", "nine thirty am", "0"},
                 {"9:30 a.m.", "nine thirty a m", "0"},
@@ -467,7 +468,7 @@ public class AccuracyTest {
                 {"mike.chen@example.com", "mike dot chen at example dot com", "0"},
                 {"mike.chen@example.com", "Mike dot Chen at example dot com", "0"},
                 {"mike.chen@example.com", "mike.chen at example.com", "25"},
-                {"Let's", "Lets", "25"},
+                {"Let's", "Lets", "0"},
                 {"half-hour follow-up", "1/2-hour follow-up", "100"},
                 {"half-hour follow-up", "30-minute follow-up", "25"},
                 {"half-hour follow-up", "halfhour followup", "0"},
@@ -489,6 +490,20 @@ public class AccuracyTest {
         // A credit of 100 is exact; another case is no override.
         assertEquals(0.0, Accuracy.cost("about 72\u00b0 out", "about 72 degrees out"), EPS);
         assertEquals(0.5, Accuracy.cost("about 72\u00b0 out", "about 72 DEGREES out"), EPS);
+    }
+
+    @Test
+    public void timeWithAmPmInMixedCaseOrSpacedIsNoCredit() {
+        for (String h : new String[] {"7:15 aM", "7:15 a.M.", "7:15 a m", "7:15 A m",
+                "7:15 a M", "7:15 A M"}) {
+            assertEquals(h, 2.0, Accuracy.cost("at 7:15 a.m. now", "at " + h + " now"), EPS);
+        }
+        assertEquals(0.0, Accuracy.cost("at 7:15 a.m. now", "at 7:15 AM now"), EPS);
+        assertEquals(0.0, Accuracy.cost("at 7:15 a.m. now", "at 7:15 Am now"), EPS);
+        assertEquals(2.0, Accuracy.cost("at 7 pm", "at 7 pM"), EPS);
+        assertEquals(0.0, Accuracy.percent("7 pm", "7 p m"), EPS);
+        // Not after a number: not a time.
+        assertEquals(0.25, Accuracy.cost("I am", "I a m"), EPS);
     }
 
     @Test

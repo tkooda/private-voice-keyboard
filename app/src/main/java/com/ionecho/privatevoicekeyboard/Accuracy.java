@@ -35,7 +35,9 @@ import java.util.regex.Pattern;
  * ordinal, or a spaced "a m" or "p m" after a number are first taken as
  * their written form ("20 percent" as "20%", "Twentieth" as "20th").
  * Last, a run of steps of the alignment that pairs a reference text and a
- * hypothesis text of {@link CreditOverrides} as written gets its credit.
+ * hypothesis text of {@link CreditOverrides} as written gets its credit, and
+ * else a time whose "am" or "pm" is written "aM", "a.M." or spaced "a m" (in
+ * any case) gets none.
  */
 final class Accuracy {
 
@@ -98,6 +100,9 @@ final class Accuracy {
     /** A contraction: "don't", "they're", "it's" (but no possessive "planet's"). */
     private static final Pattern CONTRACTION = Pattern.compile(
             "\\p{L}+(n't|'re|'ve|'ll|'d|'m)|(it|he|she|that|what|there|here|who|let)'s");
+    /** An "am" or "pm" in mixed case ("pM", "p.M.") or spaced ("p m", "P m"). */
+    private static final Pattern MISWRITTEN_AM_PM =
+            Pattern.compile("[ap]\\.?M\\.?|[aApP] [mM]\\.?");
     private static final Pattern WHOLE = Pattern.compile("\\d{1,3}(,?\\d{3})*");
 
     /** A token: as written, its letters and digits, and its spoken forms. */
@@ -258,7 +263,15 @@ final class Accuracy {
                 }
             }
             if (credit < 0) {
-                out.add(steps.get(a++));
+                Op s = steps.get(a++);
+                if (miswrittenAmPm(ref, from[0], s) && !out.isEmpty()
+                        && out.get(out.size() - 1).words > 0) {
+                    // No credit for the whole time, its number too.
+                    Op time = out.remove(out.size() - 1);
+                    int words = time.words + s.words;
+                    s = new Op(time.ref + " " + s.ref, time.hyp + " " + s.hyp, words, words);
+                }
+                out.add(s);
                 continue;
             }
             int[] to = at.get(b);
@@ -268,6 +281,18 @@ final class Accuracy {
             a = b;
         }
         return out;
+    }
+
+    /**
+     * Whether step {@code s} at reference token {@code i} is the "am" or "pm"
+     * of a time written as {@link #MISWRITTEN_AM_PM}.
+     */
+    private static boolean miswrittenAmPm(List<Token> ref, int i, Op s) {
+        if (s.words != 1 || i == 0) return false;
+        String plain = ref.get(i).plain;
+        return (plain.equals("am") || plain.equals("pm"))
+                && HAS_DIGIT.matcher(ref.get(i - 1).plain).matches()
+                && MISWRITTEN_AM_PM.matcher(s.hyp).matches();
     }
 
     /** A text as {@link CreditOverrides} matches it ({@link #text}). */
@@ -386,7 +411,9 @@ final class Accuracy {
         }
         BitSet cuts = (BitSet) many.breaks.clone();
         cuts.andNot(one.breaks);
-        if (cuts.isEmpty() && one.plain.equals(many.plain)) return 0.25 * words;
+        // "p m" for "pm" too, so a time with it is found (miswrittenAmPm).
+        boolean amPm = one.plain.equals("am") || one.plain.equals("pm");
+        if ((cuts.isEmpty() || amPm) && one.plain.equals(many.plain)) return 0.25 * words;
         if (meet(one.spoken, many.spoken)) return words > 1 && !one.letters ? 0 : 0.5 * words;
         return Double.POSITIVE_INFINITY;
     }

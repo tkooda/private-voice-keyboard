@@ -34,8 +34,6 @@ final class CreditOverrides {
         set("planet's", "planet s", 25);
         set("11:35 pm", "11:35 Pm", 25);
         set("11:35 pm", "11:35 P.m.", 25);
-        set("11:35 pm", "11:35 pM", 25);
-        set("11:35 pm", "11:35 p.M.", 25);
         set("11:35 pm", "11.35 pm", 50);
         set("11:35 pm", "1135 pm", 50);
         set("11:35 pm", "11 35 pm", 25);
@@ -66,13 +64,9 @@ final class CreditOverrides {
         set("2027", "'27", 25);
         set("9:30 a.m.", "9:30 Am", 25);
         set("9:30 a.m.", "9:30 A.m.", 25);
-        set("9:30 a.m.", "9:30 aM", 25);
-        set("9:30 a.m.", "9:30 a.M.", 25);
         set("9:30 a.m.", "930 am", 25);
         set("9:30 a.m.", "9 30 am", 25);
         set("9:30 a.m.", "9.30 am", 25);
-        set("9:30 a.m.", "9:30 a m", 25);
-        set("9:30 a.m.", "9:30 A m", 25);
         set("9:30 a.m.", "nine thirty a.m.", 0);
         set("9:30 a.m.", "nine thirty am", 0);
         set("9:30 a.m.", "nine thirty a m", 0);
@@ -133,10 +127,6 @@ final class CreditOverrides {
         set("72\u00b0", "72 Degrees", 100);
         set("5 p.m.", "5 Pm", 25);
         set("5 p.m.", "5 P.m.", 25);
-        set("5 p.m.", "5 pM", 0);
-        set("5 p.m.", "5 p.M.", 0);
-        set("5 p.m.", "5 p m", 0);
-        set("5 p.m.", "5 P m", 0);
         set("5 p.m.", "5:00 p.m.", 100);
         set("5 p.m.", "5:00 pm", 100);
         set("5 p.m.", "five p.m.", 0);
@@ -177,7 +167,6 @@ final class CreditOverrides {
         set("mike.chen@example.com", "mike dot chen at example dot com", 0);
         set("mike.chen@example.com", "Mike dot Chen at example dot com", 0);
         set("mike.chen@example.com", "mike.chen at example.com", 25);
-        set("Let's", "Lets", 25);
         set("half-hour follow-up", "1/2-hour follow-up", 100);
         set("half-hour follow-up", "30-minute follow-up", 25);
         set("half-hour follow-up", "halfhour followup", 0);
