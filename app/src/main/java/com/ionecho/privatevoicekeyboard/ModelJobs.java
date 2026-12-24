@@ -29,11 +29,10 @@ import java.util.Map;
  * models/<name>.part, then the test of the copy, which then becomes the
  * model. One test at a time: Re-tests and import tests wait in one queue,
  * which Stop tests clears. The state lives on the main thread: the copy
- * runs on its own thread, and the native test reports to the MainActivity
- * that started it, which may be gone by then and hands the reports over to
- * here. The screen attaches in onStart and detaches in onStop, the Settings
- * screen too; a test that comes while neither shows starts at the next
- * attach.
+ * runs on its own thread, and the native test (ModelTester) of the app
+ * process reports here. A test starts whatever screen shows, or none; the
+ * screen attaches in onStart and detaches in onStop, the Settings screen
+ * too, to follow the changes.
  */
 final class ModelJobs {
     private static final String TAG = "ModelJobs";
@@ -43,7 +42,7 @@ final class ModelJobs {
     /** Phases of the import. */
     static final int NONE = 0;
     static final int COPYING = 1;
-    /** Copied; the test waits for a screen, or for the running test to end. */
+    /** Copied; the test waits for the running test to end. */
     static final int COPIED = 2;
     static final int TESTING = 3;
     /** The row shows the error until it is dismissed. */
@@ -52,18 +51,18 @@ final class ModelJobs {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Runnable TICK = ModelJobs::tick;
 
+    /** The application context, set by App. */
+    private static Context app;
     /** The attached screen, or null. */
     private static MainActivity screen;
-    /** The screen that starts the tests while the Settings screen shows: the last one attached. */
-    private static MainActivity runner;
     /** The attached Settings screen, or null. */
     private static SettingsActivity settings;
     /** The tests that wait and the one that runs. */
     private static final TestQueue queue = new TestQueue();
     /** The running test, or null. */
     private static ModelTest.Run test;
-    /** The activity the running test reports to; it can also stop the test. */
-    private static MainActivity tester;
+    /** The native test, made at the first test. */
+    private static ModelTester tester;
     /** The reference texts of the clips of the running test; null: the test clip. */
     private static List<String> references;
     /** The red note of a model row by model file name: a test that could not run or failed. */
@@ -96,10 +95,14 @@ final class ModelJobs {
 
     private ModelJobs() {}
 
-    /** The screen shows: it follows the changes; a copied import gets its test. */
+    /** App.onCreate: the context of the tests. */
+    static void init(Context context) {
+        app = context.getApplicationContext();
+    }
+
+    /** The screen shows: it follows the changes. */
     static void attach(MainActivity activity) {
         screen = activity;
-        runner = activity;
         if (!importing()) deleteParts(activity);
         startNext();
     }
@@ -108,7 +111,7 @@ final class ModelJobs {
         if (screen == activity) screen = null;
     }
 
-    /** The Settings screen shows: it follows the changes; the waiting tests start. */
+    /** The Settings screen shows: it follows the changes. */
     static void attachSettings(SettingsActivity activity) {
         settings = activity;
         startNext();
@@ -364,24 +367,21 @@ final class ModelJobs {
     }
 
     /**
-     * Starts the next test of the queue when none runs and a screen shows:
-     * the main screen, or the Settings screen over it. Without the memory for
+     * Starts the next test of the queue when none runs. Without the memory for
      * its test a copy becomes the model untested, and a model gets the note
      * "Not enough memory to test". A copy whose test Stop tests dropped
      * becomes the model untested.
      */
     private static void startNext() {
         if (test == null && phase == COPIED && !queue.waits(part.getPath())) keepImport(null, 0);
-        MainActivity activity = screen != null ? screen
-                : settings != null && runner != null && !runner.isDestroyed() ? runner : null;
         String path;
-        while (activity != null && (path = queue.start()) != null) {
+        while ((path = queue.start()) != null) {
             File model = new File(path);
             boolean copy = phase == COPIED && model.equals(part);
             if (!copy && !model.exists()) {
                 // Deleted while its test waited.
                 queue.end();
-            } else if (!enoughMemory(activity, model)) {
+            } else if (!enoughMemory(app, model)) {
                 queue.end();
                 if (copy) {
                     keepImport(null, R.string.model_test_no_memory);
@@ -390,7 +390,7 @@ final class ModelJobs {
                 }
             } else {
                 if (copy) phase = TESTING;
-                startTest(activity, model);
+                startTest(model);
             }
         }
         changed();
@@ -497,9 +497,9 @@ final class ModelJobs {
      * Starts the test of a model with the test audio: the recorded sentences
      * when "My recording" is selected and has any, else the test clip.
      */
-    private static void startTest(MainActivity activity, File model) {
-        List<Recording.Clip> clips = Recording.selected(activity)
-                ? Recording.clips(activity) : new ArrayList<>();
+    private static void startTest(File model) {
+        List<Recording.Clip> clips = Recording.selected(app)
+                ? Recording.clips(app) : new ArrayList<>();
         List<File> files = null;
         long stopMs = ModelTest.STOP_MS;
         references = null;
@@ -513,9 +513,9 @@ final class ModelJobs {
             stopMs = ModelTest.stopMs(Recording.audioMs(clips));
         }
         test = new ModelTest.Run(model.getPath(), SystemClock.elapsedRealtime(), stopMs);
-        tester = activity;
+        if (tester == null) tester = new ModelTester();
         MAIN.postDelayed(TICK, TICK_MS);
-        activity.startModelTest(model.getPath(), files);
+        tester.start(app, model.getPath(), files);
     }
 
     /** onModelTestProgress of the native test, on its thread. */
@@ -554,7 +554,7 @@ final class ModelJobs {
      */
     private static void testDone(String path, String info, String error, int reason, String type) {
         if (running(path) == null) return;
-        String why = reason != 0 ? tester.getString(reason, type) : null;
+        String why = reason != 0 ? app.getString(reason, type) : null;
         List<String> refs = references;
         if (endTest()) {
             if (phase == TESTING && new File(path).equals(part)) keepImport(null, 0);
@@ -600,7 +600,6 @@ final class ModelJobs {
     /** Ends the running test: true when Stop tests stopped it. */
     private static boolean endTest() {
         test = null;
-        tester = null;
         references = null;
         MAIN.removeCallbacks(TICK);
         return queue.end();

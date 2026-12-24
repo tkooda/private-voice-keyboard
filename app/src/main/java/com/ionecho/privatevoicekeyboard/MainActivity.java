@@ -69,8 +69,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String SETUP_HIDDEN = "setup_hidden";
     /** The default speech recognition service, a Settings.Secure key Android does not publish. */
     private static final String VOICE_RECOGNITION_SERVICE = "voice_recognition_service";
-    /** The test clip of the model test and its reference text (assets). */
-    private static final String TEST_CLIP = "bench_clip.wav";
+    /** The reference text of the test clip of the model test (assets). */
     private static final String TEST_CLIP_TEXT = "bench_clip.txt";
 
     /** The line, the details and the title of each Setup step, in step order. */
@@ -1094,77 +1093,15 @@ public class MainActivity extends AppCompatActivity {
 
     // --- Model test ---------------------------------------------------------
 
-    /** Reads a 16 kHz mono 16-bit PCM WAV from assets into float samples. */
-    private float[] readWavAsset(String name) throws IOException {
-        try (java.io.InputStream in = getAssets().open(name)) {
-            return Recording.samples(Recording.readAll(in), name);
-        }
-    }
-
     // Called from Rust with the engine status while it loads. The main screen
     // does not show it; the keyboard shows engine errors.
     public void onStatusUpdate(String status) {
         Log.d(TAG, "engine: " + status);
     }
 
-    /**
-     * Tests a model file with the test clip, or with the WAV files
-     * {@code clips} when not null; the native test reports to this activity.
-     */
-    void startModelTest(String path, List<File> clips) {
-        new Thread(() -> {
-            List<float[]> parts = new ArrayList<>();
-            try {
-                if (clips == null) {
-                    parts.add(readWavAsset(TEST_CLIP));
-                } else {
-                    for (File clip : clips) parts.add(Recording.read(clip));
-                }
-            } catch (IOException | RuntimeException e) {
-                Log.e(TAG, "Failed to read the test audio", e);
-                // No result: the row leaves the testing state.
-                ModelJobs.onTestResult(path, "", "");
-                return;
-            }
-            int[] lengths = new int[parts.size()];
-            int total = 0;
-            for (int i = 0; i < lengths.length; i++) {
-                lengths[i] = parts.get(i).length;
-                total += lengths[i];
-            }
-            float[] samples = new float[total];
-            int at = 0;
-            for (float[] part : parts) {
-                System.arraycopy(part, 0, samples, at, part.length);
-                at += part.length;
-            }
-            testModelNative(path, samples, lengths);
-        }, "model-test-start").start();
-    }
-
-    // Called from Rust while a model test runs: the percent of the clip done,
-    // -1 when not known (batch model). The first call marks the start of the
-    // timed run. This activity may be gone by then: ModelJobs takes it.
-    public void onModelTestProgress(String modelPath, int percent) {
-        Log.d(TAG, "model test " + modelPath + ": " + percent + "%");
-        ModelJobs.onTestProgress(modelPath, percent);
-    }
-
-    // Called from Rust once per testModelNative call: the info lines that
-    // ModelInfo.parse reads, or a non-empty error.
-    public void onModelTestResult(String modelPath, String info, String error) {
-        Log.i(TAG, "model test " + modelPath + ": "
-                + (error != null && !error.isEmpty() ? error : info));
-        ModelJobs.onTestResult(modelPath, info, error);
-    }
-
     private native void initNative(MainActivity activity);
 
     private native void reloadModelNative(MainActivity activity);
-
-    private native void testModelNative(String modelPath, float[] samples, int[] clipLengths);
-
-    native void cancelModelTestNative();
 
     /** The device speed score (src/speed.rs), about 1 s: call it off the main thread. 0 or less = failed. */
     private static native float speedScoreNative();

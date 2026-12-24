@@ -1,6 +1,6 @@
 //! The model test: loads one model file, transcribes each clip of the test
 //! audio once with it and reports the model's details and the measured run
-//! to `MainActivity` (`onModelTestProgress`, then one `onModelTestResult`).
+//! to `ModelTester` (`onModelTestProgress`, then one `onModelTestResult`).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
@@ -37,7 +37,7 @@ static CANCEL: LazyLock<CancelToken> = LazyLock::new(CancelToken::new);
 /// each) on its own thread. One test at a time: a call while a test runs gets
 /// an error result at once.
 #[no_mangle]
-pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_MainActivity_testModelNative(
+pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_ModelTester_testModelNative(
     mut env: JNIEnv,
     activity: JObject,
     model_path: JString,
@@ -98,7 +98,7 @@ pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_MainActivity
 /// Asks the running model test to stop; it then reports what it measured so
 /// far, with stopped=1.
 #[no_mangle]
-pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_MainActivity_cancelModelTestNative(
+pub unsafe extern "system" fn Java_com_ionecho_privatevoicekeyboard_ModelTester_cancelModelTestNative(
     _env: JNIEnv,
     _activity: JObject,
 ) {
@@ -346,7 +346,7 @@ fn peak_rss_kb(stop: mpsc::Receiver<()>) -> u64 {
     peak
 }
 
-/// Calls `MainActivity.onModelTestProgress(modelPath, percent)`.
+/// Calls `ModelTester.onModelTestProgress(modelPath, percent)`.
 fn report_progress(env: &mut JNIEnv, activity: &JObject, path: &str, percent: i32) {
     let called = env.new_string(path).and_then(|jpath| {
         let called = env.call_method(
@@ -365,7 +365,7 @@ fn report_progress(env: &mut JNIEnv, activity: &JObject, path: &str, percent: i3
     }
 }
 
-/// Calls `MainActivity.onModelTestResult(modelPath, info, error)`: the info
+/// Calls `ModelTester.onModelTestResult(modelPath, info, error)`: the info
 /// lines of a finished test, or a non-empty error.
 fn report_result(env: &mut JNIEnv, activity: &JObject, path: &str, info: &str, error: &str) {
     let called = (|| {
