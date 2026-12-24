@@ -1,0 +1,2 @@
+- Accuracy counts written forms as correct where the test text spells them out: "20%" for "20 percent", "PM" for "p.m.".
+- Fix: the (?) after Accuracy was sometimes cut off.
