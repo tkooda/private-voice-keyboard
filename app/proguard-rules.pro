@@ -7,6 +7,9 @@
     void onAutoStop();
     void onTextTranscribed(java.lang.String);
     void onPartialText(java.lang.String);
+    void onSegmentTranscribed(java.lang.String);
+    void onPauseCut();
+    void onNoText(int);
     void onModelTestProgress(java.lang.String, int);
     void onModelTestResult(java.lang.String, java.lang.String, java.lang.String);
     void onReadyForSpeech();
