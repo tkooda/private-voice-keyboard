@@ -164,6 +164,7 @@ public class SettingsActivity extends AppCompatActivity {
                                 which == 1 ? Recording.MINE : "")));
         addRecordingRow();
         addRetestAllButton();
+        addTestMissingButton();
         addNote(R.string.test_audio_credit);
     }
 
@@ -412,6 +413,20 @@ public class SettingsActivity extends AppCompatActivity {
         });
         refreshers.add(() -> button.setText(ModelJobs.busy() ? R.string.model_stop_tests
                 : R.string.setting_retest_all));
+        list.addView(row);
+    }
+
+    /**
+     * Test missing: tests the models without a clean result
+     * ({@link ModelJobs#missing}); hidden while tests run or when there are none.
+     */
+    private void addTestMissingButton() {
+        View row = getLayoutInflater().inflate(R.layout.item_setting_action, list, false);
+        TextView button = row.findViewById(R.id.btn_setting);
+        button.setText(R.string.setting_test_missing);
+        button.setOnClickListener(v -> ModelJobs.testMissing(this));
+        refreshers.add(() -> row.setVisibility(!ModelJobs.busy()
+                && !ModelJobs.missing(this).isEmpty() ? View.VISIBLE : View.GONE));
         list.addView(row);
     }
 

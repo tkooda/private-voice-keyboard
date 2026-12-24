@@ -83,6 +83,7 @@
     <string name="recording_import_testing">Erst nach dem Modelltest möglich</string>
     <string name="recording_file_error">Datei nicht nutzbar</string>
     <string name="setting_retest_all">Alle Modelle neu testen</string>
+    <string name="setting_test_missing">Fehlende testen</string>
     <string name="test_audio_credit">Testaudio: FLEURS (Google), CC BY 4.0</string>
     <string name="recording_check">Aufnahme prüfen</string>
     <string name="recording_sentence">Satz %1$d von %2$d</string>

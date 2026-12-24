@@ -83,6 +83,7 @@
     <string name="recording_import_testing">Дождитесь окончания теста модели</string>
     <string name="recording_file_error">Не удалось использовать файл</string>
     <string name="setting_retest_all">Повторить тест всех моделей</string>
+    <string name="setting_test_missing">\u0422\u0435\u0441\u0442 \u043d\u0435\u0434\u043e\u0441\u0442\u0430\u044e\u0449\u0438\u0445</string>
     <string name="test_audio_credit">Аудио для теста: FLEURS (Google), CC BY 4.0</string>
     <string name="recording_check">Проверьте запись</string>
     <string name="recording_sentence">Фраза %1$d из %2$d</string>

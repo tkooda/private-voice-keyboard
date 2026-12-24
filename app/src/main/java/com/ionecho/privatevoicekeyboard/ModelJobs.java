@@ -663,7 +663,32 @@ final class ModelJobs {
      * turn, in the order of the cards ({@link MainActivity#cardOrder}).
      */
     static void retestAll(Context ctx) {
+        retest(ctx, MainActivity.cardOrder(ctx));
+    }
+
+    /** Test missing: {@link #retestAll} of the models of {@link #missing} only. */
+    static void testMissing(Context ctx) {
+        retest(ctx, missing(ctx));
+    }
+
+    /**
+     * The models without a clean result now ({@link ModelTest#missing}), in
+     * the order of the cards.
+     */
+    static List<String> missing(Context ctx) {
+        String audio = Recording.testAudio(ctx);
+        List<String> out = new ArrayList<>();
         for (String fileName : MainActivity.cardOrder(ctx)) {
+            ModelInfo info = ModelInfo.read(ModelInfo.file(
+                    new File(ModelStore.modelsDir(ctx), fileName)));
+            if (ModelTest.missing(info, note(fileName) != 0, audio)) out.add(fileName);
+        }
+        return out;
+    }
+
+    /** The tests of the models {@code fileNames} wait for their turn, in that order. */
+    private static void retest(Context ctx, List<String> fileNames) {
+        for (String fileName : fileNames) {
             if (!queue.add(new File(ModelStore.modelsDir(ctx), fileName).getPath())) continue;
             notes.remove(fileName);
             reasons.remove(fileName);

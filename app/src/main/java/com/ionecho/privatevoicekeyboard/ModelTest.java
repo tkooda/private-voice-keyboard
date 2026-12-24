@@ -441,6 +441,16 @@ final class ModelTest {
         return i;
     }
 
+    /**
+     * Whether a model card shows no clean result, so Test missing tests it:
+     * no result {@code info}, a failed test ({@code failed}: its red note),
+     * a run that something slowed, or a result of other test audio than
+     * {@code audio} now (Recording.testAudio).
+     */
+    static boolean missing(ModelInfo info, boolean failed, String audio) {
+        return info == null || failed || info.disturbed || !ModelInfo.onAudio(info, audio);
+    }
+
     /** The number of words of the texts {@code texts}, counted by Accuracy.words. */
     static int words(List<String> texts) {
         int words = 0;

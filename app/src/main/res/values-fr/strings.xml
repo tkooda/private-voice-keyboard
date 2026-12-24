@@ -83,6 +83,7 @@
     <string name="recording_import_testing">Attendez la fin du test du modèle</string>
     <string name="recording_file_error">Impossible d\'utiliser le fichier</string>
     <string name="setting_retest_all">Retester tous les modèles</string>
+    <string name="setting_test_missing">Tester les manquants</string>
     <string name="test_audio_credit">Audio de test : FLEURS (Google), CC BY 4.0</string>
     <string name="recording_check">Vérifiez votre enregistrement</string>
     <string name="recording_sentence">Phrase %1$d sur %2$d</string>

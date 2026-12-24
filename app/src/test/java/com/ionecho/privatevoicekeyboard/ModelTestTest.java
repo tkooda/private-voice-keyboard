@@ -471,6 +471,22 @@ public class ModelTestTest {
     }
 
     @Test
+    public void missingIsNoCleanResultOnTheTestAudioNow() {
+        String clip = "audio_ms=" + ModelTest.TEST_CLIP_MS + "\nrun_ms=1000";
+        ModelInfo clean = ModelInfo.parse(clip);
+        assertFalse(ModelTest.missing(clean, false, ""));
+        assertTrue(ModelTest.missing(null, false, ""));
+        assertTrue(ModelTest.missing(clean, true, ""));
+        assertTrue(ModelTest.missing(clean.disturbed(), false, ""));
+        // Other test audio, or an earlier test clip of another length.
+        assertTrue(ModelTest.missing(clean, false, "en-1/abc"));
+        assertTrue(ModelTest.missing(ModelInfo.parse("audio_ms=1000\nrun_ms=1000"), false, ""));
+        ModelInfo mine = clean.scored("en-1/abc", 90);
+        assertFalse(ModelTest.missing(mine, false, "en-1/abc"));
+        assertTrue(ModelTest.missing(mine, false, ""));
+    }
+
+    @Test
     public void testClipHasOneTranscriptPerClip() throws Exception {
         byte[] wav = Files.readAllBytes(new File("src/main/assets/bench_clip.wav").toPath());
         List<String> texts = new ArrayList<>();
