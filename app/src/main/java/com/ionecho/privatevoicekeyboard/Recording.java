@@ -516,13 +516,12 @@ final class Recording {
      * size cut at the end of the bytes; null when there is none.
      */
     static int[] chunk(byte[] bytes, String id) {
-        int offset = 12;
-        while (offset >= 12 && offset + 8 <= bytes.length) {
-            int chunkSize = int32(bytes, offset + 4);
-            if (isAscii(bytes, offset, id)) {
-                int start = offset + 8;
-                return new int[] {start, (int) Math.min(chunkSize & 0xffffffffL,
-                        bytes.length - start)};
+        long offset = 12;
+        while (offset + 8 <= bytes.length) {
+            long chunkSize = int32(bytes, (int) offset + 4) & 0xffffffffL;
+            if (isAscii(bytes, (int) offset, id)) {
+                int start = (int) offset + 8;
+                return new int[] {start, (int) Math.min(chunkSize, bytes.length - start)};
             }
             offset += 8 + chunkSize + (chunkSize & 1);
         }

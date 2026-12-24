@@ -3,6 +3,7 @@ package com.ionecho.privatevoicekeyboard;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -331,5 +332,19 @@ public class RecordingTest {
         assertTrue(s1.setLastModified(1_000_000_001_000L));
         assertFalse(size.equals(Recording.fingerprint("en-1", clips)));
         assertFalse(Recording.fingerprint("en-1", "a").equals(Recording.fingerprint("en-1", "b")));
+    }
+
+    @Test(timeout = 2000)
+    public void chunkOfADamagedSizeEnds() {
+        // A chunk size of 0xFFFFFFF8 looped forever as the signed -8.
+        byte[] wav = new byte[36];
+        System.arraycopy("RIFF".getBytes(StandardCharsets.US_ASCII), 0, wav, 0, 4);
+        System.arraycopy("WAVE".getBytes(StandardCharsets.US_ASCII), 0, wav, 8, 4);
+        System.arraycopy("JUNK".getBytes(StandardCharsets.US_ASCII), 0, wav, 12, 4);
+        wav[16] = (byte) 0xF8;
+        wav[17] = (byte) 0xFF;
+        wav[18] = (byte) 0xFF;
+        wav[19] = (byte) 0xFF;
+        assertNull(Recording.chunk(wav, "data"));
     }
 }
