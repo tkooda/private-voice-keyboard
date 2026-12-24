@@ -220,7 +220,8 @@ fn split_clips(total: usize, lengths: &[jint]) -> Vec<(usize, usize)> {
 /// Unloads the active model, loads the model at `path`, transcribes each
 /// `clips` range of `clip` once (no language hint, task transcribe) and
 /// returns the info lines that ModelInfo.java parses; the text holds the
-/// transcripts of the clips separated by tabs. `progress` gets the percent
+/// transcripts of the clips separated by tabs, clip_ms the run time in ms
+/// of each clip, comma-separated. `progress` gets the percent
 /// of the audio done, -1 when not known (batch model); its first call marks
 /// the start of the run.
 /// Fails with [`MODEL_IN_USE`], and changes nothing, while a transcription
@@ -254,6 +255,8 @@ fn run_test(
     let total: usize = clips.iter().map(|(start, end)| end - start).sum();
     let audio_ms = total as i64 * 1000 / 16_000;
     let mut texts = Vec::new();
+    // The run time in ms of each clip run, in order.
+    let mut clip_ms = Vec::new();
     let threads = engine::performance_core_count();
 
     let (done_ms, stopped, run_ms) = 'run: {
@@ -280,6 +283,7 @@ fn run_test(
             let mut percent = 0;
             let mut stopped = false;
             for &(start, end) in clips {
+                let clip_started = Instant::now();
                 let mut stream = session
                     .stream(&run, &Default::default())
                     .map_err(|e| e.to_string())?;
@@ -302,6 +306,7 @@ fn run_test(
                     stream.finalize().map_err(|e| e.to_string())?;
                 }
                 texts.push(stream.text().display());
+                clip_ms.push(clip_started.elapsed().as_millis().max(1));
                 if stopped {
                     break;
                 }
@@ -321,7 +326,10 @@ fn run_test(
                     stopped = true;
                     break;
                 }
-                match session.run(&clip[start..end], &run) {
+                let clip_started = Instant::now();
+                let result = session.run(&clip[start..end], &run);
+                clip_ms.push(clip_started.elapsed().as_millis().max(1));
+                match result {
                     Ok(t) => texts.push(t.text),
                     // As in Engine::run: a decode stopped at its length budget or for
                     // repeating itself still gives the text up to that point.
@@ -355,7 +363,7 @@ fn run_test(
     Ok(format!(
         "arch={}\nvariant={}\nstreaming={}\nlang_detect={}\ntranslate={}\nlanguages={}\n\
          translate_targets={}\naudio_ms={}\ndone_ms={}\nrun_ms={}\nmem_kb={}\nstopped={}\n\
-         text={}\nthreads={}\n",
+         text={}\nthreads={}\nclip_ms={}\n",
         one_line(&model.arch()),
         one_line(&model.variant()),
         u8::from(caps.supports_streaming),
@@ -371,6 +379,11 @@ fn run_test(
         u8::from(stopped),
         text,
         threads,
+        clip_ms
+            .iter()
+            .map(|ms| ms.to_string())
+            .collect::<Vec<_>>()
+            .join(","),
     ))
 }
 
