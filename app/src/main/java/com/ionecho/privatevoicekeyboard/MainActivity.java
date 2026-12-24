@@ -668,6 +668,11 @@ public class MainActivity extends AppCompatActivity {
         View use = row.findViewById(R.id.btn_model_use);
         use.setVisibility(active ? View.INVISIBLE : View.VISIBLE);
         use.setOnClickListener(v -> selectModel(fileName));
+        // Test: no result and no test that runs or waits, e.g. after the app was killed.
+        View test = row.findViewById(R.id.btn_model_test);
+        test.setVisibility(info == null && ModelJobs.run(file.getPath()) == null
+                && !ModelJobs.waits(file.getPath()) ? View.VISIBLE : View.INVISIBLE);
+        test.setOnClickListener(v -> ModelJobs.retest(file));
         row.findViewById(R.id.btn_model_delete).setOnClickListener(v ->
                 confirmDelete(fileName, name, size));
         View shown = row;

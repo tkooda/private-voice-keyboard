@@ -230,6 +230,7 @@
         <item>Troppo grande</item>
     </string-array>
     <string name="model_retest">Ripeti test</string>
+    <string name="model_test">Testa</string>
     <string name="model_stop_tests">Ferma i test</string>
     <string name="model_testing">Test del modello...</string>
     <string name="model_test_queued">In coda per il test...</string>

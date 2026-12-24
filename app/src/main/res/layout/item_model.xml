@@ -136,14 +136,22 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- Under the slot: Test, for a model without a test result whose
+                 test neither runs nor waits; invisible on the other rows of
+                 models, so the column has the same width on every row. -->
+            <LinearLayout
+                android:id="@+id/model_use_slot"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="-4dp"
+                android:orientation="vertical">
+
             <!-- 32dp high, raised by 4dp into the padding of the header, which
                  does not clip it: centered on the 24dp name line. -->
             <FrameLayout
-                android:id="@+id/model_use_slot"
-                android:layout_width="wrap_content"
-                android:layout_height="32dp"
-                android:layout_marginStart="8dp"
-                android:layout_marginTop="-4dp">
+                android:layout_width="match_parent"
+                android:layout_height="32dp">
 
                 <TextView
                     android:id="@+id/txt_model_active"
@@ -178,6 +186,24 @@
                     android:paddingRight="12dp"
                     android:text="@string/models_use"/>
             </FrameLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_model_test"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="32dp"
+                android:layout_marginTop="8dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingTop="0dp"
+                android:paddingBottom="0dp"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:text="@string/model_test"
+                android:visibility="gone"/>
+            </LinearLayout>
         </LinearLayout>
 
         <!-- The details, one step in from the info lines; a line without a
