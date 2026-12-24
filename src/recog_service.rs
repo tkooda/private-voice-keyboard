@@ -79,7 +79,7 @@ fn call_error(env: &mut JNIEnv, obj: &JObject, code: i32) {
     let _ = env.call_method(obj, "onError", "(I)V", &[code.into()]);
 }
 
-/// Why the session gave no text, for the toast (`onNoText(int)`).
+/// Why the session gave no text, for the status line or toast (`onNoText(int)`).
 fn call_no_text(env: &mut JNIEnv, obj: &JObject, why: engine::NoText) {
     let _ = env.call_method(obj, "onNoText", "(I)V", &[(why as i32).into()]);
 }

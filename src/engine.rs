@@ -347,7 +347,7 @@ pub fn get_engine() -> Option<Arc<Mutex<Engine>>> {
     GLOBAL_ENGINE.lock().unwrap().clone()
 }
 
-/// Why a recording gave no text. The app shows it in a toast; the codes
+/// Why a recording gave no text. The app shows it in its status line (or a toast where it has none); the codes
 /// match `Dictation.noTextMessage` in Java.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum NoText {

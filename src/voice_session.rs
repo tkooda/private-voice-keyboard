@@ -127,13 +127,13 @@ fn notify_text(env: &mut JNIEnv, obj: &JObject, text: &str) {
     }
 }
 
-/// Reports why a recording gave no text, for the toast (`onNoText(int)`).
+/// Reports why a recording gave no text, for the status line or toast (`onNoText(int)`).
 fn notify_no_text(env: &mut JNIEnv, obj: &JObject, why: engine::NoText) {
     let _ = env.call_method(obj, "onNoText", "(I)V", &[(why as i32).into()]);
 }
 
 /// Reports the final result of a recording. `heard`: segments of it gave
-/// text already, so an empty end is no reason for a toast.
+/// text already, so an empty end is no reason to show one.
 fn notify_result(
     env: &mut JNIEnv,
     obj: &JObject,
@@ -576,7 +576,7 @@ fn spawn_segment_worker(state: &VoiceSessionState) -> Segments {
             Err(_) => return,
         };
         let obj = target_ref.as_obj();
-        // Some segment gave text: no toast if the rest gives none.
+        // Some segment gave text: no reason shown if the rest gives none.
         let mut heard = false;
         // A closed channel without a final job means the recording was canceled.
         for job in rx {
