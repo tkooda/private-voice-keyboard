@@ -243,6 +243,7 @@
     <string name="model_reason_memory">Memória insuficiente</string>
     <string name="model_test_failed">Falha no teste %1$s</string>
     <string name="model_test_timeout">(tempo esgotado)</string>
+    <string name="model_speed_interrupted">(interrompido)</string>
     <string name="model_test_busy">(ocupado)</string>
     <string name="model_test_no_audio">(áudio de teste ilegível)</string>
     <!-- No model available (F-Droid builds start without one) -->

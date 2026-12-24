@@ -7,8 +7,11 @@ import android.content.Intent;
 import android.content.UriPermission;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
+import android.os.Process;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.system.ErrnoException;
@@ -75,6 +78,10 @@ final class ModelJobs {
     private static volatile List<String> references;
     /** The test audio of the running test ({@link Recording#fingerprint}); "" for the test clip. */
     private static String audio = "";
+    /** Whether something slowed the run of the running test ({@link #slowedNow}). */
+    private static boolean disturbed;
+    /** The process CPU time in ms at the first progress of the running test; -1 before it. */
+    private static volatile long runCpuMs = -1;
     /** The red note of a model row by model file name: a test that could not run or failed. */
     private static final Map<String, Integer> notes = new HashMap<>();
     /** The reason under the note "Can't load this model" by model file name. */
@@ -706,6 +713,8 @@ final class ModelJobs {
             audioMs = Recording.audioMs(clips);
         }
         audio = Recording.fingerprint(clips);
+        disturbed = false;
+        runCpuMs = -1;
         // The countdown expects the measured speed, else the estimate of the card.
         ModelInfo info = ModelInfo.read(ModelInfo.file(model));
         double times = info != null ? info.times() : 0;
@@ -720,6 +729,8 @@ final class ModelJobs {
     /** onModelTestProgress of the native test, on its thread. */
     static void onTestProgress(String path, int percent) {
         long now = SystemClock.elapsedRealtime();
+        // The run starts at its first progress, after the load of the model.
+        if (runCpuMs < 0) runCpuMs = Process.getElapsedCpuTime();
         MAIN.post(() -> {
             // A test given up, or none.
             if (running(path) == null) return;
@@ -746,7 +757,9 @@ final class ModelJobs {
         ModelInfo parsed = refs != null && (error == null || error.isEmpty())
                 ? ModelInfo.parse(info) : null;
         double percent = parsed != null ? ModelTest.clipsPercent(refs, parsed.text) : -1;
-        MAIN.post(() -> testDone(path, info, error, reason, type, percent));
+        long cpuStart = runCpuMs;
+        long cpuMs = cpuStart >= 0 ? Process.getElapsedCpuTime() - cpuStart : -1;
+        MAIN.post(() -> testDone(path, info, error, reason, type, percent, cpuMs));
     }
 
     /**
@@ -760,7 +773,7 @@ final class ModelJobs {
      * {@code reason} (a string with the model type {@code type}; 0: none). Then the next test starts.
      */
     private static void testDone(String path, String info, String error, int reason, String type,
-            double percent) {
+            double percent, long cpuMs) {
         if (running(path) == null) return;
         if (ModelTest.TEST_RUNNING.equals(error)) {
             // The test before still ends natively: this one waits first and runs then.
@@ -772,6 +785,7 @@ final class ModelJobs {
         String why = reason != 0 ? app.getString(reason, type) : null;
         List<String> refs = references;
         String tested = audio;
+        boolean slowed = disturbed;
         boolean imported = importTests.remove(path);
         if (endTest()) {
             startNext();
@@ -783,6 +797,11 @@ final class ModelJobs {
         ModelInfo result = noError ? ModelInfo.parse(info) : null;
         if (result != null && refs != null) {
             result = result.scored(tested, percent);
+        }
+        // Something slowed the run, or it got too little CPU: its speed shows with "~".
+        if (result != null
+                && (slowed || ModelTest.cpuStarved(cpuMs, result.runMs, result.threads))) {
+            result = result.disturbed();
         }
         File model = new File(path);
         // A model deleted during its test gets no side files.
@@ -844,7 +863,7 @@ final class ModelJobs {
         if (tester != null) tester.cancelModelTestNative(testId);
     }
 
-    /** The countdown and the watchdog. */
+    /** The countdown, the watchdog and the check for a slowed run. */
     private static void tick() {
         if (test == null) return;
         long now = SystemClock.elapsedRealtime();
@@ -861,8 +880,28 @@ final class ModelJobs {
             changed();
             return;
         }
+        if (runCpuMs >= 0 && !disturbed && slowedNow()) disturbed = true;
         progress();
         MAIN.postDelayed(TICK, TICK_MS);
+    }
+
+    /**
+     * Whether something slows a test now: the app is in the background, the
+     * screen is off, the device is hot (moderate thermal status or above) or
+     * the battery saver is on.
+     */
+    private static boolean slowedNow() {
+        if (!App.inForeground()) return true;
+        try {
+            PowerManager power = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
+            if (power == null) return false;
+            if (!power.isInteractive() || power.isPowerSaveMode()) return true;
+            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                    && power.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_MODERATE;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Cannot read the power state", e);
+            return false;
+        }
     }
 
     private static void changed() {

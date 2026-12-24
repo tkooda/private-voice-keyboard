@@ -916,7 +916,8 @@ public class MainActivity extends AppCompatActivity {
     /**
      * Shows or hides the details of a row, read from the file the first time
      * they show: the header off the main thread, as its vocabulary can take
-     * megabytes. {@code result} is the test result of the model, or null.
+     * megabytes. {@code result} is the test result of the model, or null;
+     * "Speed: (interrupted)" when something slowed its test.
      */
     private void showDetails(View row, File file, ModelInfo result) {
         boolean open = expanded.contains(file.getName());
@@ -926,6 +927,9 @@ public class MainActivity extends AppCompatActivity {
         View details = row.findViewById(R.id.model_details);
         details.setVisibility(open ? View.VISIBLE : View.GONE);
         if (!open) return;
+        // Before the first test, and after one that nothing slowed, none.
+        setLine(row, R.id.line_model_interrupted, R.string.model_speed_label, result != null
+                && result.disturbed ? getString(R.string.model_speed_interrupted) : "");
         if (details.getTag() != null) {
             // Read before: only the parts of the test result can change.
             showLanguages(row, file.getName(), result);
@@ -1009,7 +1013,8 @@ public class MainActivity extends AppCompatActivity {
      * {@code file} with their rating words. Before the first test, Type
      * comes from the file header, Speed and RAM show estimates ("~") and
      * Accuracy "Not tested yet". A result of other test audio than the one
-     * now shows its Accuracy after "~". A line without a value is hidden.
+     * now shows its Accuracy after "~"; a disturbed test its Speed. A line
+     * without a value is hidden.
      */
     private void showInfo(View row, File file, Result result) {
         ModelInfo info = result.info;

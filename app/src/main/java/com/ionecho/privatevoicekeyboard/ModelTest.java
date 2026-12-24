@@ -185,16 +185,36 @@ final class ModelTest {
      * wait / 30s)"), the wait 30 / N. A stopped test reads {@code tooSlow}
      * (R.string.model_too_slow), or {@code tooSlowSpeed}
      * (R.string.model_too_slow_speed, "Too slow: %1$s") around the "0.8x" it
-     * measured.
+     * measured. N of a disturbed run follows "~": "~3.6x".
      */
     static String speedText(ModelInfo info, String rating, String live, String wait,
             String tooSlow, String tooSlowSpeed) {
         double times = info.times();
+        String n = (info.disturbed ? "~" : "") + decimal(times);
         if (info.stopped) {
-            return times > 0 ? String.format(tooSlowSpeed, decimal(times) + "x") : tooSlow;
+            return times > 0 ? String.format(tooSlowSpeed, n + "x") : tooSlow;
         }
-        if (info.streaming) return String.format(live, rating, decimal(times));
-        return String.format(wait, rating, decimal(times), decimal(30 / times));
+        if (info.streaming) return String.format(live, rating, n);
+        return String.format(wait, rating, n, decimal(30 / times));
+    }
+
+    /**
+     * The least share of its CPU a run must get to measure the speed of its
+     * model: process CPU time over run time x threads. Below it, other apps,
+     * the system or a slow core took much of the CPU the threads waited for;
+     * half leaves room for the waits of the threads at each step of a model.
+     */
+    static final double MIN_CPU_SHARE = 0.5;
+
+    /**
+     * Whether a run of {@code runMs} with {@code threads} threads got less
+     * than {@link #MIN_CPU_SHARE} of that CPU in {@code cpuMs} of process CPU
+     * time; false when one of them is not known (below 0, or 0 for the run
+     * or the threads).
+     */
+    static boolean cpuStarved(long cpuMs, long runMs, long threads) {
+        if (cpuMs < 0 || runMs <= 0 || threads <= 0) return false;
+        return cpuMs < MIN_CPU_SHARE * runMs * threads;
     }
 
     /** A number with one decimal unless whole: "3.6", "4". */

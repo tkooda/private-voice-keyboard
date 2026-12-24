@@ -252,6 +252,15 @@
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:visibility="gone"/>
 
+            <!-- "Speed: (interrupted)" when something slowed the test. -->
+            <TextView
+                android:id="@+id/line_model_interrupted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="4dp"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:visibility="gone"/>
+
             <!-- The count of the languages and (?) open their list; red
                  "No <language>" when the Spoken language setting is not one of
                  them. -->

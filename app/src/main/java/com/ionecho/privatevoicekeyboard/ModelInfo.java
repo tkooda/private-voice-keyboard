@@ -32,9 +32,11 @@ import java.util.Map;
  *                    clips separated by tabs
  * audio              the test audio when not the test clip: Recording.fingerprint
  * accuracy           the accuracy in percent on that audio (-1: none)
+ * disturbed          1 when something slowed the run (ModelJobs); left out else
  * </pre>
  * The test clip writes neither audio nor accuracy; its accuracy is scored
- * from the text when shown.
+ * from the text when shown. The native test also reports threads, the
+ * number of its threads, which the file does not keep.
  * Numbers are decimal integers; a missing or bad number is 0. Info without
  * audio_ms and run_ms above 0 is no info.
  */
@@ -64,6 +66,10 @@ final class ModelInfo {
     final String audio;
     /** The accuracy in percent on {@link #audio}; -1 when not stored. */
     final double accuracy;
+    /** Whether something slowed the run: its speed is not the speed of the model. */
+    final boolean disturbed;
+    /** The number of threads of the run, as the native test reports it; 0 when not known. */
+    final long threads;
 
     private ModelInfo(Map<String, String> m) {
         arch = m.getOrDefault("arch", "");
@@ -81,15 +87,17 @@ final class ModelInfo {
         text = m.getOrDefault("text", "");
         audio = m.getOrDefault("audio", "");
         accuracy = decimal(m.get("accuracy"));
+        disturbed = "1".equals(m.get("disturbed"));
+        threads = number(m.get("threads"));
     }
 
     /** The model details of {@code model}, the run of {@code run} and {@code memKb}. */
     private ModelInfo(ModelInfo model, ModelInfo run, long memKb) {
-        this(model, run, memKb, run.audio, run.accuracy);
+        this(model, run, memKb, run.audio, run.accuracy, run.disturbed);
     }
 
     private ModelInfo(ModelInfo model, ModelInfo run, long memKb, String audio,
-            double accuracy) {
+            double accuracy, boolean disturbed) {
         arch = model.arch;
         variant = model.variant;
         streaming = model.streaming;
@@ -105,11 +113,18 @@ final class ModelInfo {
         this.memKb = memKb;
         this.audio = audio;
         this.accuracy = accuracy;
+        this.disturbed = disturbed;
+        threads = run.threads;
     }
 
     /** This info measured on test audio {@code audio} with {@code accuracy}. */
     ModelInfo scored(String audio, double accuracy) {
-        return new ModelInfo(this, this, memKb, audio, accuracy);
+        return new ModelInfo(this, this, memKb, audio, accuracy, disturbed);
+    }
+
+    /** This info of a run that something slowed. */
+    ModelInfo disturbed() {
+        return new ModelInfo(this, this, memKb, audio, accuracy, true);
     }
 
     /** The info in {@code s}, or null when there is none. */
@@ -144,6 +159,7 @@ final class ModelInfo {
                 + "\nstopped=" + flag(stopped)
                 + "\ntext=" + text
                 + (audio.isEmpty() ? "" : "\naudio=" + audio + "\naccuracy=" + accuracy)
+                + (disturbed ? "\ndisturbed=1" : "")
                 + "\n";
     }
 
@@ -165,7 +181,8 @@ final class ModelInfo {
     /**
      * The info to keep after a new test: the model details of {@code latest},
      * the faster of the two runs and the higher memory. A complete run beats a
-     * stopped one, so a stopped test never replaces a complete result. A test
+     * stopped one, so a stopped test never replaces a complete result; then
+     * a run that nothing slowed beats a disturbed one. A test
      * of other audio, or of audio of another length, replaces the old result
      * whole.
      */
@@ -179,6 +196,7 @@ final class ModelInfo {
 
     private boolean fasterThan(ModelInfo other) {
         if (stopped != other.stopped) return other.stopped;
+        if (disturbed != other.disturbed) return other.disturbed;
         return stopped ? speedSoFar() > other.speedSoFar() : runMs < other.runMs;
     }
 

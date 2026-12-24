@@ -241,6 +241,7 @@ fn run_test(
     let total: usize = clips.iter().map(|(start, end)| end - start).sum();
     let audio_ms = total as i64 * 1000 / 16_000;
     let mut texts = Vec::new();
+    let threads = engine::performance_core_count();
 
     let (done_ms, stopped, run_ms) = 'run: {
         // Stopped while the model loaded: no run.
@@ -248,7 +249,7 @@ fn run_test(
             break 'run (0, true, 0);
         }
         let options = transcribe_cpp::SessionOptions {
-            n_threads: engine::performance_core_count(),
+            n_threads: threads,
             ..Default::default()
         };
         let mut session = model.session_with(&options).map_err(|e| e.to_string())?;
@@ -341,7 +342,7 @@ fn run_test(
     Ok(format!(
         "arch={}\nvariant={}\nstreaming={}\nlang_detect={}\ntranslate={}\nlanguages={}\n\
          translate_targets={}\naudio_ms={}\ndone_ms={}\nrun_ms={}\nmem_kb={}\nstopped={}\n\
-         text={}\n",
+         text={}\nthreads={}\n",
         one_line(&model.arch()),
         one_line(&model.variant()),
         u8::from(caps.supports_streaming),
@@ -356,6 +357,7 @@ fn run_test(
         peak.saturating_sub(baseline),
         u8::from(stopped),
         text,
+        threads,
     ))
 }
 

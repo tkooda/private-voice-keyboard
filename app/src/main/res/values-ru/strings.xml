@@ -247,6 +247,7 @@
     <string name="model_reason_memory">Недостаточно памяти</string>
     <string name="model_test_failed">Тест не пройден %1$s</string>
     <string name="model_test_timeout">(тайм-аут)</string>
+    <string name="model_speed_interrupted">(\u043f\u0440\u0435\u0440\u0432\u0430\u043d\u043e)</string>
     <string name="model_test_busy">(занято)</string>
     <string name="model_test_no_audio">(тестовое аудио не читается)</string>
     <!-- No model available (F-Droid builds start without one) -->

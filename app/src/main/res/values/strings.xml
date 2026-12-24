@@ -255,6 +255,8 @@
     <string name="model_reason_memory">Not enough memory</string>
     <string name="model_test_failed">Test failed %1$s</string>
     <string name="model_test_timeout">(timeout)</string>
+    <!-- The Speed line of the details when something slowed the test: the app in the background, the screen off, a hot device, the battery saver or too little CPU. -->
+    <string name="model_speed_interrupted">(interrupted)</string>
     <string name="model_test_busy">(busy)</string>
     <string name="model_test_no_audio">(test audio unreadable)</string>
     <!-- No model available (F-Droid builds start without one) -->

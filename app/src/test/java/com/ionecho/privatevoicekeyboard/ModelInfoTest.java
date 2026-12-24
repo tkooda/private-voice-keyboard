@@ -237,4 +237,20 @@ public class ModelInfoTest {
         assertEquals(70, merged.accuracy, 1e-9);
         assertEquals(100, merged.memKb);
     }
+
+    @Test
+    public void undisturbedRunReplacesADisturbedOne() {
+        ModelInfo slowed = run(true, 2000, -1, false, 1, "slowed").disturbed();
+        assertTrue(ModelInfo.parse(slowed.format()).disturbed);
+        assertFalse(run(true, 2000, -1, false, 1, "x").disturbed);
+        // A Re-test that nothing slowed clears it, even when it is slower.
+        ModelInfo clean = run(true, 3000, -1, false, 1, "clean");
+        assertFalse(ModelInfo.merge(slowed, clean).disturbed);
+        assertEquals("clean", ModelInfo.merge(slowed, clean).text);
+        // A disturbed Re-test keeps the clean result.
+        assertEquals("clean", ModelInfo.merge(clean, slowed).text);
+        assertFalse(ModelInfo.merge(clean, slowed).disturbed);
+        // The thread count of the native test is read, not kept.
+        assertEquals(4, ModelInfo.parse("audio_ms=1\nrun_ms=1\nthreads=4").threads);
+    }
 }

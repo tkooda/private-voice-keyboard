@@ -520,4 +520,23 @@ public class ModelTestTest {
         assertEquals(Arrays.asList("b", "a", "c", "new1", "new2"),
                 ModelTest.keepOrder(order, current));
     }
+
+    @Test
+    public void disturbedSpeedIsAnEstimate() {
+        assertEquals("Fast (~3.6x speech)", speed(run(true, 3000, 10850, false).disturbed()));
+        assertEquals("Fast (~14.3x, ~2.1s wait / 30s)",
+                speed(run(false, 760, 0, false).disturbed()));
+    }
+
+    @Test
+    public void cpuStarvedBelowHalfOfTheThreads() {
+        // 4 threads for 1 s ask for 4 s of CPU; below 2 s is starved.
+        assertTrue(ModelTest.cpuStarved(1999, 1000, 4));
+        assertFalse(ModelTest.cpuStarved(2000, 1000, 4));
+        assertFalse(ModelTest.cpuStarved(3900, 1000, 4));
+        // Not known: not starved.
+        assertFalse(ModelTest.cpuStarved(-1, 1000, 4));
+        assertFalse(ModelTest.cpuStarved(100, 0, 4));
+        assertFalse(ModelTest.cpuStarved(100, 1000, 0));
+    }
 }
