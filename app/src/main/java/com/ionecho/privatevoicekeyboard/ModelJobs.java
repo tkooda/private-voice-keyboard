@@ -23,15 +23,19 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The model import and the model tests, process-wide, so they survive a
  * restart of MainActivity. One import at a time: the checks and the copy to
- * models/<name>.part, then the test of the copy, which then becomes the
- * model; the other picked files wait in order. One test at a time:
- * Re-tests and import tests wait in one queue, which Stop tests clears. The
+ * models/<name>.part, which then becomes the model; the other picked files
+ * wait in order. No test starts while a copy runs or waits; once all are
+ * done, the tests of the new models join the queue in the order of the
+ * cards. One test at a time: Re-tests and import tests wait in one queue,
+ * which Stop tests clears. The
  * state lives on the main thread: the copy runs on its own thread, and the
  * native test (ModelTester) of the app process reports here. A test starts
  * whatever screen shows, or none; the screen attaches in onStart and
@@ -45,9 +49,6 @@ final class ModelJobs {
     /** Phases of the import. */
     static final int NONE = 0;
     static final int COPYING = 1;
-    /** Copied; the test waits for the running test to end. */
-    static final int COPIED = 2;
-    static final int TESTING = 3;
     /** The row shows the error until it is dismissed. */
     static final int FAILED = 4;
 
@@ -72,6 +73,10 @@ final class ModelJobs {
     private static final Map<String, Integer> notes = new HashMap<>();
     /** The reason under the note "Can't load this model" by model file name. */
     private static final Map<String, String> reasons = new HashMap<>();
+    /** The file names of the models imported since the copies began whose tests join the queue after them. */
+    private static final List<String> copiedImports = new ArrayList<>();
+    /** The paths of the imported models whose test waits or runs: one that can't load is deleted. */
+    private static final Set<String> importTests = new HashSet<>();
 
     private static int phase = NONE;
     /** The name of the import row: the stored file name, or the picked name when it is not one. */
@@ -271,7 +276,7 @@ final class ModelJobs {
 
     /** Whether an import runs; more picked files wait meanwhile. */
     static boolean importing() {
-        return phase == COPYING || phase == COPIED || phase == TESTING;
+        return phase == COPYING;
     }
 
     static String importName() {
@@ -281,11 +286,6 @@ final class ModelJobs {
     /** The percent of the copy; -1 when the size is not known. */
     static int importPercent() {
         return percent;
-    }
-
-    /** The running test of the import, or null. */
-    static ModelTest.Run importRun() {
-        return phase == TESTING ? test : null;
     }
 
     /** The reason under the error of a failed import, or null. */
@@ -317,8 +317,9 @@ final class ModelJobs {
 
     /**
      * Starts the import of the next picked file when none runs. When none
-     * waits either, a toast tells the files skipped as imported already;
-     * for one, the screen shows its model.
+     * waits either, the tests of the copied models join the queue in the
+     * order of the cards, and a toast tells the files skipped as imported
+     * already; for one, the screen shows its model.
      */
     private static void nextImport() {
         if (importing()) return;
@@ -328,6 +329,13 @@ final class ModelJobs {
             startImport(pick.uri, pick.displayName, pick.size);
             return;
         }
+        for (String fileName : TestQueue.inOrder(MainActivity.cardOrder(app), copiedImports)) {
+            String path = new File(ModelStore.modelsDir(app), fileName).getPath();
+            queue.add(path);
+            importTests.add(path);
+        }
+        copiedImports.clear();
+        startNext();
         if (skipped == 1) {
             Toast.makeText(app, R.string.models_import_duplicate, Toast.LENGTH_SHORT).show();
             if (screen != null) screen.showModel(skippedModel);
@@ -496,9 +504,9 @@ final class ModelJobs {
     }
 
     /**
-     * The end of the copy: a failure shows in the row, a copy goes to its
-     * test. A model imported already is not copied: the row goes and the
-     * next import starts.
+     * The end of the copy: a failure shows in the row, a copy becomes the
+     * model and its test waits for the end of the copies. A model imported
+     * already is not copied: the row goes and the next import starts.
      */
     private static void copied(File copy, int err, long size, boolean deletable) {
         if (phase != COPYING || copy != part) return;
@@ -521,47 +529,37 @@ final class ModelJobs {
             return;
         }
         pickedDeletable = deletable;
-        phase = COPIED;
-        // Not queued after a Stop tests: startNext keeps it untested.
-        if (!untested) queue.add(part.getPath());
-        startNext();
+        // Not tested after a Stop tests.
+        if (!untested) copiedImports.add(name);
+        keepImport();
     }
 
     /**
-     * Starts the next test of the queue when none runs. Without the memory for
-     * its test a copy becomes the model untested, and a model gets the note
-     * "Not enough memory to test". A copy whose test Stop tests dropped
-     * becomes the model untested.
+     * Starts the next test of the queue when none runs and no copy runs or
+     * waits. Without the memory for its test a model gets the note "Not
+     * enough memory to test".
      */
     private static void startNext() {
-        if (test == null && phase == COPIED && !queue.waits(part.getPath())) keepImport(null, 0);
         String path;
-        while ((path = queue.start()) != null) {
+        while (!importing() && picks.isEmpty() && (path = queue.start()) != null) {
             File model = new File(path);
-            boolean copy = phase == COPIED && model.equals(part);
-            if (!copy && !model.exists()) {
+            if (!model.exists()) {
                 // Deleted while its test waited.
                 queue.end();
+                importTests.remove(path);
             } else if (!enoughMemory(app, model)) {
                 queue.end();
-                if (copy) {
-                    keepImport(null, R.string.model_test_no_memory);
-                } else {
-                    notes.put(model.getName(), R.string.model_test_no_memory);
-                }
+                importTests.remove(path);
+                notes.put(model.getName(), R.string.model_test_no_memory);
             } else {
-                if (copy) phase = TESTING;
                 startTest(model);
             }
         }
         changed();
     }
 
-    /**
-     * Ends the import keeping the copy: it becomes the model, with the result
-     * of its test when there is one, and with the red {@code note} (0: none).
-     */
-    private static void keepImport(ModelInfo result, int note) {
+    /** Ends the import keeping the copy: it becomes the model, untested. */
+    private static void keepImport() {
         File copy = part;
         File model = new File(copy.getParentFile(), name);
         part = null;
@@ -572,17 +570,8 @@ final class ModelJobs {
         }
         // A model imported under the name of an older one gets its own name and result.
         ModelName.of(header, name).write(model);
-        File info = ModelInfo.file(model);
-        if (result != null) {
-            result.write(info);
-        } else {
-            info.delete();
-        }
-        if (note != 0) {
-            notes.put(name, note);
-        } else {
-            notes.remove(name);
-        }
+        ModelInfo.file(model).delete();
+        notes.remove(name);
         reasons.remove(name);
         // The copy is whole: the original may go now.
         originals.put(name, new Original(name, picked, model.length(), pickedDeletable));
@@ -641,12 +630,15 @@ final class ModelJobs {
 
     /**
      * Stop tests: the running test stops at its next safe point and its
-     * result goes; no test waits any more. A copied import stays, untested;
-     * the one that copies and the picked files that wait import untested.
+     * result goes; no test waits any more. The copied imports stay,
+     * untested; the one that copies and the picked files that wait import
+     * untested.
      */
     static void stopTests() {
         if (phase == COPYING) untested = true;
         for (Pick pick : picks) pick.untested = true;
+        copiedImports.clear();
+        importTests.clear();
         queue.stop();
         if (test != null) stop();
         startNext();
@@ -657,6 +649,8 @@ final class ModelJobs {
      * or it stops as by Stop tests and its result goes; the next test starts.
      */
     static void skip(String path) {
+        importTests.remove(path);
+        copiedImports.remove(new File(path).getName());
         if (queue.skip(path) && test != null) stop();
         startNext();
     }
@@ -733,8 +727,8 @@ final class ModelJobs {
     }
 
     /**
-     * Ends the running test of {@code path}. The test of an import keeps the
-     * copy as the model, or deletes it when the test failed. A Re-test keeps
+     * Ends the running test of {@code path}. The test of an import deletes
+     * the model when it can't load. A Re-test keeps
      * its result, or notes a failure in the row. A busy error, the watchdog
      * or unreadable test audio measures nothing and keeps the model and its
      * result with the note "Test failed (...)"; a test that Stop tests
@@ -745,8 +739,8 @@ final class ModelJobs {
         if (running(path) == null) return;
         String why = reason != 0 ? app.getString(reason, type) : null;
         List<String> refs = references;
+        boolean imported = importTests.remove(path);
         if (endTest()) {
-            if (phase == TESTING && new File(path).equals(part)) keepImport(null, 0);
             startNext();
             return;
         }
@@ -758,21 +752,11 @@ final class ModelJobs {
             result = result.scored(Recording.SCRIPT_ID, ModelTest.clipsPercent(refs, result.text));
         }
         File model = new File(path);
-        if (phase == TESTING && model.equals(part)) {
-            if (failed) {
-                part.delete();
-                part = null;
-                errorReason = why;
-                fail(R.string.model_cant_load, 0);
-            } else {
-                keepImport(result, failNote);
-            }
-            startNext();
-            return;
-        }
         // A model deleted during its test gets no side files.
         if (model.exists()) {
-            if (failed) {
+            if (failed && imported) {
+                removeImport(model, why);
+            } else if (failed) {
                 notes.put(model.getName(), R.string.model_cant_load);
                 if (why != null) {
                     reasons.put(model.getName(), why);
@@ -788,6 +772,30 @@ final class ModelJobs {
             }
         }
         startNext();
+    }
+
+    /**
+     * Deletes an imported model that can't load, with its side files: the
+     * import row shows why, or a toast while a copy runs.
+     */
+    private static void removeImport(File model, String why) {
+        String fileName = model.getName();
+        model.delete();
+        ModelInfo.file(model).delete();
+        ModelName.file(model).delete();
+        new File(model.getPath() + ModelStore.TRANSLATE_SUFFIX).delete();
+        notes.remove(fileName);
+        reasons.remove(fileName);
+        if (originals.remove(fileName) != null) saveOriginals();
+        if (screen != null) screen.onModelRemoved();
+        if (importing()) {
+            Toast.makeText(app, fileName + ": " + app.getString(R.string.model_cant_load),
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        name = fileName;
+        errorReason = why;
+        fail(R.string.model_cant_load, 0);
     }
 
     /** Ends the running test: true when Stop tests stopped it. */

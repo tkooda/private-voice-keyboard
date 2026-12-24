@@ -67,4 +67,13 @@ final class TestQueue {
     boolean busy() {
         return running() != null || !waiting.isEmpty();
     }
+
+    /** The names of {@code names} that {@code order} holds, in its order. */
+    static List<String> inOrder(List<String> order, List<String> names) {
+        List<String> out = new ArrayList<>();
+        for (String name : order) {
+            if (names.contains(name)) out.add(name);
+        }
+        return out;
+    }
 }

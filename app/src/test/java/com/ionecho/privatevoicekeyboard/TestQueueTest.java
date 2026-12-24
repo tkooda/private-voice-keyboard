@@ -105,4 +105,12 @@ public class TestQueueTest {
         assertFalse(q.skip("x"));
         assertEquals("c", q.running());
     }
+
+    @Test
+    public void importTestsFollowCardOrder() {
+        assertEquals(java.util.Arrays.asList("c", "a"), TestQueue.inOrder(
+                java.util.Arrays.asList("c", "b", "a"), java.util.Arrays.asList("a", "c", "gone")));
+        assertTrue(TestQueue.inOrder(java.util.Arrays.asList("a"),
+                new java.util.ArrayList<>()).isEmpty());
+    }
 }

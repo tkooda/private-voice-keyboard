@@ -1027,7 +1027,7 @@ public class MainActivity extends AppCompatActivity {
     /**
      * The status of a row: "Testing model...", the seconds left and the
      * progress while its model is tested or its test waits, or its red note; for the import
-     * row its copy, its test or its error; for a picked file that waits "Queued for import...".
+     * row its copy or its error; for a picked file that waits "Queued for import...".
      */
     private void showStatus(View row) {
         if (row.getTag() == IMPORT_ROW) {
@@ -1041,8 +1041,6 @@ public class MainActivity extends AppCompatActivity {
                 setStatus(row, ModelJobs.importError(this), "", -1, true);
                 setReason(row, ModelJobs.importReason());
                 return;
-            } else if (phase != ModelJobs.NONE) {
-                showTesting(row, ModelJobs.importRun());
             } else {
                 setStatus(row, null, "", -1, false);
             }
@@ -1120,6 +1118,16 @@ public class MainActivity extends AppCompatActivity {
         ModelName shown = ModelName.read(new File(ModelStore.modelsDir(this), name));
         snackbar(getString(R.string.models_import_done,
                 shown != null ? shown.name : ModelName.base(name)));
+        String before = ModelStore.activeModel(this);
+        refreshList();
+        updateSetup();
+        if (!before.equals(ModelStore.activeModel(this))) {
+            reloadModelNative(this);
+        }
+    }
+
+    /** An imported model that can't load was deleted: another one may become active. */
+    void onModelRemoved() {
         String before = ModelStore.activeModel(this);
         refreshList();
         updateSetup();
