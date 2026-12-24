@@ -280,8 +280,16 @@ final class ModelJobs {
         if (originals.remove(fileName) != null) saveOriginals();
     }
 
-    /** The note of the original document under the row of a model, or null. */
+    /**
+     * The note of the original document under the row of a model, or null;
+     * none while the import test of the model waits or runs, as a model that
+     * can't load is deleted.
+     */
     static Original original(String fileName) {
+        if (copiedImports.contains(fileName)
+                || importTests.contains(new File(ModelStore.modelsDir(app), fileName).getPath())) {
+            return null;
+        }
         return originals.get(fileName);
     }
 
