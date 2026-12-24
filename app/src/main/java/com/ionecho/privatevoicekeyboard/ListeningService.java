@@ -30,16 +30,30 @@ public class ListeningService extends Service {
     /** Run on the main thread for the Stop action; set by the keyboard. */
     static volatile Runnable onStop;
 
+    /**
+     * Started but not yet in the foreground; a stop then waits for
+     * onStartCommand, since Android crashes the app if the service stops
+     * before startForeground. Main thread only.
+     */
+    private static boolean starting;
+    private static boolean stopWanted;
+
     /** Starts the service; call only while the keyboard is on screen. */
     static void start(Context ctx) {
+        stopWanted = false;
         try {
             ctx.startForegroundService(new Intent(ctx, ListeningService.class));
+            starting = true;
         } catch (RuntimeException e) {
             Log.w(TAG, "cannot start", e);
         }
     }
 
     static void stop(Context ctx) {
+        if (starting) {
+            stopWanted = true;
+            return;
+        }
         ctx.stopService(new Intent(ctx, ListeningService.class));
     }
 
@@ -75,6 +89,11 @@ public class ListeningService extends Service {
             // Not allowed now (e.g. the keyboard was already hidden): the
             // recording goes on as without this service.
             Log.w(TAG, "startForeground failed", e);
+            stopSelf();
+        }
+        starting = false;
+        if (stopWanted) {
+            stopWanted = false;
             stopSelf();
         }
         return START_NOT_STICKY;
