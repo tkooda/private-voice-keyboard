@@ -56,29 +56,8 @@ public class ModelTestTest {
     }
 
     @Test
-    public void stopsAfterTheLimit() {
-        assertFalse(ModelTest.shouldStop(-1, 0));
-        assertFalse(ModelTest.shouldStop(-1, 10000));
-        assertTrue(ModelTest.shouldStop(-1, 10001));
-        assertTrue(ModelTest.shouldStop(99, 10001));
-    }
-
-    @Test
-    public void stopsFromTenPercentWhenTheProjectionIsTooLong() {
-        // Before 10% only the limit counts, whatever the projection.
-        assertFalse(ModelTest.shouldStop(0, 9000));
-        assertFalse(ModelTest.shouldStop(9, 5000));
-        // From 10%: projected run time = elapsed * 100 / percent.
-        assertFalse(ModelTest.shouldStop(10, 1000));
-        assertTrue(ModelTest.shouldStop(10, 1001));
-        assertFalse(ModelTest.shouldStop(50, 5000));
-        assertTrue(ModelTest.shouldStop(50, 5001));
-        assertFalse(ModelTest.shouldStop(100, 10000));
-    }
-
-    @Test
     public void remainingSeconds() {
-        // Batch model: the time left to the 10 s limit, rounded up.
+        // Batch model: the time left to the 10 s estimate, rounded up.
         assertEquals(10, ModelTest.remainingSeconds(false, -1, 0));
         assertEquals(10, ModelTest.remainingSeconds(false, -1, 1));
         assertEquals(7, ModelTest.remainingSeconds(false, -1, 3000));
@@ -87,9 +66,11 @@ public class ModelTestTest {
         assertEquals(3, ModelTest.remainingSeconds(true, 40, 2000));
         assertEquals(1, ModelTest.remainingSeconds(true, 90, 4500));
         assertEquals(0, ModelTest.remainingSeconds(true, 100, 4000));
-        // No progress yet, or a projection past the limit: the time left to the limit.
+        // No progress yet: the time left to the estimate.
         assertEquals(10, ModelTest.remainingSeconds(true, 0, 0));
-        assertEquals(9, ModelTest.remainingSeconds(true, 5, 1000));
+        // A slow run: the projection, past the estimate.
+        assertEquals(19, ModelTest.remainingSeconds(true, 5, 1000));
+        assertEquals(90, ModelTest.remainingSeconds(true, 10, 10000));
     }
 
     @Test
@@ -365,43 +346,38 @@ public class ModelTestTest {
     @Test
     public void runIsTimedFromItsFirstProgress() {
         ModelTest.Run run = new ModelTest.Run("/m.gguf", 1000);
-        // Loading: no countdown, and no stop however long it takes.
+        // Loading: no countdown.
         assertEquals(-1, run.secondsLeft(60000));
-        assertFalse(run.stopNow(60000));
         assertEquals(-1, run.percent());
         // A streaming run reports 0% first.
-        assertFalse(run.progress(0, 61000));
+        run.progress(0, 61000);
         assertEquals(10, run.secondsLeft(61000));
         // Half done after 3 s: 3 s left.
-        assertFalse(run.progress(50, 64000));
+        run.progress(50, 64000);
         assertEquals(50, run.percent());
         assertEquals(3, run.secondsLeft(64000));
     }
 
     @Test
-    public void slowStreamingRunStopsOnceFromTenPercent() {
+    public void slowStreamingRunCountsDownItsProjection() {
         ModelTest.Run run = new ModelTest.Run("/m.gguf", 0);
-        assertFalse(run.progress(0, 1000));
-        // Below 10% there is no projection.
-        assertFalse(run.progress(5, 3000));
-        // 10% in 2001 ms: 20 s projected.
-        assertTrue(run.progress(10, 3001));
-        assertFalse(run.progress(11, 3200));
-        assertFalse(run.stopNow(20000));
+        run.progress(0, 1000);
+        // 10% in 20 s: 180 s left, far past the estimate.
+        run.progress(10, 21000);
+        assertEquals(180, run.secondsLeft(21000));
+        assertFalse(run.timedOut(21000));
     }
 
     @Test
-    public void batchRunStopsAtTheLimitOnTheTimer() {
+    public void batchRunCountdownBlanksOnceTheEstimateIsSpent() {
         ModelTest.Run run = new ModelTest.Run("/m.gguf", 0);
-        assertFalse(run.progress(-1, 2000));
+        run.progress(-1, 2000);
         assertEquals(-1, run.percent());
         assertEquals(10, run.secondsLeft(2000));
         assertEquals(1, run.secondsLeft(11000));
-        assertFalse(run.stopNow(12000));
         assertEquals(-1, run.secondsLeft(12000));
-        assertTrue(run.stopNow(12001));
-        assertFalse(run.stopNow(13000));
         assertEquals(-1, run.secondsLeft(13000));
+        assertFalse(run.timedOut(13000));
     }
 
     @Test
@@ -431,41 +407,18 @@ public class ModelTestTest {
     }
 
     @Test
-    public void noProjectionBeforeTheFirstClipEnds() {
-        assertEquals(25, ModelTest.firstClipPercent(new int[] {1, 3}));
-        assertEquals(33, ModelTest.firstClipPercent(new int[] {1, 2}));
-        assertEquals(100, ModelTest.firstClipPercent(new int[] {5}));
-        assertEquals(0, ModelTest.firstClipPercent(new int[] {0}));
-        // A slow start: 20% after 5 s projects 25 s, but the first clip is 25%.
-        assertFalse(ModelTest.shouldStop(20, 5000, 10000, 25));
-        assertTrue(ModelTest.shouldStop(25, 5000, 10000, 25));
-        assertFalse(ModelTest.shouldStop(25, 2500, 10000, 25));
-        // A short first clip: the projection starts at PROJECT_PERCENT.
-        assertTrue(ModelTest.shouldStop(10, 1001, 10000, 5));
-        // The stop time holds before the first clip ends.
-        assertTrue(ModelTest.shouldStop(20, 10001, 10000, 25));
-        ModelTest.Run run = new ModelTest.Run("m", 0, 10000);
-        run.clips(new int[] {1, 3});
-        assertFalse(run.progress(0, 0));
-        assertFalse(run.progress(20, 5000));
-        assertTrue(run.progress(25, 5000));
-    }
-
-    @Test
-    public void stopTimeFollowsLongAudio() {
-        assertEquals(ModelTest.STOP_MS, ModelTest.stopMs(5000));
-        assertEquals(45000, ModelTest.stopMs(45000));
-        assertFalse(ModelTest.shouldStop(-1, 40000, 45000));
-        assertTrue(ModelTest.shouldStop(-1, 45001, 45000));
-        assertTrue(ModelTest.shouldStop(10, 4501, 45000));
+    public void estimateAndWatchdogFollowLongAudio() {
+        assertEquals(ModelTest.ESTIMATE_MS, ModelTest.estimateMs(5000));
+        assertEquals(45000, ModelTest.estimateMs(45000));
         assertEquals(35, ModelTest.remainingSeconds(false, -1, 10000, 45000));
+        // The watchdog: at least 90 s, else 5 x the audio + 30 s.
+        assertEquals(90000, ModelTest.watchdogMs(0));
+        assertEquals(90000, ModelTest.watchdogMs(12000));
+        assertEquals(287500, ModelTest.watchdogMs(ModelTest.TEST_CLIP_MS));
         ModelTest.Run run = new ModelTest.Run("m", 0, 45000);
-        assertFalse(run.progress(0, 1000));
-        assertFalse(run.stopNow(40000));
-        assertTrue(run.stopNow(46001));
-        // The watchdog waits the extra stop time too.
-        assertFalse(run.timedOut(ModelTest.WATCHDOG_MS + 35000));
-        assertTrue(run.timedOut(ModelTest.WATCHDOG_MS + 35001));
+        run.progress(0, 1000);
+        assertFalse(run.timedOut(255000));
+        assertTrue(run.timedOut(255001));
     }
 
     @Test

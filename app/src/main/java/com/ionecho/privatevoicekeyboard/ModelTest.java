@@ -8,20 +8,25 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The model test as a model's row shows it: whether it can run, when to stop
- * a slow test, the seconds left, and the texts and rating steps of the
+ * The model test as a model's row shows it: whether it can run, when to give
+ * up a hung test, the seconds left, and the texts and rating steps of the
  * Speed, Accuracy and RAM lines.
  */
 final class ModelTest {
 
-    /** A test stops when it runs, or is projected to run, longer than this. */
-    static final long STOP_MS = 10000;
-    /** The progress in percent from which the run time is projected. */
-    static final int PROJECT_PERCENT = 10;
+    /** The shortest run time the countdown expects of a test: {@link #estimateMs}. */
+    static final long ESTIMATE_MS = 10000;
     /** The length in ms of the speech of the clips of the test clip (assets/bench_clip.wav). */
     static final long TEST_CLIP_MS = 51500;
-    /** A test without a result this long after its start is given up. */
+    /*
+     * A test runs to its end however slow the model is. Only a test without
+     * a result max(WATCHDOG_MS, WATCHDOG_TIMES x its audio length +
+     * WATCHDOG_EXTRA_MS) after its start is given up as hung
+     * (watchdogMs; the test clip: 287.5 s).
+     */
     static final long WATCHDOG_MS = 90000;
+    static final long WATCHDOG_TIMES = 5;
+    static final long WATCHDOG_EXTRA_MS = 30000;
 
     /**
      * The errors of a test that did not run, which say nothing about the
@@ -145,60 +150,32 @@ final class ModelTest {
     }
 
     /**
-     * The longest run of a test of {@code audioMs} of audio: STOP_MS, or the
-     * audio length when longer.
+     * The run time the countdown expects of a test of {@code audioMs} of
+     * audio: ESTIMATE_MS, or the audio length when longer.
      */
-    static long stopMs(long audioMs) {
-        return Math.max(STOP_MS, audioMs);
+    static long estimateMs(long audioMs) {
+        return Math.max(ESTIMATE_MS, audioMs);
     }
 
-    /** {@link #shouldStop(int, long, long)} at STOP_MS. */
-    static boolean shouldStop(int percent, long elapsedMs) {
-        return shouldStop(percent, elapsedMs, STOP_MS);
+    /** The time after its start at which a test of {@code audioMs} of audio is given up. */
+    static long watchdogMs(long audioMs) {
+        return Math.max(WATCHDOG_MS, WATCHDOG_TIMES * audioMs + WATCHDOG_EXTRA_MS);
     }
 
-    /**
-     * Whether to stop a running test: after {@code stopMs}, or from
-     * PROJECT_PERCENT on when the projected run time exceeds it.
-     * {@code percent} is -1 when the progress is not known (batch model).
-     */
-    static boolean shouldStop(int percent, long elapsedMs, long stopMs) {
-        return shouldStop(percent, elapsedMs, stopMs, 0);
-    }
-
-    /**
-     * {@link #shouldStop(int, long, long)}, with no projection before
-     * {@code firstPercent}, the share of the first clip: the start of the
-     * model does not count as slowness.
-     */
-    static boolean shouldStop(int percent, long elapsedMs, long stopMs, int firstPercent) {
-        return elapsedMs > stopMs || (percent >= Math.max(PROJECT_PERCENT, firstPercent)
-                && elapsedMs * 100 / percent > stopMs);
-    }
-
-    /** The percent of the audio in the first of the clips of {@code lengths}, rounded down. */
-    static int firstClipPercent(int[] lengths) {
-        long total = 0;
-        for (int length : lengths) total += length;
-        return total > 0 ? (int) (lengths[0] * 100L / total) : 0;
-    }
-
-    /** {@link #remainingSeconds(boolean, int, long, long)} at STOP_MS. */
+    /** {@link #remainingSeconds(boolean, int, long, long)} at ESTIMATE_MS. */
     static long remainingSeconds(boolean streaming, int percent, long elapsedMs) {
-        return remainingSeconds(streaming, percent, elapsedMs, STOP_MS);
+        return remainingSeconds(streaming, percent, elapsedMs, ESTIMATE_MS);
     }
 
     /**
      * Seconds left in a running test, rounded up: the projected rest of a
-     * streaming run, at most the time left to {@code stopMs}; for a batch
-     * model, or before any progress, the time left to {@code stopMs}.
+     * streaming run; for a batch model, or before any progress, the time
+     * left to {@code estimateMs}.
      */
-    static long remainingSeconds(boolean streaming, int percent, long elapsedMs, long stopMs) {
-        long ms = Math.max(0, stopMs - elapsedMs);
-        if (streaming && percent > 0) {
-            ms = Math.min(ms, Math.max(0, elapsedMs * (100 - percent) / percent));
-        }
-        return (ms + 999) / 1000;
+    static long remainingSeconds(boolean streaming, int percent, long elapsedMs, long estimateMs) {
+        long ms = streaming && percent > 0
+                ? elapsedMs * (100 - percent) / percent : estimateMs - elapsedMs;
+        return (Math.max(0, ms) + 999) / 1000;
     }
 
     /**
@@ -480,58 +457,42 @@ final class ModelTest {
 
     /**
      * A running test as its row follows it: timed from its first progress
-     * report, stopped once when {@link #shouldStop} says so (after its stop
-     * time), and given up WATCHDOG_MS after its start, plus the stop time
-     * beyond STOP_MS, when no result came.
+     * report, run to its end, and given up {@link #watchdogMs} after its
+     * start when no result came.
      */
     static final class Run {
         /** The model file under test. */
         final String path;
         private final long startMs;
-        /** The longest run: {@link #stopMs}. */
-        private final long stopMs;
+        /** The expected run time: {@link #estimateMs}. */
+        private final long estimateMs;
+        /** When the test is given up: {@link #watchdogMs}. */
+        private final long watchdogMs;
         /** When the first progress came, or -1: the timed run starts then. */
         private long firstMs = -1;
         private int percent = -1;
-        /** The share of the first clip: {@link #firstClipPercent}. */
-        private int firstPercent;
-        private boolean stopping;
 
         Run(String path, long nowMs) {
-            this(path, nowMs, STOP_MS);
+            this(path, nowMs, 0);
         }
 
-        Run(String path, long nowMs, long stopMs) {
+        /** A test of {@code audioMs} of audio. */
+        Run(String path, long nowMs, long audioMs) {
             this.path = path;
             startMs = nowMs;
-            this.stopMs = stopMs;
+            estimateMs = estimateMs(audioMs);
+            watchdogMs = watchdogMs(audioMs);
         }
 
-        /** A progress report at {@code nowMs}; true when the test must stop now. */
-        boolean progress(int percent, long nowMs) {
+        /** A progress report at {@code nowMs}. */
+        void progress(int percent, long nowMs) {
             if (firstMs < 0) firstMs = nowMs;
             this.percent = percent;
-            return stopNow(nowMs);
         }
 
-        /** The clip lengths of the test audio, known once it is read. */
-        void clips(int[] lengths) {
-            firstPercent = firstClipPercent(lengths);
-        }
-
-        /** True once, when the timed run reaches the stop decision. */
-        boolean stopNow(long nowMs) {
-            if (stopping || firstMs < 0
-                    || !shouldStop(percent, nowMs - firstMs, stopMs, firstPercent)) {
-                return false;
-            }
-            stopping = true;
-            return true;
-        }
-
-        /** Whether WATCHDOG_MS, plus the stop time beyond STOP_MS, passed since the start. */
+        /** Whether the watchdog time passed since the start. */
         boolean timedOut(long nowMs) {
-            return nowMs - startMs > WATCHDOG_MS + stopMs - STOP_MS;
+            return nowMs - startMs > watchdogMs;
         }
 
         /** The percent of the clip done; -1 before the run and for a batch model. */
@@ -542,11 +503,11 @@ final class ModelTest {
         /**
          * The seconds left ({@link #remainingSeconds}; a model that reports
          * its percent streams), or -1 before the timed run and once the
-         * estimate is spent or a stop was decided.
+         * estimate is spent.
          */
         long secondsLeft(long nowMs) {
-            if (firstMs < 0 || stopping) return -1;
-            long s = remainingSeconds(percent >= 0, percent, nowMs - firstMs, stopMs);
+            if (firstMs < 0) return -1;
+            long s = remainingSeconds(percent >= 0, percent, nowMs - firstMs, estimateMs);
             return s <= 0 ? -1 : s;
         }
     }

@@ -39,7 +39,7 @@ import java.util.Map;
  */
 final class ModelJobs {
     private static final String TAG = "ModelJobs";
-    /** How often a running test is checked: countdown, stop decision, watchdog. */
+    /** How often a running test is checked: countdown and watchdog. */
     private static final long TICK_MS = 500;
 
     /** Phases of the import. */
@@ -675,7 +675,7 @@ final class ModelJobs {
         List<Recording.Clip> clips = Recording.selected(app)
                 ? Recording.clips(app) : new ArrayList<>();
         List<File> files = null;
-        long stopMs = ModelTest.stopMs(ModelTest.TEST_CLIP_MS);
+        long audioMs = ModelTest.TEST_CLIP_MS;
         references = null;
         if (!clips.isEmpty()) {
             files = new ArrayList<>();
@@ -684,20 +684,12 @@ final class ModelJobs {
                 files.add(clip.file);
                 references.add(clip.reference);
             }
-            stopMs = ModelTest.stopMs(Recording.audioMs(clips));
+            audioMs = Recording.audioMs(clips);
         }
-        test = new ModelTest.Run(model.getPath(), SystemClock.elapsedRealtime(), stopMs);
+        test = new ModelTest.Run(model.getPath(), SystemClock.elapsedRealtime(), audioMs);
         if (tester == null) tester = new ModelTester();
         MAIN.postDelayed(TICK, TICK_MS);
         tester.start(app, model.getPath(), files);
-    }
-
-    /** The clip lengths of the test audio, on the thread that read it, before its first progress. */
-    static void onTestClips(String path, int[] lengths) {
-        MAIN.post(() -> {
-            ModelTest.Run run = running(path);
-            if (run != null) run.clips(lengths);
-        });
     }
 
     /** onModelTestProgress of the native test, on its thread. */
@@ -707,7 +699,8 @@ final class ModelJobs {
             // A test given up, or none.
             if (running(path) == null) return;
             // A Stop tests before the native test began was reset by its start.
-            if (test.progress(percent, now) || run(path) == null) stop();
+            test.progress(percent, now);
+            if (run(path) == null) stop();
             progress();
         });
     }
@@ -797,7 +790,7 @@ final class ModelJobs {
         if (tester != null) tester.cancelModelTestNative();
     }
 
-    /** The countdown, the stop decision without progress, and the watchdog. */
+    /** The countdown and the watchdog. */
     private static void tick() {
         if (test == null) return;
         long now = SystemClock.elapsedRealtime();
@@ -807,7 +800,6 @@ final class ModelJobs {
             testDone(test.path, "", ModelTest.TIMEOUT, 0, "");
             return;
         }
-        if (test.stopNow(now)) stop();
         progress();
         MAIN.postDelayed(TICK, TICK_MS);
     }

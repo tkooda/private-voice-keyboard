@@ -58,7 +58,6 @@ final class ModelTester {
                 System.arraycopy(part, 0, samples, at, part.length);
                 at += part.length;
             }
-            ModelJobs.onTestClips(path, lengths);
             testModelNative(path, samples, lengths);
         }, "model-test-start").start();
     }
