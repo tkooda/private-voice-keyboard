@@ -347,20 +347,52 @@ pub fn get_engine() -> Option<Arc<Mutex<Engine>>> {
     GLOBAL_ENGINE.lock().unwrap().clone()
 }
 
+/// Why a recording gave no text. The app shows it in a toast; the codes
+/// match `Dictation.noTextMessage` in Java.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum NoText {
+    /// The silence gate ([`crate::endpoint::has_speech_energy`]) rejected the audio.
+    Silence = 1,
+    /// The model gave no text.
+    Model = 2,
+    /// [`crate::script::filter`] removed all of the text.
+    Filtered = 3,
+    /// Transcribing failed.
+    Failed = 4,
+}
+
+/// The text of a transcription; `empty` says why there is none.
+pub struct Transcript {
+    pub text: String,
+    pub empty: Option<NoText>,
+}
+
+impl Transcript {
+    pub fn silence() -> Self {
+        Transcript { text: String::new(), empty: Some(NoText::Silence) }
+    }
+
+    /// `raw` from the model, after [`crate::script::filter`].
+    pub fn filtered(raw: &str, language: Option<&str>) -> Self {
+        let text = crate::script::filter(raw, language);
+        Transcript { empty: crate::script::no_text(raw, &text), text }
+    }
+}
+
 /// Transcribes a recording for someone waiting on the result (voice input): long quiet stretches
 /// before and after the speech are left out (see
 /// [`crate::endpoint::speech_range`]). Silence gives no text
 /// ([`crate::endpoint::has_speech_energy`]), and letters of a script the
 /// language does not use are dropped ([`crate::script::filter`]).
-pub fn transcribe_speech(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<String, String> {
+pub fn transcribe_speech(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<Transcript, String> {
     if !crate::endpoint::has_speech_energy(&samples) {
         log::info!("only silence recorded; nothing to transcribe");
-        return Ok(String::new());
+        return Ok(Transcript::silence());
     }
     let speech = crate::endpoint::speech_range(&samples);
     if speech.is_empty() {
         log::info!("only digital silence recorded; nothing to transcribe");
-        return Ok(String::new());
+        return Ok(Transcript::silence());
     }
     let samples = if speech.len() < samples.len() {
         log::info!(
@@ -416,13 +448,13 @@ pub fn streaming_available() -> bool {
 /// coming): a panic anywhere in the engine stack is caught and surfaced as a
 /// normal error, and a lock poisoned by an earlier panic is recovered instead
 /// of propagating the poison forever.
-fn transcribe_guarded(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<String, String> {
+fn transcribe_guarded(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<Transcript, String> {
     let audio_secs = samples.len() as f64 / 16_000.0;
     let started = std::time::Instant::now();
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let mut guard = engine.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let text = guard.transcribe(samples)?;
-        Ok(crate::script::filter(&text, guard.text_language.as_deref()))
+        Ok(Transcript::filtered(&text, guard.text_language.as_deref()))
     }))
     .unwrap_or_else(|_| {
         log::error!("transcription panicked; reporting as error");

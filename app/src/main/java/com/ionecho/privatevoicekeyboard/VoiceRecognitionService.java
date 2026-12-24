@@ -188,6 +188,13 @@ public class VoiceRecognitionService extends RecognitionService {
             post(Callback::endOfSpeech, false);
         }
 
+        // The session gave no text, and why (Dictation.noTextMessage).
+        public void onNoText(int reason) {
+            mainHandler.post(() -> {
+                if (callback != null) Dictation.showNoText(VoiceRecognitionService.this, reason);
+            });
+        }
+
         public void onResults(String text) {
             post(cb -> {
                 ArrayList<String> hypotheses = new ArrayList<>();

@@ -79,6 +79,11 @@ fn call_error(env: &mut JNIEnv, obj: &JObject, code: i32) {
     let _ = env.call_method(obj, "onError", "(I)V", &[code.into()]);
 }
 
+/// Why the session gave no text, for the toast (`onNoText(int)`).
+fn call_no_text(env: &mut JNIEnv, obj: &JObject, why: engine::NoText) {
+    let _ = env.call_method(obj, "onNoText", "(I)V", &[(why as i32).into()]);
+}
+
 fn call_results(env: &mut JNIEnv, obj: &JObject, text: &str) {
     if let Ok(jtxt) = env.new_string(text) {
         let _ = env.call_method(
@@ -373,10 +378,14 @@ fn finalize(shared: Arc<Endpoint>, stream: Arc<Mutex<Option<SendStream>>>) {
                 return;
             }
             match res {
-                Ok(text) if !text.trim().is_empty() => call_results(&mut env, target, &text),
-                Ok(_) => call_error(&mut env, target, ERROR_NO_MATCH),
+                Ok(t) if !t.text.trim().is_empty() => call_results(&mut env, target, &t.text),
+                Ok(t) => {
+                    call_no_text(&mut env, target, t.empty.unwrap_or(engine::NoText::Model));
+                    call_error(&mut env, target, ERROR_NO_MATCH)
+                }
                 Err(e) => {
                     log::error!("Transcription failed: {}", e);
+                    call_no_text(&mut env, target, engine::NoText::Failed);
                     call_error(&mut env, target, ERROR_SERVER);
                 }
             }

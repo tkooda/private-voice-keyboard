@@ -634,6 +634,11 @@ public class RustInputMethodService extends InputMethodService {
         });
     }
 
+    // Called from Rust: the recording gave no text, and why (Dictation.noTextMessage).
+    public void onNoText(int reason) {
+        mainHandler.post(() -> Dictation.showNoText(getApplicationContext(), reason));
+    }
+
     // Called from Rust
     public void onTextTranscribed(String result) {
         mainHandler.post(() -> {

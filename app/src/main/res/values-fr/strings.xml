@@ -273,6 +273,10 @@
 
     <!-- Voice panel and keyboard -->
     <string name="voice_no_speech">Aucune parole reconnue</string>
+    <string name="no_text_silence">Aucune parole entendue</string>
+    <string name="no_text_model">Le mod\u00e8le n\'a rien entendu</string>
+    <string name="no_text_filtered">Texte supprim\u00e9</string>
+    <string name="no_text_failed">\u00c9chec de la transcription</string>
     <string name="voice_processing">Traitement…</string>
     <string name="voice_need_mic">Autorisation du micro requise.\nAccordez-la dans l\'application.</string>
     <string name="voice_done">Terminé</string>

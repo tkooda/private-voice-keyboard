@@ -329,4 +329,14 @@ public class DictationTest {
         assertFalse(Dictation.sameApp(null, "org.chat"));
         assertFalse(Dictation.sameApp("org.chat", null));
     }
+
+    @Test
+    public void noTextMessageMapsTheNativeReasons() {
+        assertEquals(R.string.no_text_silence, Dictation.noTextMessage(1));
+        assertEquals(R.string.no_text_model, Dictation.noTextMessage(2));
+        assertEquals(R.string.no_text_filtered, Dictation.noTextMessage(3));
+        assertEquals(R.string.no_text_failed, Dictation.noTextMessage(4));
+        assertEquals(0, Dictation.noTextMessage(0));
+        assertEquals(0, Dictation.noTextMessage(5));
+    }
 }

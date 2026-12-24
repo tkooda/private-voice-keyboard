@@ -269,6 +269,10 @@
 
     <!-- Voice panel and keyboard -->
     <string name="voice_no_speech">Keine Sprache erkannt</string>
+    <string name="no_text_silence">Keine Sprache geh\u00f6rt</string>
+    <string name="no_text_model">Modell h\u00f6rte nichts</string>
+    <string name="no_text_filtered">Text entfernt</string>
+    <string name="no_text_failed">Transkription fehlgeschlagen</string>
     <string name="voice_processing">Wird verarbeitet…</string>
     <string name="voice_need_mic">Mikrofonberechtigung erforderlich.\nErteile sie in der App.</string>
     <string name="voice_done">Fertig</string>

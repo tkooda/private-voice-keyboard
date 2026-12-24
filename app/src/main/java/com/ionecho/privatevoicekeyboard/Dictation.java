@@ -13,6 +13,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -421,6 +422,26 @@ final class Dictation {
     static boolean micFailed(String status) {
         return status != null && (status.startsWith("Error: failed to open microphone")
                 || status.startsWith("Error: no microphone available"));
+    }
+
+    /**
+     * The toast for a recording that gave no text, by the reason code the
+     * native side sends (engine::NoText); 0 for an unknown code.
+     */
+    static int noTextMessage(int reason) {
+        switch (reason) {
+            case 1: return R.string.no_text_silence;
+            case 2: return R.string.no_text_model;
+            case 3: return R.string.no_text_filtered;
+            case 4: return R.string.no_text_failed;
+            default: return 0;
+        }
+    }
+
+    /** Shows the toast of {@link #noTextMessage}, if any. */
+    static void showNoText(Context ctx, int reason) {
+        int message = noTextMessage(reason);
+        if (message != 0) Toast.makeText(ctx, message, Toast.LENGTH_SHORT).show();
     }
 
     /** "Listening...", with the code of a Spoken language that is not Auto: "Listening (DE)...". */

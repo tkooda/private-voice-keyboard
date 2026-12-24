@@ -91,9 +91,30 @@ pub fn filter(text: &str, language: Option<&str>) -> String {
     kept.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// Why no text is left of the model text `raw` once [`filter`] made
+/// `filtered` of it; None while text is left.
+pub fn no_text(raw: &str, filtered: &str) -> Option<crate::engine::NoText> {
+    if !filtered.trim().is_empty() {
+        None
+    } else if raw.trim().is_empty() {
+        Some(crate::engine::NoText::Model)
+    } else {
+        Some(crate::engine::NoText::Filtered)
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::filter;
+    use super::{filter, no_text};
+    use crate::engine::NoText;
+
+    #[test]
+    fn no_text_names_who_left_no_text() {
+        assert_eq!(no_text("Hello", "Hello"), None);
+        assert_eq!(no_text("", ""), Some(NoText::Model));
+        assert_eq!(no_text(" \n", ""), Some(NoText::Model));
+        assert_eq!(no_text("\u{6211}", ""), Some(NoText::Filtered));
+    }
 
     const NIHAO: &str = "\u{4f60}\u{597d}";
     const SHIJIE: &str = "\u{4e16}\u{754c}";

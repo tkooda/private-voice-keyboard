@@ -273,6 +273,10 @@
 
     <!-- Voice panel and keyboard -->
     <string name="voice_no_speech">Nenhuma fala reconhecida</string>
+    <string name="no_text_silence">Nenhuma fala ouvida</string>
+    <string name="no_text_model">O modelo n\u00e3o ouviu nada</string>
+    <string name="no_text_filtered">Texto removido</string>
+    <string name="no_text_failed">Falha ao transcrever</string>
     <string name="voice_processing">Processando…</string>
     <string name="voice_need_mic">Permissão de microfone necessária.\nConceda-a no app.</string>
     <string name="voice_done">Concluído</string>

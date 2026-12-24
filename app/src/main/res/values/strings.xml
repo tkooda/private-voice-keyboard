@@ -287,6 +287,10 @@
 
     <!-- Voice panel and keyboard -->
     <string name="voice_no_speech">No speech recognized</string>
+    <string name="no_text_silence">No speech heard</string>
+    <string name="no_text_model">Model heard nothing</string>
+    <string name="no_text_filtered">Removed text</string>
+    <string name="no_text_failed">Transcribing failed</string>
     <string name="voice_processing">Processing…</string>
     <string name="voice_need_mic">Microphone permission required.\nGrant it in the main app.</string>
     <string name="voice_done">Done</string>

@@ -66,6 +66,8 @@ public class RecognizeActivity extends AppCompatActivity {
     private boolean donePending = false;
     // Sent, or left without sending: late callbacks change nothing.
     private boolean closed = false;
+    /** A toast said why the last recording gave no text (onNoText). */
+    private boolean noTextShown = false;
     private boolean nativeStarted = false;
     private MicLevelView micLevel;
     // The text so far, edited by the dictation code through its own connection.
@@ -161,6 +163,7 @@ public class RecognizeActivity extends AppCompatActivity {
             nativeStarted = true;
         }
         isRecording = true;
+        noTextShown = false;
         showState();
         if (isPauseAudioEnabled()) {
             audioPauser.request(this);
@@ -219,7 +222,7 @@ public class RecognizeActivity extends AppCompatActivity {
         if (text.isEmpty()) {
             // Nothing was recognized (e.g. auto-stop after silence only).
             // Say so: otherwise the panel just vanishes as if it broke.
-            Toast.makeText(getApplicationContext(), R.string.voice_no_speech,
+            if (!noTextShown) Toast.makeText(getApplicationContext(), R.string.voice_no_speech,
                     Toast.LENGTH_SHORT).show();
             setResult(Activity.RESULT_CANCELED);
             finish();
@@ -374,6 +377,15 @@ public class RecognizeActivity extends AppCompatActivity {
         runOnUiThread(() -> {
             // A partial posted just before a stop or cancel may run after it.
             if (isRecording) dictation.showPartial(partial);
+        });
+    }
+
+    // Called from Rust: the recording gave no text, and why (Dictation.noTextMessage).
+    public void onNoText(int reason) {
+        runOnUiThread(() -> {
+            if (closed) return;
+            noTextShown = true;
+            Dictation.showNoText(getApplicationContext(), reason);
         });
     }
 

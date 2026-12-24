@@ -125,6 +125,36 @@ fn notify_text(env: &mut JNIEnv, obj: &JObject, text: &str) {
     }
 }
 
+/// Reports why a recording gave no text, for the toast (`onNoText(int)`).
+fn notify_no_text(env: &mut JNIEnv, obj: &JObject, why: engine::NoText) {
+    let _ = env.call_method(obj, "onNoText", "(I)V", &[(why as i32).into()]);
+}
+
+/// Reports the final result of a recording. `heard`: segments of it gave
+/// text already, so an empty end is no reason for a toast.
+fn notify_result(
+    env: &mut JNIEnv,
+    obj: &JObject,
+    res: Result<engine::Transcript, String>,
+    heard: bool,
+) {
+    match res {
+        Ok(t) => {
+            notify_status(env, obj, "Ready");
+            if let Some(why) = t.empty.filter(|_| !heard) {
+                notify_no_text(env, obj, why);
+            }
+            notify_text(env, obj, &t.text);
+        }
+        Err(e) => {
+            if !heard {
+                notify_no_text(env, obj, engine::NoText::Failed);
+            }
+            notify_status(env, obj, &format!("Error: {}", e));
+        }
+    }
+}
+
 /// None if the JVM refuses a reference (the native calls then do nothing).
 pub fn init_session(env: JNIEnv, target: JObject) -> Option<VoiceSessionState> {
     android_logger::init_once(
@@ -367,14 +397,7 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 
         if let Some(eng_arc) = engine::get_engine() {
             let res = engine::transcribe_speech(&eng_arc, buffer);
-
-            match res {
-                Ok(text) => {
-                    notify_status(&mut env, obj, "Ready");
-                    notify_text(&mut env, obj, &text);
-                }
-                Err(e) => notify_status(&mut env, obj, &format!("Error: {}", e)),
-            }
+            notify_result(&mut env, obj, res, false);
         } else {
             notify_status(&mut env, obj, "Error: model not loaded");
         }
@@ -456,9 +479,9 @@ fn spawn_live_worker(
         let res = match streamed {
             // A silent recording gives no text, as in engine::transcribe_speech.
             Some(_) if all.as_ref().is_some_and(|a| !endpoint::has_speech_energy(a)) => {
-                Ok(String::new())
+                Ok(engine::Transcript::silence())
             }
-            Some(text) => Ok(script::filter(&text, language)),
+            Some(text) => Ok(engine::Transcript::filtered(&text, language)),
             None => {
                 // Wait for the recording to end, then transcribe it in one pass.
                 let all = match all {
@@ -474,13 +497,7 @@ fn spawn_live_worker(
                 engine::transcribe_speech(&eng, all)
             }
         };
-        match res {
-            Ok(text) => {
-                notify_status(&mut env, obj, "Ready");
-                notify_text(&mut env, obj, &text);
-            }
-            Err(e) => notify_status(&mut env, obj, &format!("Error: {}", e)),
-        }
+        notify_result(&mut env, obj, res, false);
     });
 
     tx
@@ -532,6 +549,8 @@ fn spawn_segment_worker(state: &VoiceSessionState) -> Segments {
             Err(_) => return,
         };
         let obj = target_ref.as_obj();
+        // Some segment gave text: no toast if the rest gives none.
+        let mut heard = false;
         // A closed channel without a final job means the recording was canceled.
         for job in rx {
             if worker_canceled.load(Ordering::SeqCst) {
@@ -562,16 +581,12 @@ fn spawn_segment_worker(state: &VoiceSessionState) -> Segments {
                 if let Err(e) = &res {
                     log::warn!("segment not transcribed: {}", e);
                 }
-                notify_segment(&mut env, obj, res.as_deref().ok());
+                let text = res.as_ref().ok().map(|t| t.text.as_str());
+                heard |= text.is_some_and(|t| !t.trim().is_empty());
+                notify_segment(&mut env, obj, text);
                 continue;
             }
-            match res {
-                Ok(text) => {
-                    notify_status(&mut env, obj, "Ready");
-                    notify_text(&mut env, obj, &text);
-                }
-                Err(e) => notify_status(&mut env, obj, &format!("Error: {}", e)),
-            }
+            notify_result(&mut env, obj, res, heard);
             return;
         }
     });

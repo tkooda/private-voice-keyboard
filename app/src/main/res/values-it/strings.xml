@@ -273,6 +273,10 @@
 
     <!-- Voice panel and keyboard -->
     <string name="voice_no_speech">Nessun parlato riconosciuto</string>
+    <string name="no_text_silence">Nessun parlato udito</string>
+    <string name="no_text_model">Il modello non ha sentito nulla</string>
+    <string name="no_text_filtered">Testo rimosso</string>
+    <string name="no_text_failed">Trascrizione non riuscita</string>
     <string name="voice_processing">Elaborazione…</string>
     <string name="voice_need_mic">Serve il permesso del microfono.\nConcedilo nell\'app.</string>
     <string name="voice_done">Fine</string>
