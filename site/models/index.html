@@ -166,7 +166,7 @@
       </details>
       <details @toggle="opened" x-show="m.versions">
         <summary>More versions</summary>
-        <div class="file" x-show="m.fileUrl"><span><span x-text="m.versionText"></span> (default)<span class="vline" x-show="m.line.length"><template x-for="p in m.line" :key="p.key"><span><span x-show="p.sep"> - </span><span :class="p.cls" x-text="p.text"></span></span></template></span></span><a :href="m.fileUrl" class="button dl btn-small">Download<span x-show="m.sizeText" x-text="m.sizeText"></span></a></div>
+        <div class="file" x-show="m.fileUrl"><span><span x-text="m.versionText"></span> (default)<span class="vline" x-show="m.line.length"><template x-for="p in m.line" :key="p.key"><span><span x-show="p.sep"> - </span><span :class="p.cls" x-text="p.text"></span></span></template></span></span><a :href="m.fileUrl" class="button dl btn-small">Download<span x-show="m.recSizeText" x-text="m.recSizeText"></span></a></div>
         <p class="small" x-show="m.loading">Loading files...</p>
         <template x-for="f in m.files" :key="f.path">
           <div class="file"><span><span x-text="f.text"></span><span class="vline" x-show="f.line.length"><template x-for="p in f.line" :key="p.key"><span><span x-show="p.sep"> - </span><span :class="p.cls" x-text="p.text"></span></span></template></span></span><a :href="f.url" class="button dl btn-small">Download<span x-show="f.sizeText" x-text="f.sizeText"></span></a></div>

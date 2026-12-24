@@ -233,18 +233,21 @@ test('A file gone from the repository gives no row, and Download moves to a file
   assert.equal(m.files.length, 0);
   assert.match(m.fileUrl, /\/b-Q8_0\.gguf\?download=true$/);
   assert.equal(m.versionText, 'Q8_0');
-  assert.equal(m.sizeText, Fit.sizeText(700));
+  assert.equal(m.recSizeText, Fit.sizeText(700));
   const none = await load(['a-Q4_K_M.gguf'], [entry('x.bin', 5)]);
   await openFiles(none, none.all[0]);
   assert.equal(none.all[0].fileUrl, '');
   assert.match(none.all[0].error, /No \.gguf file/);
 });
 
-test('The size text of a card becomes the exact size of the file behind Download', async () => {
-  const app = await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [entry('a-Q4_K_M.gguf', 900), entry('b-Q8_0.gguf', 700)]);
+test('The size and RAM text of a card stay the estimate; only its row in More versions shows the exact size', async () => {
+  const app = await load(['a-Q4_K_M.gguf', 'b-Q8_0.gguf'], [entry('a-Q4_K_M.gguf', 900), entry('b-Q8_0.gguf', 700)], '#ram=8');
   const m = app.all[0];
+  const before = [m.sizeText, m.ramText, m.ramCls];
+  assert.equal(m.sizeText, '~' + Fit.sizeText(Fit.estimateSize(6e8, 'a-Q4_K_M.gguf')));
   await openFiles(app, m);
-  assert.equal(m.sizeText, Fit.sizeText(900));
+  assert.deepEqual([m.sizeText, m.ramText, m.ramCls], before);
+  assert.equal(m.recSizeText, Fit.sizeText(900));
 });
 
 test('The Parameters filter is an under limit', async () => {
@@ -298,7 +301,7 @@ test('Opening Other sizes keeps the card in its place and its files in the card'
   assert.equal(before, 'acme/model,zed/other');
   const m = app.all.find((x) => x.id === 'acme/model');
   await openFiles(app, m);
-  assert.equal(m.sizeText, Fit.sizeText(900e6));
+  assert.equal(m.recSizeText, Fit.sizeText(900e6));
   assert.equal(ids(), before);
   assert.equal(app.all.length, 2);
   assert.equal(m.files.map((f) => f.path).join(), 'b-Q8_0.gguf');

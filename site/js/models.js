@@ -440,7 +440,7 @@
     });
   }
 
-  function loadFiles(m, ram, done) {
+  function loadFiles(m, done) {
     var key = 'pvk-tree-' + m.id;
     var cached = cacheGet(key);
     var p = Array.isArray(cached) ? Promise.resolve(cached) : fetchJson(HF + '/api/models/' + repoPath(m.id) + '/tree/main?recursive=true').then(function (r) {
@@ -477,14 +477,11 @@
       if (!file) m.fileUrl = m.rec ? m.rec.url : '';
       m.files = m.files.filter(function (f) { return f !== m.rec; });
       if (!m.rec) m.error = 'No .gguf file found in this repository.';
-      // The exact size of the file behind Download replaces the estimate in
-      // the RAM line only. The filters and the order keep the estimate, so
-      // that the card does not move or leave the list while it is open.
-      if (m.rec) m.sizeText = m.rec.sizeText;
-      if (file) {
-        m.ramCls = Fit.sizeClass(Fit.memoryOf(file.size), ram);
-        m.ramText = Fit.ramText(m.ramCls, Fit.memoryOf(file.size));
-      }
+      // The exact size of the file behind Download shows in its row of More
+      // versions only. The card, the filters and the order keep the
+      // estimate, so that the card does not change, move or leave the list
+      // while it is open.
+      if (m.rec) m.recSizeText = m.rec.sizeText;
       if (done) done(m);
     }, function (e) {
       m.error = e.message;
@@ -603,6 +600,7 @@
               m.ramCls = Fit.sizeClass(Fit.memoryOf(size), dev.ram);
               m.ramText = Fit.ramText(m.ramCls, Fit.memoryOf(size));
               m.sizeText = size ? '~' + Fit.sizeText(size) : '';
+              m.recSizeText = m.sizeText;
               m.dlSize = size;
               m.extras.forEach(function (x) {
                 x.size = Fit.estimateSize(x.params, x.path);
@@ -727,7 +725,7 @@
 
         opened: function (e) {
           var m = this.m;
-          if (e.target.open && !m.rec && !m.loading) loadFiles(m, this.ram, this.lines ? this.lines.bind(this) : null);
+          if (e.target.open && !m.rec && !m.loading) loadFiles(m, this.lines ? this.lines.bind(this) : null);
           if (e.target.open) loadBase(m, this.lang || '', this.edges ? this.edges(this.lang || '') : null);
         }
       };
