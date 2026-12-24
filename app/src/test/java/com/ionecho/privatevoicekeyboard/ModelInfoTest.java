@@ -292,4 +292,105 @@ public class ModelInfoTest {
         // A disturbed result is reused too.
         assertTrue(ModelInfo.onAudio(clip.disturbed(), ""));
     }
+
+    /** A native run of the sentences {@code texts} with run times {@code clipMs} ("100,200"). */
+    private static ModelInfo partsRun(String clipMs, long memKb, String... texts) {
+        long runMs = 0;
+        for (String ms : clipMs.split(",")) runMs += Long.parseLong(ms);
+        return ModelInfo.parse("arch=a\naudio_ms=" + 1000 * texts.length + "\ndone_ms="
+                + 1000 * texts.length + "\nrun_ms=" + runMs + "\nmem_kb=" + memKb
+                + "\nstopped=0\ntext=" + String.join("\t", texts) + "\nclip_ms=" + clipMs);
+    }
+
+    private static java.util.List<Long> lengths(int n) {
+        java.util.List<Long> out = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) out.add(1000L);
+        return out;
+    }
+
+    @Test
+    public void sumsTheSentencesAndRunsOnlyAChangedOne() {
+        java.util.List<String> audios = Arrays.asList("en-1/a", "en-1/b", "en-1/c");
+        ModelInfo first = ModelInfo.combine(null,
+                partsRun("100,200,300", 500, "one", "two", "three").testedAt(10)
+                        .split(audios, lengths(3)), audios, "en-1/abc", "en-1/abc");
+        assertEquals("en-1/abc", first.audio);
+        assertEquals(600, first.runMs);
+        assertEquals(3000, first.audioMs);
+        assertEquals("one\ttwo\tthree", first.text);
+        // Kept in the file and read back.
+        ModelInfo read = ModelInfo.parse(first.format());
+        assertEquals(3, read.parts.size());
+        assertEquals("two", read.parts.get(1).text);
+        assertEquals(600, read.runMs);
+
+        // Sentence b re-recorded: only it is pending.
+        java.util.List<String> now = Arrays.asList("en-1/a", "en-1/b2", "en-1/c");
+        assertEquals(Collections.singletonList(1), ModelInfo.pending(read, now));
+        ModelInfo second = ModelInfo.combine(read,
+                partsRun("50", 900, "TWO").testedAt(20).disturbed()
+                        .split(Collections.singletonList("en-1/b2"), lengths(1)),
+                now, "en-1/ab2c", "en-1/b2");
+        assertEquals("en-1/ab2c", second.audio);
+        assertEquals(450, second.runMs);
+        assertEquals(900, second.memKb);
+        assertTrue(second.disturbed);
+        assertEquals(20, second.tested);
+        assertEquals("one\tTWO\tthree", second.text);
+        // The part of the old sentence b went.
+        assertEquals(3, second.parts.size());
+        // A disturbed part is pending again.
+        assertEquals(Collections.singletonList(1), ModelInfo.pending(second, now));
+        // Test missing: the sum of other sentences is not on the audio now.
+        assertTrue(ModelTest.missing(read, false, "en-1/ab2c"));
+        assertFalse(ModelTest.missing(first, false, "en-1/abc"));
+    }
+
+    @Test
+    public void sumsKeptPartsWithoutARun() {
+        java.util.List<String> audios = Arrays.asList("en-1/a", "en-1/b");
+        ModelInfo old = ModelInfo.combine(null,
+                partsRun("100,200", 500, "one", "two").split(audios, lengths(2)),
+                audios, "en-1/ab", "en-1/ab");
+        // Sentence b deleted: a still has its part.
+        java.util.List<String> now = Collections.singletonList("en-1/a");
+        assertTrue(ModelInfo.pending(old, now).isEmpty());
+        ModelInfo sum = ModelInfo.combine(old, null, now, "en-1/a!", "en-1/a!");
+        assertEquals(100, sum.runMs);
+        assertEquals("one", sum.text);
+        assertEquals("en-1/a!", sum.audio);
+    }
+
+    @Test
+    public void keepsTheBetterRunOfASentence() {
+        java.util.List<String> audios = Collections.singletonList("en-1/a");
+        ModelInfo old = ModelInfo.combine(null,
+                partsRun("100", 500, "one").split(audios, lengths(1)), audios, "x", "x");
+        ModelInfo slower = ModelInfo.combine(old,
+                partsRun("300", 700, "uno").split(audios, lengths(1)), audios, "x", "x");
+        assertEquals(100, slower.runMs);
+        assertEquals("one", slower.text);
+        assertEquals(700, slower.memKb);
+    }
+
+    @Test
+    public void partsOfAnOldResultOrAStoppedRunAreNone() {
+        java.util.List<String> audios = Arrays.asList("en-1/a", "en-1/b");
+        // A result of one fingerprint over all sentences: each is pending.
+        ModelInfo old = run(false, 2800, -1, false, 1, "one\ttwo").scored("en-1/ab", 90);
+        assertEquals(Arrays.asList(0, 1), ModelInfo.pending(old, audios));
+        assertTrue(ModelInfo.parse(old.format()).parts.isEmpty());
+        // Without a run time per clip a run has no parts; it keeps the audio it ran.
+        ModelInfo noParts = ModelInfo.combine(old,
+                run(false, 2800, -1, false, 1, "one\ttwo").split(audios, lengths(2)),
+                audios, "en-1/ab", "en-1/ab");
+        assertTrue(noParts.parts.isEmpty());
+        assertEquals("en-1/ab", noParts.audio);
+        // The parts stay after a test of the test clip.
+        ModelInfo withParts = ModelInfo.combine(null,
+                partsRun("100,200", 500, "one", "two").split(audios, lengths(2)),
+                audios, "en-1/ab", "en-1/ab");
+        ModelInfo clip = run(false, 2800, -1, false, 1, "x");
+        assertEquals(2, ModelInfo.merge(withParts, clip).parts.size());
+    }
 }
