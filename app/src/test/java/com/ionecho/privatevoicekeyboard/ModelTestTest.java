@@ -461,42 +461,35 @@ public class ModelTestTest {
     }
 
     @Test
-    public void scoreWeighsAccuracySpeedAndRam() {
-        assertEquals(0.95, ModelTest.score(100, 30, false, 0), 1e-9);
-        assertEquals(1.0, ModelTest.score(100, 6, true, 1), 1e-6);
-        // 95%: half; batch 4x: Slow, 0; 750 MB: half.
-        assertEquals(0.75 * 0.5 + 0.05 * 0.5, ModelTest.score(95, 4, false, 750 * 1024), 1e-9);
-        // sqrt of the range: half the log scale.
-        assertEquals(0.2 * 0.5, ModelTest.score(80, Math.sqrt(4 * 30), false, 2000 * 1024), 1e-9);
-        assertEquals(0.0, ModelTest.score(-1, 0, false, 0), 1e-9);
-    }
-
-    @Test
-    public void cardOrderIsScoreThenUntestedByImport() {
+    public void cardOrderIsAccuracySpeedRamThenUntestedByImport() {
         List<ModelTest.Rank> ranks = new ArrayList<>(Arrays.asList(
-                new ModelTest.Rank("untested-new", Double.NaN, 300),
-                new ModelTest.Rank("low", 0.2, 100),
-                new ModelTest.Rank("untested-old", Double.NaN, 50),
-                new ModelTest.Rank("high", 0.8, 400),
-                new ModelTest.Rank("tie-b", 0.5, 20),
-                new ModelTest.Rank("tie-a", 0.5, 20),
-                new ModelTest.Rank("tie-old", 0.5, 10)));
+                new ModelTest.Rank("untested-new", Double.NaN, 50, 1, 300),
+                new ModelTest.Rank("low", 90.5, 50, 1, 100),
+                new ModelTest.Rank("untested-old", Double.NaN, 0, 0, 50),
+                new ModelTest.Rank("high", 96.25, 1, 900000, 400),
+                new ModelTest.Rank("fast", 95.5, 20, 900000, 500),
+                new ModelTest.Rank("slow-ram-unknown", 95.5, 10, 0, 1),
+                new ModelTest.Rank("slow-big", 95.5, 10, 800000, 2),
+                new ModelTest.Rank("slow-small", 95.5, 10, 100000, 600),
+                new ModelTest.Rank("tie-b", 93, 10, 1000, 20),
+                new ModelTest.Rank("tie-a", 93, 10, 1000, 20),
+                new ModelTest.Rank("tie-old", 93, 10, 1000, 10)));
         ranks.sort(ModelTest.CARD_ORDER);
         List<String> names = new ArrayList<>();
         for (ModelTest.Rank r : ranks) names.add(r.name);
-        assertEquals(Arrays.asList("high", "tie-old", "tie-a", "tie-b", "low", "untested-old",
-                "untested-new"), names);
+        assertEquals(Arrays.asList("high", "fast", "slow-small", "slow-big", "slow-ram-unknown",
+                "tie-old", "tie-a", "tie-b", "low", "untested-old", "untested-new"), names);
     }
 
     @Test
     public void keepOrderKeepsPlacesAndAppendsNewInImportOrder() {
         List<String> order = Arrays.asList("b", "a", "gone", "c");
         List<ModelTest.Rank> current = Arrays.asList(
-                new ModelTest.Rank("a", 0.9, 1),
-                new ModelTest.Rank("new2", 0.99, 30),
-                new ModelTest.Rank("b", 0.1, 2),
-                new ModelTest.Rank("c", Double.NaN, 3),
-                new ModelTest.Rank("new1", 0.5, 20));
+                new ModelTest.Rank("a", 95, 10, 1, 1),
+                new ModelTest.Rank("new2", 99, 10, 1, 30),
+                new ModelTest.Rank("b", 91, 10, 1, 2),
+                new ModelTest.Rank("c", Double.NaN, 0, 0, 3),
+                new ModelTest.Rank("new1", 93, 10, 1, 20));
         assertEquals(Arrays.asList("b", "a", "c", "new1", "new2"),
                 ModelTest.keepOrder(order, current));
     }

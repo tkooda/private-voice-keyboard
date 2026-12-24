@@ -517,7 +517,7 @@ public class MainActivity extends AppCompatActivity {
             List<ModelTest.Rank> ranks = new ArrayList<>();
             for (String fileName : imported) {
                 File file = new File(ModelStore.modelsDir(this), fileName);
-                ranks.add(new ModelTest.Rank(fileName, Double.NaN, file.lastModified()));
+                ranks.add(new ModelTest.Rank(fileName, Double.NaN, 0, 0, file.lastModified()));
             }
             order = ModelTest.keepOrder(order, ranks);
         }
@@ -575,12 +575,12 @@ public class MainActivity extends AppCompatActivity {
             File file = new File(ModelStore.modelsDir(ctx), fileName);
             ModelInfo info = ModelInfo.read(ModelInfo.file(file));
             double percent = info != null ? accuracyPercent(info, references) : -1;
-            double score = Double.NaN;
             if (percent >= 0 && !info.stopped && info.hasEnglish()) {
-                score = ModelTest.score(percent, info.runMs > 0
-                        ? (double) info.audioMs / info.runMs : 0, info.streaming, info.memKb);
+                ranks.add(new ModelTest.Rank(fileName, percent, info.runMs > 0
+                        ? (double) info.audioMs / info.runMs : 0, info.memKb, file.lastModified()));
+            } else {
+                ranks.add(new ModelTest.Rank(fileName, Double.NaN, 0, 0, file.lastModified()));
             }
-            ranks.add(new ModelTest.Rank(fileName, score, file.lastModified()));
         }
         ranks.sort(ModelTest.CARD_ORDER);
         List<String> out = new ArrayList<>();

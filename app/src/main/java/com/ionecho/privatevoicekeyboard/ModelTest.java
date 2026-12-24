@@ -65,19 +65,6 @@ final class ModelTest {
      */
     static final int[] MEMORY_LIMITS = {5, 10, 15, 30};
 
-    /**
-     * The sort score of the model cards, as the score of fit.js (liveScore):
-     * SCORE_W_ACC * the accuracy from SCORE_ACC_MIN (0) to 100 percent (1),
-     * plus SCORE_W_SPEED * the speed on a log scale from the Slow limit (0)
-     * to the Very fast limit (1) of its type, plus SCORE_W_RAM * the memory
-     * from SCORE_RAM_MB MB (0) to none (1).
-     */
-    private static final double SCORE_W_ACC = 0.75;
-    private static final double SCORE_W_SPEED = 0.2;
-    private static final double SCORE_W_RAM = 0.05;
-    private static final double SCORE_ACC_MIN = 90;
-    private static final double SCORE_RAM_MB = 1500;
-
     /** The error of a test the watchdog gave up, and of a test whose audio could not be read. */
     static final String TIMEOUT = "the model test timed out";
     static final String NO_AUDIO = "the test audio could not be read";
@@ -342,46 +329,42 @@ final class ModelTest {
     }
 
     /**
-     * The sort score of a model card, 0 to 1 (see SCORE_W_ACC): from the
-     * accuracy {@code percent}, the speed {@code times} (audio time / run
-     * time) and the memory {@code memKb}. Each part is clamped to 0..1; an
-     * unknown value (0 or below) gives 0.
+     * A model card to sort: its accuracy percent (NaN without a measured
+     * accuracy), its speed (audio time / run time, 0 if unknown), its memory
+     * in KB (0 if unknown) and its import time.
      */
-    static double score(double percent, double times, boolean streaming, long memKb) {
-        double acc = percent > 0 ? clamp01((percent - SCORE_ACC_MIN) / (100 - SCORE_ACC_MIN)) : 0;
-        double slow = (streaming ? STREAMING_SLOW : BATCH_SLOW) / 10.0;
-        double top = 3 * (streaming ? STREAMING_MEDIUM : BATCH_MEDIUM) / 10.0;
-        double speed = times > 0 ? clamp01(Math.log(times / slow) / Math.log(top / slow)) : 0;
-        double ram = memKb > 0 ? clamp01(1 - memKb / 1024.0 / SCORE_RAM_MB) : 0;
-        return SCORE_W_ACC * acc + SCORE_W_SPEED * speed + SCORE_W_RAM * ram;
-    }
-
-    private static double clamp01(double v) {
-        return Math.min(1, Math.max(0, v));
-    }
-
-    /** A model card to sort: its score, NaN without a measured accuracy, and its import time. */
     static final class Rank {
         final String name;
-        final double score;
+        final double percent;
+        final double times;
+        final long memKb;
         final long added;
 
-        Rank(String name, double score, long added) {
+        Rank(String name, double percent, double times, long memKb, long added) {
             this.name = name;
-            this.score = score;
+            this.percent = percent;
+            this.times = times;
+            this.memKb = memKb;
             this.added = added;
         }
     }
 
     /**
-     * The order of the model cards: the higher score first; the ones without
-     * a score last; else the earlier import, then the name.
+     * The order of the model cards: the higher accuracy first, then the
+     * higher speed, then the lower memory (unknown last); the ones without
+     * an accuracy last; else the earlier import, then the name.
      */
     static final Comparator<Rank> CARD_ORDER = (a, b) -> {
-        boolean na = Double.isNaN(a.score);
-        boolean nb = Double.isNaN(b.score);
+        boolean na = Double.isNaN(a.percent);
+        boolean nb = Double.isNaN(b.percent);
         if (na != nb) return na ? 1 : -1;
-        if (!na && a.score != b.score) return Double.compare(b.score, a.score);
+        if (!na) {
+            if (a.percent != b.percent) return Double.compare(b.percent, a.percent);
+            if (a.times != b.times) return Double.compare(b.times, a.times);
+            long ma = a.memKb > 0 ? a.memKb : Long.MAX_VALUE;
+            long mb = b.memKb > 0 ? b.memKb : Long.MAX_VALUE;
+            if (ma != mb) return Long.compare(ma, mb);
+        }
         if (a.added != b.added) return Long.compare(a.added, b.added);
         return a.name.compareTo(b.name);
     };
