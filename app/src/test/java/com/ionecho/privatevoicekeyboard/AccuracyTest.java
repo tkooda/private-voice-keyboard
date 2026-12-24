@@ -80,9 +80,9 @@ public class AccuracyTest {
 
     @Test
     public void lostPunctuationOrSpacingIsThreeQuarterCredit() {
-        String[][] pairs = {{"9:30", "930"}, {"555-0148", "5550148"},
+        String[][] pairs = {{"9:30", "930"}, {"555-0199", "5550199"},
                 {"example.com", "examplecom"}, {"a.m.", "a m"}, {"p.m.", "p m"},
-                {"14th", "14 th"}, {"$12.50", "1250"}, {"20%", "20"}, {"Don't", "dont"}};
+                {"14th", "14 th"}, {"$12.50", "1250"}, {"30%", "30"}};
         for (String[] p : pairs) {
             assertEquals(p[1], 0.25, Accuracy.cost("at " + p[0] + " now", "at " + p[1] + " now"),
                     EPS);
@@ -90,23 +90,34 @@ public class AccuracyTest {
     }
 
     @Test
+    public void contractionWithoutItsApostropheIsNoCredit() {
+        for (String[] p : new String[][] {{"don't", "dont"}, {"they're", "theyre"},
+                {"it's", "its"}, {"we'll", "Well"}}) {
+            assertEquals(p[1], 1.0, Accuracy.cost(p[0], p[1]), EPS);
+        }
+        // A possessive is no contraction.
+        assertEquals(0.25, Accuracy.cost("planet's", "planets"), EPS);
+        assertEquals(50.0, Accuracy.percent("it's Mike", "its Mike"), EPS);
+    }
+
+    @Test
     public void spokenFormIsHalfCredit() {
         String[][] pairs = {{"9:30", "nine thirty"}, {"9:30", "nine-thirty"},
-                {"555-0148", "five five five zero one four eight"},
-                {"555-0148", "five five five oh one four eight"},
+                {"555-0199", "five five five zero one nine nine"},
+                {"555-0199", "five five five oh one nine nine"},
                 {"example.com", "example dot com"},
-                {"mike.chen@example.com", "mike dot chen at example dot com"},
-                {"example.com/rsvp", "example dot com slash rsvp"},
+                {"jo.doe@example.com", "jo dot doe at example dot com"},
+                {"example.com/info", "example dot com slash info"},
                 {"14th", "fourteenth"}, {"2nd", "second"}, {"21st", "twenty-first"},
-                {"2027", "twenty twenty seven"}, {"2027", "two thousand twenty-seven"},
+                {"2031", "twenty thirty one"}, {"2031", "two thousand thirty-one"},
                 {"1913", "nineteen thirteen"}, {"3.7", "three point seven"},
                 {"$12.50", "twelve dollars and fifty cents"}, {"$12.50", "twelve dollars fifty"},
-                {"$342.50", "three hundred and forty-two dollars and fifty cents"},
-                {"20%", "twenty percent"}, {"Dr.", "doctor"}, {"PDF", "p d f"},
+                {"$341.50", "three hundred and forty-one dollars and fifty cents"},
+                {"30%", "thirty percent"}, {"Dr.", "doctor"}, {"CSV", "c s v"},
                 {"120", "a hundred and twenty"}, {"1,250", "one thousand two hundred fifty"},
                 {"1,250", "twelve fifty"}, {"9:00", "nine"}, {"9:05", "nine oh five"},
-                {"F1", "f one"}, {"METI", "m e t i"}, {"72\u00b0", "seventy-two degrees"},
-                {"20%", "20 percent"}};
+                {"F1", "f one"}, {"METI", "m e t i"}, {"71\u00b0", "seventy-one degrees"},
+                {"30%", "30 percent"}};
         for (String[] p : pairs) {
             assertEquals(p[1], 0.5, Accuracy.cost("at " + p[0] + " now", "at " + p[1] + " now"),
                     EPS);
@@ -199,11 +210,10 @@ public class AccuracyTest {
                 + " dot com slash rsvp, or email mike dot chen at example dot com. Let's plan a"
                 + " half-hour follow-up there.";
         int n = Accuracy.words(script);
-        // 22 tokens read aloud: "a m" and "p m" at 0.25, the others at 0.5.
-        assertEquals(20 * 0.5 + 2 * 0.25, Accuracy.cost(script, spoken), EPS);
-        double percent = Accuracy.percent(script, spoken);
-        assertTrue(percent > 100 * (1 - 0.5 * 22 / n));
-        assertTrue(percent < 100 * (1 - 0.25 * 22 / n));
+        // Read aloud: the owner's credits of CreditOverrides where set, else 0.5
+        // ("second", "Doctor", "twelve hundred fifty").
+        assertEquals(22.25, Accuracy.cost(script, spoken), EPS);
+        assertEquals(100 * (1 - 22.25 / n), Accuracy.percent(script, spoken), EPS);
     }
 
     @Test
@@ -298,6 +308,187 @@ public class AccuracyTest {
         assertEquals("twenty five", ops.get(0).ref);
         assertEquals(2, ops.get(0).words);
         assertEquals(0.0, ops.get(0).cost, EPS);
+    }
+
+    /** The credits the owner set: reference, hypothesis, credit in percent. */
+    private static final String[][] OWNER_CREDITS = {
+                {"20 percent", "20", "25"},
+                {"20 percent", "twenty percent", "25"},
+                {"20 percent", "Twenty Percent", "25"},
+                {"20 percent", "20 Percent", "25"},
+                {"20 percent", "20 PERCENT", "0"},
+                {"planet's", "planet s", "25"},
+                {"11:35 pm", "11:35 Pm", "25"},
+                {"11:35 pm", "11:35 P.m.", "25"},
+                {"11:35 pm", "11:35 pM", "25"},
+                {"11:35 pm", "11:35 p.M.", "25"},
+                {"11:35 pm", "11.35 pm", "50"},
+                {"11:35 pm", "1135 pm", "50"},
+                {"11:35 pm", "11 35 pm", "25"},
+                {"11:35 pm", "eleven thirty five pm", "0"},
+                {"11:35 pm", "eleven thirty-five p.m.", "0"},
+                {"non-serious.", "non serious", "75"},
+                {"non-serious.", "Non-Serious", "50"},
+                {"non-serious.", "nonserious", "25"},
+                {"Twentieth", "20 th", "50"},
+                {"15 meters", "15 m", "100"},
+                {"15 meters", "15m", "100"},
+                {"15 meters", "1 5 meters", "0"},
+                {"doesn't", "doesnt", "0"},
+                {"it's", "its", "0"},
+                {"Siobhan", "Siobahn", "100"},
+                {"it's Mike", "its Mike", "50"},
+                {"it's Mike", "it's Myke", "50"},
+                {"it's Mike", "it's Mic", "25"},
+                {"March 14th", "March 14 th", "25"},
+                {"March 14th", "March 14", "25"},
+                {"March 14th", "March fourteenth", "25"},
+                {"March 14th", "March Fourteenth", "25"},
+                {"March 14th", "March the 14th", "25"},
+                {"2027", "2,027", "0"},
+                {"2027", "twenty twenty seven", "0"},
+                {"2027", "twenty twenty-seven", "0"},
+                {"2027", "two thousand twenty seven", "0"},
+                {"2027", "two thousand and twenty-seven", "0"},
+                {"2027", "20 27", "0"},
+                {"2027", "'27", "25"},
+                {"9:30 a.m.", "9:30 Am", "25"},
+                {"9:30 a.m.", "9:30 A.m.", "25"},
+                {"9:30 a.m.", "9:30 aM", "25"},
+                {"9:30 a.m.", "9:30 a.M.", "25"},
+                {"9:30 a.m.", "930 am", "25"},
+                {"9:30 a.m.", "9 30 am", "25"},
+                {"9:30 a.m.", "9.30 am", "25"},
+                {"9:30 a.m.", "9:30 a m", "25"},
+                {"9:30 a.m.", "9:30 A m", "25"},
+                {"9:30 a.m.", "nine thirty a.m.", "0"},
+                {"9:30 a.m.", "nine thirty am", "0"},
+                {"9:30 a.m.", "nine thirty a m", "0"},
+                {"9:30 a.m.", "9:30", "0"},
+                {"2nd floor", "2 nd floor", "50"},
+                {"2nd floor", "2 floor", "0"},
+                {"3.7 miles", "3,7 miles", "50"},
+                {"3.7 miles", "37 miles", "25"},
+                {"3.7 miles", "3 7 miles", "0"},
+                {"3.7 miles", "three point seven miles", "0"},
+                {"3.7 miles", "3 point 7 miles", "0"},
+                {"3.7 miles", "3.7 mi", "75"},
+                {"exit 12", "exit twelve", "50"},
+                {"exit 12", "exit 1 2", "0"},
+                {"two cords", "two chords", "25"},
+                {"two cords", "to cords", "25"},
+                {"two cords", "too cords", "25"},
+                {"sign-in", "signin", "100"},
+                {"Dr. Lopez's", "Dr. Lopezs", "50"},
+                {"Dr. Lopez's", "Dr. Lopez", "50"},
+                {"Dr. Lopez's", "Doc Lopez's", "25"},
+                {"they're", "theyre", "0"},
+                {"they're", "there", "0"},
+                {"they're", "their", "0"},
+                {"120 people", "one hundred twenty people", "50"},
+                {"120 people", "a hundred and twenty people", "50"},
+                {"120 people", "one hundred and twenty people", "50"},
+                {"120 people", "120", "25"},
+                {"120 people", "1 20 people", "0"},
+                {"120 people", "12 0 people", "0"},
+                {"1,250", "1250", "100"},
+                {"1,250", "1 250", "0"},
+                {"1,250", "1.250", "0"},
+                {"1,250", "12 50", "0"},
+                {"15 pizzas", "fifteen pizzas", "50"},
+                {"15 pizzas", "50 pizzas", "0"},
+                {"15 pizzas", "1 5 pizzas", "0"},
+                {"$342.50", "$342.5", "25"},
+                {"$342.50", "$342,50", "0"},
+                {"$342.50", "342.50", "0"},
+                {"$342.50", "$34250", "0"},
+                {"$342.50", "342.50$", "0"},
+                {"$342.50", "$342", "0"},
+                {"$342.50", "342 dollars and 50 cents", "0"},
+                {"$342.50", "three hundred forty two dollars and fifty cents", "0"},
+                {"$342.50", "three hundred and forty-two dollars and fifty cents", "0"},
+                {"$342.50", "three hundred forty-two dollars fifty", "0"},
+                {"$342.50", "USD 342.50", "100"},
+                {"20%", "20", "0"},
+                {"20%", "20 percent", "25"},
+                {"20%", "twenty percent", "25"},
+                {"20%", "Twenty Percent", "25"},
+                {"20%", "20 Percent", "25"},
+                {"20%", "20 PERCENT", "0"},
+                {"72\u00b0", "72\u00b0F", "100"},
+                {"72\u00b0", "72 degrees", "100"},
+                {"72\u00b0", "seventy-two degrees", "25"},
+                {"72\u00b0", "seventy two degrees", "25"},
+                {"72\u00b0", "72 Degrees", "100"},
+                {"won't", "wont", "0"},
+                {"5 p.m.", "5 Pm", "25"},
+                {"5 p.m.", "5 P.m.", "25"},
+                {"5 p.m.", "5 pM", "0"},
+                {"5 p.m.", "5 p.M.", "0"},
+                {"5 p.m.", "5 p m", "0"},
+                {"5 p.m.", "5 P m", "0"},
+                {"5 p.m.", "5:00 p.m.", "100"},
+                {"5 p.m.", "5:00 pm", "100"},
+                {"5 p.m.", "five p.m.", "0"},
+                {"5 p.m.", "five pm", "0"},
+                {"5 p.m.", "five p m", "0"},
+                {"5 p.m.", "5 o'clock", "0"},
+                {"5 p.m.", "5", "0"},
+                {"3 to 5 minutes", "3 to five minutes", "25"},
+                {"3 to 5 minutes", "3 - 5 minutes", "100"},
+                {"3 to 5 minutes", "three to five minutes", "25"},
+                {"3 to 5 minutes", "3 2 5 minutes", "0"},
+                {"3 to 5 minutes", "three-to-five minutes", "25"},
+                {"3 to 5 minutes", "3-5 minutes", "100"},
+                {"555-0148", "555-148", "0"},
+                {"555-0148", "5550148", "50"},
+                {"555-0148", "555 0148", "50"},
+                {"555-0148", "five five five zero one four eight", "0"},
+                {"555-0148", "five five five oh one four eight", "0"},
+                {"555-0148", "five five five, zero one four eight", "0"},
+                {"PDF", "Pdf", "75"},
+                {"PDF", "P.D.F.", "50"},
+                {"PDF", "PDFs", "50"},
+                {"PDF", "P.d.f.", "25"},
+                {"PDF", "P D F", "25"},
+                {"PDF", "p d f", "25"},
+                {"example.com/rsvp", "Example.com/RSVP", "75"},
+                {"example.com/rsvp", "example.com/RSVP", "75"},
+                {"example.com/rsvp", "www.example.com/rsvp", "50"},
+                {"example.com/rsvp", "example.com / rsvp", "50"},
+                {"example.com/rsvp", "examplecom/rsvp", "0"},
+                {"example.com/rsvp", "example.comrsvp", "0"},
+                {"example.com/rsvp", "example.com", "0"},
+                {"example.com/rsvp", "https://example.com/rsvp", "100"},
+                {"example.com/rsvp", "example dot com slash rsvp", "0"},
+                {"example.com/rsvp", "example.com slash rsvp", "0"},
+                {"mike.chen@example.com", "mikechen@example.com", "25"},
+                {"mike.chen@example.com", "mike.chen@examplecom", "25"},
+                {"mike.chen@example.com", "mike dot chen at example dot com", "0"},
+                {"mike.chen@example.com", "Mike dot Chen at example dot com", "0"},
+                {"mike.chen@example.com", "mike.chen at example.com", "25"},
+                {"Let's", "Lets", "25"},
+                {"half-hour follow-up", "1/2-hour follow-up", "100"},
+                {"half-hour follow-up", "30-minute follow-up", "25"},
+                {"half-hour follow-up", "halfhour followup", "0"},
+    };
+
+    @Test
+    public void ownerCredits() {
+        for (String[] c : OWNER_CREDITS) {
+            assertEquals(c[0] + " -> " + c[1], Double.parseDouble(c[2]),
+                    Accuracy.percent(c[0], c[1]), 0.05);
+        }
+        // In a longer text too, and the errors name the whole run at its credit.
+        List<Accuracy.Op> ops = Accuracy.ops("Call at 9:30 a.m. now", "call at 9 30 am now");
+        assertEquals(4, ops.size());
+        assertEquals("9:30 a.m.", ops.get(2).ref);
+        assertEquals("9 30 am", ops.get(2).hyp);
+        assertEquals(2, ops.get(2).words);
+        assertEquals(1.5, ops.get(2).cost, EPS);
+        // A credit of 100 is exact; another case is no override.
+        assertEquals(0.0, Accuracy.cost("about 72\u00b0 out", "about 72 degrees out"), EPS);
+        assertEquals(0.5, Accuracy.cost("about 72\u00b0 out", "about 72 DEGREES out"), EPS);
     }
 
     @Test

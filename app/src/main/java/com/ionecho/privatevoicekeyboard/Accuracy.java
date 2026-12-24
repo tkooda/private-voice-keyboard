@@ -24,7 +24,8 @@ import java.util.regex.Pattern;
  * without dots, and a written form with digits or symbols for reference
  * words that say it ("20%" for "20 percent", "14th" for "fourteenth"); with
  * the same letters and digits but other punctuation or spacing ("930" for
- * "9:30", "a m" for "a.m.") 0.25; as the same spoken words ("nine thirty",
+ * "9:30", "a m" for "a.m.") 0.25, but a contraction without its apostrophe
+ * ("dont" for "don't") 1; as the same spoken words ("nine thirty",
  * "example dot com", "doctor" for "Dr.") 0.5; else, for one word, the
  * character edit distance of the two over the longer length (0 to 1).
  * Several hypothesis words can so stand for one reference token, and one
@@ -33,6 +34,8 @@ import java.util.regex.Pattern;
  * written form, so reference words for a percent, degrees, money, an
  * ordinal, or a spaced "a m" or "p m" after a number are first taken as
  * their written form ("20 percent" as "20%", "Twentieth" as "20th").
+ * Last, a run of steps of the alignment that pairs a reference text and a
+ * hypothesis text of {@link CreditOverrides} as written gets its credit.
  */
 final class Accuracy {
 
@@ -78,8 +81,11 @@ final class Accuracy {
     private static final Pattern DECIMAL = Pattern.compile("(\\d+)\\.(\\d+)");
     // Compiled once: String.matches and split compile their regex at each call.
     private static final Pattern SPACES = Pattern.compile("[\\s\\p{Z}]+");
+    private static final Pattern WORD = Pattern.compile("[^\\s\\p{Z}]+");
+    private static final Pattern DASH_PART = Pattern.compile("[^\\p{Pd}]+");
+    private static final Pattern ENDS =
+            Pattern.compile("^[\\s\\p{Z}.,;:!?\"'()]+|[\\s\\p{Z}.,;:!?\"'()]+$");
     private static final Pattern HAS_DIGIT = Pattern.compile(".*\\d.*");
-    private static final Pattern DASHES = Pattern.compile("\\p{Pd}+");
     private static final Pattern EMAIL = Pattern.compile(".*\\w@\\w.*\\.\\w.*");
     private static final Pattern DOTTED = Pattern.compile("\\p{L}(\\.\\p{L})+");
     private static final Pattern LETTERS = Pattern.compile("[\\p{L}']+");
@@ -89,6 +95,9 @@ final class Accuracy {
     private static final Pattern DASHED = Pattern.compile("\\d+(-\\d+)+");
     private static final Pattern DIGITS = Pattern.compile("\\d+");
     private static final Pattern NUMERAL = Pattern.compile("\\d+([.,]\\d+)*");
+    /** A contraction: "don't", "they're", "it's" (but no possessive "planet's"). */
+    private static final Pattern CONTRACTION = Pattern.compile(
+            "\\p{L}+(n't|'re|'ve|'ll|'d|'m)|(it|he|she|that|what|there|here|who|let)'s");
     private static final Pattern WHOLE = Pattern.compile("\\d{1,3}(,?\\d{3})*");
 
     /** A token: as written, its letters and digits, and its spoken forms. */
@@ -102,9 +111,14 @@ final class Accuracy {
         final List<String> spoken;
         /** Whether the token is only letters, as spoken words are. */
         final boolean letters;
+        /** Where the token starts and ends in its text. */
+        final int start;
+        final int end;
 
-        Token(String written) {
+        Token(String written, int start, int end) {
             this.written = written;
+            this.start = start;
+            this.end = end;
             exact = written.toLowerCase(Locale.ROOT);
             StringBuilder p = new StringBuilder();
             int type = 0; // 1 letter, 2 digit, 0 punctuation or start
@@ -194,9 +208,9 @@ final class Accuracy {
 
     /** The alignment cost of a transcript against its reference. */
     static double cost(String reference, String hypothesis) {
-        List<Token> ref = reference(reference);
-        List<Token> hyp = tokens(hypothesis);
-        return table(ref, hyp, null, null)[ref.size()][hyp.size()];
+        double cost = 0;
+        for (Op op : ops(reference, hypothesis)) cost += op.cost;
+        return cost;
     }
 
     /**
@@ -210,19 +224,71 @@ final class Accuracy {
         int[][] step = new int[ref.size() + 1][hyp.size() + 1];
         double[][] stepCost = new double[ref.size() + 1][hyp.size() + 1];
         table(ref, hyp, step, stepCost);
-        List<Op> out = new ArrayList<>();
+        List<Op> steps = new ArrayList<>();
+        List<int[]> at = new ArrayList<>(); // the first reference and hypothesis token of each
         int i = ref.size();
         int j = hyp.size();
         while (i > 0 || j > 0) {
             int s = step[i][j];
             int m = s == INSERT ? 0 : s < 0 ? -s : 1; // reference tokens
             int n = s == DELETE ? 0 : s > 0 ? s : 1; // hypothesis tokens
-            out.add(new Op(join(ref, i - m, i), join(hyp, j - n, j), m, stepCost[i][j]));
+            steps.add(new Op(join(ref, i - m, i), join(hyp, j - n, j), m, stepCost[i][j]));
             i -= m;
             j -= n;
+            at.add(new int[] {i, j});
         }
-        Collections.reverse(out);
+        Collections.reverse(steps);
+        Collections.reverse(at);
+        at.add(new int[] {ref.size(), hyp.size()});
+        // The longest run of steps from each that has a credit of CreditOverrides is one step.
+        List<Op> out = new ArrayList<>();
+        for (int a = 0; a < steps.size(); ) {
+            int[] from = at.get(a);
+            int b = Math.min(steps.size(), a + 2 * SPAN);
+            double credit = -1;
+            for (; b > a; b--) {
+                int[] to = at.get(b);
+                if (to[0] == from[0]) continue; // no reference words
+                Map<String, Double> hyps =
+                        CreditOverrides.HYPOTHESES.get(text(reference, ref, from[0], to[0]));
+                Double c = hyps == null ? null : hyps.get(text(hypothesis, hyp, from[1], to[1]));
+                if (c != null) {
+                    credit = c;
+                    break;
+                }
+            }
+            if (credit < 0) {
+                out.add(steps.get(a++));
+                continue;
+            }
+            int[] to = at.get(b);
+            int words = to[0] - from[0];
+            out.add(new Op(join(ref, from[0], to[0]), join(hyp, from[1], to[1]), words,
+                    words * (1 - credit / 100)));
+            a = b;
+        }
         return out;
+    }
+
+    /** A text as {@link CreditOverrides} matches it ({@link #text}). */
+    static String span(String text) {
+        List<Token> t = tokens(text);
+        return text(text, t, 0, t.size());
+    }
+
+    /**
+     * The text of the tokens {@code from} to {@code to} (exclusive) of
+     * {@code tokens} of {@code text} as it is written there, with what is
+     * between them and the tokens before and after ("20 %"), but without
+     * spaces and sentence punctuation at its ends, with single spaces and a
+     * straight apostrophe; "" for none.
+     */
+    private static String text(String text, List<Token> tokens, int from, int to) {
+        if (from == to) return "";
+        String t = text.substring(from > 0 ? tokens.get(from - 1).end : 0,
+                to < tokens.size() ? tokens.get(to).start : text.length());
+        t = ENDS.matcher(t.replace('\u2019', '\'')).replaceAll("");
+        return SPACES.matcher(t).replaceAll(" ");
     }
 
     /** The tokens {@code from} to {@code to} (exclusive) of {@code tokens} as written. */
@@ -249,8 +315,8 @@ final class Accuracy {
 
     /**
      * The least total costs of turning the first i tokens of {@code ref}
-     * into the first j of {@code hyp}, [i][j]. When {@code step} is not
-     * null, it gets the last step of each: {@link #DELETE}, {@link #INSERT},
+     * into the first j of {@code hyp}, [i][j]; {@code step} gets the last
+     * step of each: {@link #DELETE}, {@link #INSERT},
      * n for one reference token as n hypothesis tokens, or -m for m
      * reference tokens as one; and {@code stepCost} its cost.
      */
@@ -261,17 +327,15 @@ final class Accuracy {
         double[][] d = new double[ref.size() + 1][hyp.size() + 1];
         for (int j = 0; j <= hyp.size(); j++) {
             d[0][j] = j;
-            if (step != null && j > 0) {
+            if (j > 0) {
                 step[0][j] = INSERT;
                 stepCost[0][j] = 1;
             }
         }
         for (int i = 1; i <= ref.size(); i++) {
             d[i][0] = i;
-            if (step != null) {
-                step[i][0] = DELETE;
-                stepCost[i][0] = 1;
-            }
+            step[i][0] = DELETE;
+            stepCost[i][0] = 1;
             for (int j = 1; j <= hyp.size(); j++) {
                 boolean delete = d[i - 1][j] <= d[i][j - 1];
                 double best = (delete ? d[i - 1][j] : d[i][j - 1]) + 1;
@@ -294,10 +358,8 @@ final class Accuracy {
                     }
                 }
                 d[i][j] = best;
-                if (step != null) {
-                    step[i][j] = last;
-                    stepCost[i][j] = lastCost;
-                }
+                step[i][j] = last;
+                stepCost[i][j] = lastCost;
             }
         }
         return d;
@@ -314,6 +376,9 @@ final class Accuracy {
         if (many.exact != null) { // one token each: one is the reference
             if (one.exact.equals(many.exact)) return 0;
             if (one.plain.equals(many.plain)) {
+                if (CONTRACTION.matcher(one.exact).matches() && many.exact.indexOf('\'') < 0) {
+                    return 1; // "dont" for "don't"
+                }
                 return one.plain.equals("am") || one.plain.equals("pm") ? 0 : 0.25;
             }
             if (meet(one.spoken, many.spoken)) return one.letters && !many.letters ? 0 : 0.5;
@@ -416,17 +481,23 @@ final class Accuracy {
     private static List<Token> tokens(String text) {
         List<Token> out = new ArrayList<>();
         if (text == null) return out;
-        for (String raw : SPACES.split(text.replace('\u2019', '\''))) {
+        Matcher words = WORD.matcher(text.replace('\u2019', '\''));
+        while (words.find()) {
+            String raw = words.group();
             boolean whole = isAddress(raw) || HAS_DIGIT.matcher(raw).matches();
-            for (String part : whole ? new String[] {raw} : DASHES.split(raw)) {
+            Matcher parts = (whole ? WORD : DASH_PART).matcher(raw);
+            while (parts.find()) {
+                String part = parts.group();
                 String w = trim(part);
+                // The trimmed start is all punctuation, so w is first found where it is.
+                int start = words.start() + parts.start() + part.indexOf(w);
                 Matcher m = AM_PM.matcher(w.toLowerCase(Locale.ROOT));
                 if (m.matches()) {
-                    out.add(new Token(m.group(1)));
-                    out.add(new Token(m.group(2)));
+                    out.add(new Token(m.group(1), start, start + m.end(1)));
+                    out.add(new Token(m.group(2), start + m.start(2), start + m.end(2)));
                     continue;
                 }
-                Token t = new Token(w);
+                Token t = new Token(w, start, start + w.length());
                 if (!t.plain.isEmpty()) out.add(t);
             }
         }
@@ -447,7 +518,7 @@ final class Accuracy {
             if (w == null) {
                 out.add(in.get(i++));
             } else {
-                out.add(new Token(w));
+                out.add(new Token(w, in.get(i).start, in.get(end[0] - 1).end));
                 i = end[0];
             }
         }
