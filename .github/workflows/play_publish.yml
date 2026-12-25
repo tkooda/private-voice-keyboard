@@ -1,0 +1,68 @@
+name: Publish to Play
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version, e.g. 0.0.58'
+        required: true
+        type: string
+      notes:
+        description: 'en-US release notes (max 500 characters)'
+        required: true
+        type: string
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+    - name: Prepare Play Upload
+      env:
+        PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        VERSION: ${{ inputs.version }}
+        NOTES: ${{ inputs.notes }}
+      run: |
+        export LC_ALL=C.UTF-8
+        if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+          echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not set"
+          exit 1
+        fi
+        if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::Version '$VERSION' is not like 0.0.58"
+          exit 1
+        fi
+        if [ -z "$NOTES" ]; then
+          echo "::error::Release notes are empty"
+          exit 1
+        fi
+        if [ "${#NOTES}" -gt 500 ]; then
+          echo "::error::Release notes are ${#NOTES} characters, max 500"
+          exit 1
+        fi
+        AAB="ionecho-private-voice-keyboard_v${VERSION}.aab"
+        if ! gh release view "v${VERSION}" --repo "$GITHUB_REPOSITORY" > /dev/null; then
+          echo "::error::Release v${VERSION} not found"
+          exit 1
+        fi
+        if ! gh release download "v${VERSION}" --repo "$GITHUB_REPOSITORY" --pattern "$AAB"; then
+          echo "::error::Release v${VERSION} has no asset $AAB"
+          exit 1
+        fi
+        # The action reads the release notes from whatsnew-<locale> files.
+        mkdir -p whatsnew
+        printf '%s' "$NOTES" > whatsnew/whatsnew-en-US
+        echo "AAB=$AAB" >> $GITHUB_ENV
+
+    - name: Upload to Play Production
+      uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+      with:
+        serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        packageName: com.ionecho.privatevoicekeyboard
+        releaseFiles: ${{ env.AAB }}
+        tracks: production
+        status: completed
+        whatsNewDirectory: whatsnew
