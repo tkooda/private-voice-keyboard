@@ -154,6 +154,7 @@
     <string name="extra_key_none">Aucune</string>
     <string name="extra_key_newline">Nouvelle ligne</string>
     <string name="extra_key_delete_word">Supprimer le dernier mot</string>
+    <string name="extra_key_shift">Maj (changer la casse du dernier mot)</string>
     <string name="extra_key_custom">Texte personnalisé…</string>
     <string name="extra_key_custom_hint">Texte à saisir</string>
     <string name="models_import">+ Importer un modèle</string>

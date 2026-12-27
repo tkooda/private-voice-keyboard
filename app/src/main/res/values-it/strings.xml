@@ -154,6 +154,7 @@
     <string name="extra_key_none">Nessuno</string>
     <string name="extra_key_newline">Nuova riga</string>
     <string name="extra_key_delete_word">Elimina ultima parola</string>
+    <string name="extra_key_shift">Maiuscole (cambia l\'ultima parola)</string>
     <string name="extra_key_custom">Testo personalizzato…</string>
     <string name="extra_key_custom_hint">Testo da inserire</string>
     <string name="models_import">+ Importa modello</string>

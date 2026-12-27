@@ -152,6 +152,7 @@
     <string name="extra_key_none">Keine</string>
     <string name="extra_key_newline">Neue Zeile</string>
     <string name="extra_key_delete_word">Letztes Wort löschen</string>
+    <string name="extra_key_shift">Umschalttaste (Groß-/Kleinschreibung des letzten Worts)</string>
     <string name="extra_key_custom">Eigener Text…</string>
     <string name="extra_key_custom_hint">Einzugebender Text</string>
     <string name="models_import">+ Modell importieren</string>

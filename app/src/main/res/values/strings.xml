@@ -158,6 +158,7 @@
     <string name="extra_key_none">None</string>
     <string name="extra_key_newline">New line</string>
     <string name="extra_key_delete_word">Delete last word</string>
+    <string name="extra_key_shift">Shift (change case of last word)</string>
     <string name="extra_key_custom">Custom text...</string>
     <string name="extra_key_custom_hint">Text to type</string>
 

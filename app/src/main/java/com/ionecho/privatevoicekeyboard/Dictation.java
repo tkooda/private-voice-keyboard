@@ -160,6 +160,9 @@ final class Dictation {
             if (key.equals(ExtraKeys.DELETE_WORD)) {
                 text.setText("\u232B\u232B");
                 text.setContentDescription(context.getString(R.string.extra_key_delete_word));
+            } else if (key.equals(ExtraKeys.SHIFT)) {
+                text.setText("\u21E7");
+                text.setContentDescription(context.getString(R.string.extra_key_shift));
             } else {
                 text.setText(ExtraKeys.textOf(key));
             }
@@ -220,6 +223,20 @@ final class Dictation {
             }
             int n = ExtraKeys.deleteWordLength(before);
             if (n > 0) ic.deleteSurroundingText(n, 0);
+            return;
+        }
+        if (key.equals(ExtraKeys.SHIFT)) {
+            // With text selected, change the last word of the selection.
+            CharSequence selected = ic.getSelectedText(0);
+            if (selected != null && selected.length() > 0) {
+                ic.commitText(selected, 1);
+                before = textBefore(ic);
+            }
+            String shifted = ExtraKeys.shiftWord(before);
+            if (!shifted.isEmpty()) {
+                ic.deleteSurroundingText(shifted.length(), 0);
+                ic.commitText(shifted, 1);
+            }
             return;
         }
         String text = ExtraKeys.textOf(key);

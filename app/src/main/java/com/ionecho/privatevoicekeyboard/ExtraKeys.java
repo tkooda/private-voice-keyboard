@@ -18,6 +18,7 @@ final class ExtraKeys {
     static final String NEWLINE = "a:newline";
     static final String DELETE_WORD = "a:delete_word";
     static final String BACKSPACE = "a:backspace";
+    static final String SHIFT = "a:shift";
     static final String TEXT_PREFIX = "t:";
 
     // Punctuation that sticks to the word before it.
@@ -58,7 +59,7 @@ final class ExtraKeys {
     /** {@code key} if it is a known action or a text key, else NONE. */
     private static String valid(String key) {
         if (key.equals(SPACE) || key.equals(NEWLINE) || key.equals(DELETE_WORD)
-                || key.equals(BACKSPACE)) return key;
+                || key.equals(BACKSPACE) || key.equals(SHIFT)) return key;
         if (key.startsWith(TEXT_PREFIX) && key.length() > TEXT_PREFIX.length()) return key;
         return NONE;
     }
@@ -147,6 +148,40 @@ final class ExtraKeys {
         while (i > 0 && before.charAt(i - 1) == ' ') i--;
         if (i == before.length() && i > 0) i--;
         return before.length() - i;
+    }
+
+    /**
+     * The last word of {@code before}, and any spaces after it, in its next
+     * case: word, Word, WORD, then word again. "" if there is no word. It is
+     * always as long as the text it replaces ("ß" stays, not "SS").
+     */
+    static String shiftWord(CharSequence before) {
+        int end = before.length();
+        while (end > 0 && before.charAt(end - 1) == ' ') end--;
+        int start = end;
+        while (start > 0 && !Character.isWhitespace(before.charAt(start - 1))) start--;
+        if (start == end) return "";
+        String word = before.subSequence(start, end).toString();
+        String lower = mapChars(word, false);
+        String upper = mapChars(word, true);
+        String next = word.equals(lower) ? capitalize(lower) : word.equals(upper) ? lower : upper;
+        return next + before.subSequence(end, before.length());
+    }
+
+    private static String mapChars(String word, boolean upper) {
+        char[] chars = word.toCharArray();
+        for (int i = 0; i < chars.length; i++) {
+            chars[i] = upper ? Character.toUpperCase(chars[i]) : Character.toLowerCase(chars[i]);
+        }
+        return new String(chars);
+    }
+
+    /** {@code word} with its first letter as a capital, also after "(" or a quote. */
+    private static String capitalize(String word) {
+        int i = 0;
+        while (i < word.length() && !Character.isLetter(word.charAt(i))) i++;
+        if (i == word.length()) return word;
+        return word.substring(0, i) + Character.toTitleCase(word.charAt(i)) + word.substring(i + 1);
     }
 
     /** Whether the current line before the cursor has an odd number of '"'. */

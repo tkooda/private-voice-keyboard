@@ -79,11 +79,28 @@ public class ExtraKeysTest {
     }
 
     @Test
+    public void shiftCyclesCaseOfLastWord() {
+        assertEquals("Maria", ExtraKeys.shiftWord("ask maria"));
+        assertEquals("MARIA", ExtraKeys.shiftWord("ask Maria"));
+        assertEquals("maria", ExtraKeys.shiftWord("ask MARIA"));
+        // Dictated text ends with a space, which stays.
+        assertEquals("Maria. ", ExtraKeys.shiftWord("ask maria. "));
+        assertEquals("(\u00C9mile", ExtraKeys.shiftWord("(\u00E9mile"));
+        assertEquals("I", ExtraKeys.shiftWord("i"));
+        assertEquals("i", ExtraKeys.shiftWord("I"));
+        assertEquals("STRA\u00DFE", ExtraKeys.shiftWord("Stra\u00DFe"));
+        assertEquals("123", ExtraKeys.shiftWord("123"));
+        assertEquals("", ExtraKeys.shiftWord("one\n"));
+        assertEquals("", ExtraKeys.shiftWord(" "));
+        assertEquals("", ExtraKeys.shiftWord(""));
+    }
+
+    @Test
     public void slotsFileRoundTrip() throws Exception {
         File dir = Files.createTempDirectory("keys").toFile();
         assertArrayEquals(ExtraKeys.defaults(), ExtraKeys.load(dir));
         String[] keys = {ExtraKeys.NONE, ExtraKeys.text("a\nb\\c"), ExtraKeys.SPACE,
-                ExtraKeys.text("\uD83D\uDE18"), ExtraKeys.NONE, ExtraKeys.DELETE_WORD};
+                ExtraKeys.text("\uD83D\uDE18"), ExtraKeys.SHIFT, ExtraKeys.DELETE_WORD};
         ExtraKeys.save(dir, keys);
         assertArrayEquals(keys, ExtraKeys.load(dir));
         new File(dir, ExtraKeys.FILE).delete();

@@ -19,7 +19,8 @@ public class ExtraKeysActivity extends AppCompatActivity {
     private static final String[] SYMBOLS = {
             ".", ",", "?", "!", ":", ";", "'", "\"", "-", "(", ")", "...", "/", "@", "&", "*", "#"};
     private static final String[] ACTIONS = {
-            ExtraKeys.SPACE, ExtraKeys.NEWLINE, ExtraKeys.DELETE_WORD, ExtraKeys.BACKSPACE};
+            ExtraKeys.SPACE, ExtraKeys.NEWLINE, ExtraKeys.DELETE_WORD, ExtraKeys.BACKSPACE,
+            ExtraKeys.SHIFT};
 
     private String[] keys;
     private LinearLayout list;
@@ -70,6 +71,7 @@ public class ExtraKeysActivity extends AppCompatActivity {
             case ExtraKeys.NEWLINE: return getString(R.string.extra_key_newline);
             case ExtraKeys.DELETE_WORD: return getString(R.string.extra_key_delete_word);
             case ExtraKeys.BACKSPACE: return getString(R.string.ime_backspace);
+            case ExtraKeys.SHIFT: return getString(R.string.extra_key_shift);
             default: return ExtraKeys.textOf(key);
         }
     }

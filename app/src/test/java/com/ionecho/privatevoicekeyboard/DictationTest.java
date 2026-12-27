@@ -251,13 +251,24 @@ public class DictationTest {
     }
 
     @Test
+    public void shiftChangesLastWordDuringLiveText() {
+        Editor e = new Editor("");
+        Dictation d = dictation(e);
+        d.showPartial("Ask maria");
+        d.onExtraKey(ExtraKeys.SHIFT);
+        assertEquals("Ask Maria", e.toString());
+        d.showPartial("Ask maria about it");
+        assertEquals("Ask Maria about it", e.toString());
+    }
+
+    @Test
     public void noConnectionNeverCrashes() {
         Dictation d = dictation(null);
         d.showPartial("hello");
         d.deleteBackward();
         d.insertSpace();
         for (String key : new String[] {ExtraKeys.SPACE, ExtraKeys.BACKSPACE, ExtraKeys.NEWLINE,
-                ExtraKeys.DELETE_WORD, ExtraKeys.text(".")}) {
+                ExtraKeys.DELETE_WORD, ExtraKeys.SHIFT, ExtraKeys.text(".")}) {
             d.onExtraKey(key);
         }
         d.keepLive();
@@ -272,6 +283,7 @@ public class DictationTest {
             Dictation d = dictation(e);
             d.deleteBackward();
             d.onExtraKey(ExtraKeys.DELETE_WORD);
+            d.onExtraKey(ExtraKeys.SHIFT);
             finish(d, e, "?");
             d.onExtraKey(ExtraKeys.text(")"));
             d.onExtraKey(ExtraKeys.text("("));

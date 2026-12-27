@@ -156,6 +156,7 @@
     <string name="extra_key_none">Нет</string>
     <string name="extra_key_newline">Новая строка</string>
     <string name="extra_key_delete_word">Удалить последнее слово</string>
+    <string name="extra_key_shift">Shift (изменить регистр последнего слова)</string>
     <string name="extra_key_custom">Свой текст…</string>
     <string name="extra_key_custom_hint">Вводимый текст</string>
     <string name="models_import">+ Импортировать модель</string>
